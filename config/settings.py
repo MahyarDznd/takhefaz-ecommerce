@@ -1,0 +1,131 @@
+"""
+Django settings for the Takhefaz project.
+
+Single settings module on purpose: configuration stays in one place.
+Environment-specific values are read from environment variables (see .env.example).
+"""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# --- Core -------------------------------------------------------------------
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "dev-only-insecure-key-change-me-before-production",
+)
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+
+# Public site identity (used by templates and SEO tags)
+SITE_NAME = "تک‌حفاظ"
+SITE_NAME_EN = "Takhefaz"
+SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000")
+
+# Store contact info shown in the consultation section (replace with real values via env).
+# *_DISPLAY is what people see; *_HREF-ready values are plain digits / usernames.
+CONTACT = {
+    "phone": os.environ.get("CONTACT_PHONE", "02100000000"),
+    "phone_display": os.environ.get("CONTACT_PHONE_DISPLAY", "۰۲۱-۰۰۰۰۰۰۰۰"),
+    "mobile": os.environ.get("CONTACT_MOBILE", "09120000000"),
+    "mobile_display": os.environ.get("CONTACT_MOBILE_DISPLAY", "۰۹۱۲-۰۰۰-۰۰۰۰"),
+    "whatsapp": os.environ.get("CONTACT_WHATSAPP", "989120000000"),
+    "telegram": os.environ.get("CONTACT_TELEGRAM", "takhefaz"),
+    "instagram": os.environ.get("CONTACT_INSTAGRAM", "takhefaz"),
+    "hours": os.environ.get("CONTACT_HOURS", "شنبه تا پنجشنبه، ۹ تا ۱۹"),
+    "address": os.environ.get("CONTACT_ADDRESS", ""),
+}
+
+# URL of the catalog PDF (e.g. "/static/files/takhefaz-catalog.pdf"). Empty = the button asks for a catalog via the form.
+CATALOG_URL = os.environ.get("CATALOG_URL", "")
+
+# Trust badges: paste the HTML snippet issued by the licensing body (trusted, set by the site owner only).
+LICENSES = {
+    "enamad_html": os.environ.get("LICENSE_ENAMAD_HTML", ""),
+    "samandehi_html": os.environ.get("LICENSE_SAMANDEHI_HTML", ""),
+}
+
+# --- Applications -----------------------------------------------------------
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
+    # Third party (API layer comes in the backend phase)
+    "rest_framework",
+    # Local apps
+    "apps.core",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.site",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# --- Database ---------------------------------------------------------------
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }
+}
+
+# --- Auth -------------------------------------------------------------------
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# --- Internationalization ---------------------------------------------------
+LANGUAGE_CODE = "fa"
+TIME_ZONE = "Asia/Tehran"
+USE_I18N = True
+USE_TZ = True
+
+# --- Static & media ---------------------------------------------------------
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Django REST framework --------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+}

@@ -1,0 +1,71 @@
+{% load static %}
+<footer class="footer" id="footer">
+  <div class="container footer__top">
+
+    <div class="footer__brand">
+      <a class="footer__logo" href="{% url 'core:home' %}" aria-label="{{ SITE_NAME }} — صفحه اصلی">
+        <img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="130" height="50" loading="lazy">
+      </a>
+      <p class="footer__about">
+        {{ SITE_NAME }}؛ طراحی، ساخت و نصب حفاظ روی دیوار، درب آکاردئونی، حفاظ پنجره و درب ویلایی،
+        مطابق اندازه ساختمان شما و با ارسال به سراسر کشور.
+      </p>
+    </div>
+
+    <nav class="footer__col" aria-label="دسترسی سریع">
+      <h2 class="footer__title">دسترسی سریع</h2>
+      <ul class="footer__links">
+        <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+        <li><a href="{% url 'core:home' %}#products">دسته‌بندی محصولات</a></li>
+        <li><a href="{% url 'core:home' %}#projects">نمونه پروژه‌ها</a></li>
+        <li><a href="{% url 'core:home' %}#catalog">دانلود کاتالوگ</a></li>
+        <li><a href="{% url 'core:home' %}#blog">مقالات</a></li>
+        <li><a href="{% url 'core:home' %}#contact">مشاوره رایگان</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer__col">
+      <h2 class="footer__title">تماس با ما</h2>
+      <ul class="footer__contact">
+        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg><span><small>تلفن فروشگاه</small><a href="tel:{{ CONTACT.phone }}" dir="ltr">{{ CONTACT.phone_display }}</a></span></li>
+        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg><span><small>پشتیبانی و سفارش</small><a href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a></span></li>
+        {% if CONTACT.hours %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg><span><small>ساعت پاسخگویی</small>{{ CONTACT.hours }}</span></li>{% endif %}
+        {% if CONTACT.address %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span><small>آدرس</small>{{ CONTACT.address }}</span></li>{% endif %}
+      </ul>
+    </div>
+
+    <div class="footer__col">
+      <h2 class="footer__title">شبکه‌های اجتماعی</h2>
+      <ul class="footer__social">
+        <li><a href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>واتس‌اپ</span></a></li>
+        <li><a href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>تلگرام</span></a></li>
+        <li><a href="https://instagram.com/{{ CONTACT.instagram }}" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg><span>اینستاگرام</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container">
+    <section class="footer__licenses" aria-labelledby="licenses-title">
+      <h2 class="footer__title" id="licenses-title">مجوزهای کسب‌وکار اینترنتی</h2>
+      <ul class="licenses">
+        <li class="license">
+          {% if LICENSES.enamad_html %}{{ LICENSES.enamad_html|safe }}{% else %}
+          <span class="license__ph"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-shield"/></svg><span>نماد اعتماد الکترونیکی</span></span>{% endif %}
+        </li>
+        <li class="license">
+          {% if LICENSES.samandehi_html %}{{ LICENSES.samandehi_html|safe }}{% else %}
+          <span class="license__ph"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-check-circle"/></svg><span>ساماندهی (ثبت رسانه)</span></span>{% endif %}
+        </li>
+      </ul>
+    </section>
+
+    <div class="footer__bottom">
+      <p class="footer__copy">کلیه حقوق این وب‌سایت برای {{ SITE_NAME }} محفوظ است.</p>
+      <p class="footer__credit">
+        طراحی شده توسط مجموعه خدمات برنامه‌نویسی و توسعه نرم‌افزار
+        <a href="https://bugbazdev.ir/" target="_blank" rel="noopener">باگ‌باز</a>
+      </p>
+      <a class="to-top" href="#top" data-to-top aria-label="بازگشت به بالای صفحه"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-up"/></svg></a>
+    </div>
+  </div>
+</footer>

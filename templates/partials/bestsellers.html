@@ -1,0 +1,45 @@
+{% load static %}
+<section class="best" id="bestsellers" aria-labelledby="best-title">
+  <div class="container">
+    <header class="sec-head sec-head--row">
+      <div>
+        <h2 class="sec-head__title" id="best-title">پرفروش‌ترین محصولات</h2>
+        <p class="sec-head__lead">انتخاب‌هایی که بیشتر مشتریان ما سفارش داده‌اند؛ قبل از ساخت، اندازه و طرح را با شما نهایی می‌کنیم.</p>
+      </div>
+      <a class="link-more" href="#products">مشاهده همه محصولات<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+    </header>
+
+    <div class="carousel" data-carousel data-interval="4000" role="region" aria-roledescription="کاروسل" aria-label="پرفروش‌ترین محصولات">
+      <div class="carousel__viewport" data-viewport>
+        <ul class="carousel__track" data-track>
+          {% for p in best_sellers %}
+          <li class="carousel__slide">
+            <article class="bcard">
+              <a class="bcard__media" href="#cat-{{ p.cat_slug }}" tabindex="-1" aria-hidden="true" draggable="false">
+                <img src="{% static p.image %}" alt="" width="640" height="400" loading="lazy" decoding="async" draggable="false">
+                {% if p.hot %}<span class="bcard__badge"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-flame"/></svg>پرفروش</span>{% endif %}
+              </a>
+              <div class="bcard__body">
+                <span class="bcard__cat">{{ p.category }}</span>
+                <h3 class="bcard__title"><a href="#cat-{{ p.cat_slug }}">{{ p.title }}</a></h3>
+                <ul class="bcard__points">
+                  {% for pt in p.points %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ pt }}</li>{% endfor %}
+                </ul>
+                <div class="bcard__foot">
+                  <span class="bcard__price"><small>قیمت</small>استعلام تلفنی</span>
+                  <a class="btn btn--brass btn--sm" href="#contact" data-product="{{ p.title }}">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>مشاوره و قیمت
+                  </a>
+                </div>
+              </div>
+            </article>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <button class="carousel__arrow carousel__arrow--right" type="button" data-prev aria-label="قبلی"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      <button class="carousel__arrow carousel__arrow--left" type="button" data-next aria-label="بعدی"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="carousel__dots" data-dots role="tablist" aria-label="انتخاب محصول"></div>
+    </div>
+  </div>
+</section>

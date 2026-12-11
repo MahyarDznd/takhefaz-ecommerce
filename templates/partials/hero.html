@@ -1,0 +1,59 @@
+{% load static %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__grid">
+
+    <div class="hero__content">
+      <h1 class="hero__title" id="hero-title">
+        طراحی و ساخت حفاظ و درب فلزی
+        <span class="hero__title-sub">برای امنیت و زیبایی حیاط شما</span>
+      </h1>
+
+      <p class="hero__lead">
+        از شاخ گوزنی روی دیوار تا درب آکاردئونی، حفاظ پنجره و درب ویلایی؛
+        هر محصول مطابق اندازه ساختمان شما طراحی، ساخته و نصب می‌شود.
+      </p>
+
+      <div class="hero__cta">
+        <a class="btn btn--brass btn--lg" href="#contact">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+          دریافت مشاوره رایگان
+        </a>
+        <a class="btn btn--ghost-light btn--lg" href="#products">
+          مشاهده دسته‌بندی‌ها
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </div>
+
+      <ul class="hero__points">
+        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>ساخت بر اساس اندازه</li>
+        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"/></svg>کیفیت و استحکام</li>
+        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-truck"/></svg>ارسال رایگان به سراسر کشور</li>
+      </ul>
+    </div>
+
+    <div class="hero__visual" data-hero-visual>
+      <div class="hero__frame">
+        <img
+          src="{% static 'img/hero-villa.webp' %}"
+          srcset="{% static 'img/hero-villa-900.webp' %} 900w, {% static 'img/hero-villa.webp' %} 1672w"
+          sizes="(min-width: 992px) 58vw, 100vw"
+          width="1672" height="941"
+          alt="نمای ویلا با حفاظ روی دیوار، حفاظ پنجره، درب آکاردئونی و درب ویلایی ساخت {{ SITE_NAME }}"
+          fetchpriority="high" decoding="async">
+      </div>
+
+      {% for h in hero_hotspots %}
+      <a class="pin pin--{{ h.side }}" href="#cat-{{ h.slug }}"
+         style="--x: {{ h.x|stringformat:'s' }}%; --y: {{ h.y|stringformat:'s' }}%; --gap: {{ h.gap|stringformat:'s' }}cqw;"
+         data-pin="{{ h.slug }}">
+        <span class="pin__dot" aria-hidden="true"></span>
+        <span class="pin__label">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#{{ h.category.icon }}"/></svg>
+          {{ h.category.title }}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+
+  </div>
+</section>

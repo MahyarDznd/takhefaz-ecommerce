@@ -1,0 +1,40 @@
+{% load static %}
+<section class="proj" id="projects" aria-labelledby="proj-title">
+  <div class="container">
+    <header class="sec-head sec-head--row">
+      <div>
+        <h2 class="sec-head__title" id="proj-title">نمونه پروژه‌های نصب‌شده</h2>
+        <p class="sec-head__lead">بخشی از کارهایی که در سراسر کشور ساخته و نصب کرده‌ایم.</p>
+      </div>
+    </header>
+
+    <div class="carousel" data-carousel data-interval="5000" role="region" aria-roledescription="کاروسل" aria-label="نمونه پروژه‌های نصب‌شده">
+      <div class="carousel__viewport" data-viewport>
+        <ul class="carousel__track" data-track>
+          {% for p in projects %}
+          <li class="carousel__slide">
+            <article class="jcard">
+              <div class="jcard__media">
+                <img src="{% static p.image %}" alt="{{ p.title }}" width="720" height="540" loading="lazy" decoding="async" draggable="false">
+                <span class="jcard__id">{{ p.id }}</span>
+              </div>
+              <div class="jcard__body">
+                <h3 class="jcard__title">{{ p.title }}</h3>
+                <dl class="jcard__meta">
+                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-tag"/></svg>شناسه پروژه</dt><dd dir="ltr">{{ p.id }}</dd></div>
+                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>کارفرما</dt><dd>{{ p.client }}</dd></div>
+                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>سال ساخت</dt><dd>{{ p.year }}</dd></div>
+                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>موقعیت</dt><dd>{{ p.location }}</dd></div>
+                </dl>
+              </div>
+            </article>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <button class="carousel__arrow carousel__arrow--right" type="button" data-prev aria-label="پروژه قبلی"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      <button class="carousel__arrow carousel__arrow--left" type="button" data-next aria-label="پروژه بعدی"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <div class="carousel__dots" data-dots role="tablist" aria-label="انتخاب پروژه"></div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,32 @@
+{% load static %}
+<section class="partners" id="partners" aria-labelledby="partners-title">
+  <div class="container">
+    <header class="sec-head">
+      <h2 class="sec-head__title" id="partners-title">برخی از شرکت‌ها و مشتریان {{ SITE_NAME }}</h2>
+    </header>
+
+    <div class="pbar">
+      <div class="pbar__brand">
+        <img src="{% static 'img/logo.webp' %}" alt="{{ SITE_NAME }}" width="130" height="50" loading="lazy">
+        <p>افتخار همکاری با سازندگان و کارفرمایان محترم</p>
+      </div>
+
+      <div class="marquee" style="--n: {{ partners|length }};" aria-label="لوگوی شرکت‌ها و مشتریان" role="group">
+        <div class="marquee__track">
+          {% for copy in "ab" %}
+          <ul class="marquee__list"{% if forloop.last %} aria-hidden="true"{% endif %}>
+            {% for p in partners %}
+            <li class="plogo">
+              <span class="plogo__mark">
+                {% if p.logo %}<img src="{% static p.logo %}" alt="" loading="lazy" draggable="false">{% else %}{{ p.name|slice:":1" }}{% endif %}
+              </span>
+              <span class="plogo__name">{{ p.name }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
