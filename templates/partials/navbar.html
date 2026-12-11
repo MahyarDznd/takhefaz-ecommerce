@@ -102,7 +102,7 @@
         <span>دانلود کاتالوگ</span>
       </a>
 
-      <a class="btn btn--outline btn--account" href="#account" aria-label="حساب کاربری">
+      <a class="btn btn--outline btn--account" href="{% url 'accounts:login' %}" aria-label="حساب کاربری">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
         <span>حساب کاربری</span>
       </a>
@@ -161,7 +161,7 @@
 
     <div class="drawer__foot">
       <a class="btn btn--brass" href="#catalog"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg><span>دانلود کاتالوگ</span></a>
-      <a class="btn btn--outline" href="#account"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>حساب کاربری</span></a>
+      <a class="btn btn--outline" href="{% url 'accounts:login' %}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>حساب کاربری</span></a>
     </div>
   </aside>
 </header>

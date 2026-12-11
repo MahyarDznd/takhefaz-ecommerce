@@ -1,0 +1,118 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+
+{% block title %}ورود به حساب کاربری | {{ SITE_NAME }}{% endblock %}
+
+{% block auth %}
+  <div class="auth-head">
+    <h1>به حساب کاربری خود وارد شوید</h1>
+  </div>
+
+  <div class="auth-tabs" role="tablist" aria-label="روش ورود">
+    <button class="auth-tab{% if mode != 'otp' %} is-active{% endif %}" type="button" role="tab"
+            aria-selected="{% if mode != 'otp' %}true{% else %}false{% endif %}"
+            aria-controls="panel-password" data-auth-tab="password">رمز عبور</button>
+    <button class="auth-tab{% if mode == 'otp' %} is-active{% endif %}" type="button" role="tab"
+            aria-selected="{% if mode == 'otp' %}true{% else %}false{% endif %}"
+            aria-controls="panel-otp" data-auth-tab="otp">کد یکبار مصرف</button>
+  </div>
+
+  {# --- Password login --- #}
+  <form class="auth-form" id="panel-password" method="post" action="{% url 'accounts:login' %}" novalidate
+        data-auth-panel="password"{% if mode == 'otp' %} hidden{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="mode" value="password">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    {% if form.non_field_errors %}
+    <div class="auth-alert" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
+    {% endif %}
+
+    <div class="field{% if form.phone.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span>
+      <label class="sr-only" for="login-phone">شماره موبایل</label>
+      <input id="login-phone" class="field__input" type="tel" name="phone" inputmode="tel"
+             autocomplete="tel" placeholder="شماره موبایل" value="{{ form.phone.value|default_if_none:'' }}" required>
+    </div>
+    {% if form.phone.errors %}<p class="field__error">{{ form.phone.errors.0 }}</p>{% endif %}
+
+    <div class="field{% if form.password.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <label class="sr-only" for="login-password">رمز عبور</label>
+      <input id="login-password" class="field__input" type="password" name="password"
+             autocomplete="current-password" placeholder="رمز عبور" required>
+      <button class="field__toggle" type="button" aria-label="نمایش رمز عبور" data-password-toggle data-target="login-password">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye-off"/></svg>
+      </button>
+    </div>
+    {% if form.password.errors %}<p class="field__error">{{ form.password.errors.0 }}</p>{% endif %}
+
+    <div class="auth-row">
+      <label class="check">
+        <input type="checkbox" name="remember" value="1">
+        <span class="check__box"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span>
+        <span>مرا به خاطر بسپار</span>
+      </label>
+      <a class="auth-link" href="{% url 'accounts:login' %}?mode=otp">رمز را فراموش کردم؟</a>
+    </div>
+
+    <button class="auth-submit" type="submit">
+      <span>ورود</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-login"/></svg>
+    </button>
+  </form>
+
+  {# --- OTP login --- #}
+  <form class="auth-form" id="panel-otp" method="post" action="{% url 'accounts:login' %}" novalidate
+        data-auth-panel="otp"{% if mode != 'otp' %} hidden{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="mode" value="otp">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    {% if otp_form.non_field_errors %}
+    <div class="auth-alert" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>{{ otp_form.non_field_errors.0 }}</span>
+    </div>
+    {% endif %}
+
+    <div class="field{% if otp_form.phone.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span>
+      <label class="sr-only" for="otp-phone">شماره موبایل</label>
+      <input id="otp-phone" class="field__input" type="tel" name="phone" inputmode="tel"
+             autocomplete="tel" placeholder="شماره موبایل" value="{{ otp_form.phone.value|default_if_none:'' }}" required>
+    </div>
+    {% if otp_form.phone.errors %}<p class="field__error">{{ otp_form.phone.errors.0 }}</p>{% endif %}
+
+    <p class="auth-hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>
+      یک کد ۶ رقمی به شماره شما پیامک می‌شود؛ با آن بدون رمز عبور وارد می‌شوید.
+    </p>
+
+    <button class="auth-submit" type="submit">
+      <span>دریافت کد تایید</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-login"/></svg>
+    </button>
+  </form>
+
+  <div class="auth-divider"><span>یا</span></div>
+
+  <div class="auth-social">
+    <a class="social-btn" href="#" aria-label="ورود با گوگل">
+      <span class="social-btn__mark social-btn__mark--google">G</span>
+      <span>گوگل</span>
+    </a>
+    <a class="social-btn" href="#" aria-label="ورود با تلگرام">
+      <svg class="social-btn__tg" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg>
+      <span>تلگرام</span>
+    </a>
+  </div>
+
+  <p class="auth-foot">
+    حساب کاربری ندارید؟
+    <a href="{% url 'accounts:register' %}">ثبت نام کنید</a>
+  </p>
+{% endblock %}

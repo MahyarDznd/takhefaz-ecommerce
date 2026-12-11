@@ -17,6 +17,11 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
+# Set this for every https origin that posts forms (production domain, tunnel, preview).
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+
 # Public site identity (used by templates and SEO tags)
 SITE_NAME = "تک‌حفاظ"
 SITE_NAME_EN = "Takhefaz"
@@ -58,6 +63,7 @@ INSTALLED_APPS = [
     "rest_framework",
     # Local apps
     "apps.core",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [
@@ -101,6 +107,14 @@ DATABASES = {
 }
 
 # --- Auth -------------------------------------------------------------------
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+
+# One-time codes (SMS login / registration)
+OTP_TTL_SECONDS = int(os.environ.get("OTP_TTL_SECONDS", "120"))
+OTP_RESEND_SECONDS = int(os.environ.get("OTP_RESEND_SECONDS", "60"))
+OTP_MAX_ATTEMPTS = int(os.environ.get("OTP_MAX_ATTEMPTS", "5"))
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

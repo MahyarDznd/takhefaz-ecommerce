@@ -1,0 +1,51 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}تایید شماره موبایل | {{ SITE_NAME }}{% endblock %}
+
+{% block auth %}
+  <div class="auth-head">
+    <h1>کد تایید را وارد کنید</h1>
+    <p class="auth-sub">کد ۶ رقمی به شماره <strong class="auth-phone">{{ phone }}</strong> پیامک شد.</p>
+  </div>
+
+  <div class="verify-badge" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><use href="#i-phone"/></svg>
+  </div>
+
+  <form class="auth-form" method="post" action="{% url 'accounts:verify' %}" novalidate>
+    {% csrf_token %}
+
+    {% if form.code.errors %}
+    <div class="auth-alert" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>{{ form.code.errors.0 }}</span>
+    </div>
+    {% endif %}
+
+    <div class="otp-field{% if form.code.errors %} is-invalid{% endif %}">
+      <label class="sr-only" for="otp-code">کد تایید</label>
+      <input id="otp-code" class="otp-input" type="text" name="code" inputmode="numeric"
+             autocomplete="one-time-code" placeholder="------" maxlength="6" dir="ltr"
+             value="{{ form.code.value|default_if_none:'' }}" autofocus required>
+    </div>
+
+    {% if debug_code %}
+    <p class="auth-dev">حالت توسعه: کد شما <strong>{{ debug_code }}</strong> است.</p>
+    {% endif %}
+
+    <button class="auth-submit" type="submit">
+      <span>تایید و ادامه</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+    </button>
+  </form>
+
+  <div class="auth-resend">
+    <form method="post" action="{% url 'accounts:resend' %}">
+      {% csrf_token %}
+      <button class="auth-link" type="submit" data-resend{% if resend_in %} disabled{% endif %}>
+        ارسال دوباره کد{% if resend_in %} (<span data-resend-timer>{{ resend_in }}</span> ثانیه){% endif %}
+      </button>
+    </form>
+    <a class="auth-link auth-link--muted" href="{% url 'accounts:register' %}">تغییر شماره موبایل</a>
+  </div>
+{% endblock %}
