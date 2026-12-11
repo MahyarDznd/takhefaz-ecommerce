@@ -1,0 +1,73 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}ثبت نام | {{ SITE_NAME }}{% endblock %}
+
+{% block auth %}
+  <div class="auth-head">
+    <h1>ساخت حساب کاربری جدید</h1>
+  </div>
+
+  <form class="auth-form" method="post" action="{% url 'accounts:register' %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+    {% if form.non_field_errors %}
+    <div class="auth-alert" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
+    {% endif %}
+
+    <div class="field{% if form.phone.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span>
+      <label class="sr-only" for="reg-phone">شماره موبایل</label>
+      <input id="reg-phone" class="field__input" type="tel" name="phone" inputmode="tel"
+             autocomplete="tel" placeholder="شماره موبایل" value="{{ form.phone.value|default_if_none:'' }}" required>
+    </div>
+    {% if form.phone.errors %}<p class="field__error">{{ form.phone.errors.0 }}</p>{% endif %}
+
+    <div class="field{% if form.password.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <label class="sr-only" for="reg-password">رمز عبور</label>
+      <input id="reg-password" class="field__input" type="password" name="password"
+             autocomplete="new-password" placeholder="رمز عبور (حداقل ۸ کاراکتر)" required>
+      <button class="field__toggle" type="button" aria-label="نمایش رمز عبور" data-password-toggle data-target="reg-password">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye-off"/></svg>
+      </button>
+    </div>
+    {% if form.password.errors %}<p class="field__error">{{ form.password.errors.0 }}</p>{% endif %}
+
+    <div class="field{% if form.password2.errors %} is-invalid{% endif %}">
+      <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <label class="sr-only" for="reg-password2">تکرار رمز عبور</label>
+      <input id="reg-password2" class="field__input" type="password" name="password2"
+             autocomplete="new-password" placeholder="تکرار رمز عبور" required>
+      <button class="field__toggle" type="button" aria-label="نمایش رمز عبور" data-password-toggle data-target="reg-password2">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye-off"/></svg>
+      </button>
+    </div>
+    {% if form.password2.errors %}<p class="field__error">{{ form.password2.errors.0 }}</p>{% endif %}
+
+    <label class="check check--wide">
+      <input type="checkbox" name="terms" value="on"{% if form.terms.value %} checked{% endif %}>
+      <span class="check__box"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span>
+      <span>قوانین و شرایط استفاده از {{ SITE_NAME }} را می‌پذیرم.</span>
+    </label>
+    {% if form.terms.errors %}<p class="field__error">{{ form.terms.errors.0 }}</p>{% endif %}
+
+    <p class="auth-hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>
+      بعد از ثبت، یک کد ۶ رقمی به شماره شما پیامک می‌شود. با وارد کردن آن، حساب شما فعال می‌شود.
+    </p>
+
+    <button class="auth-submit" type="submit">
+      <span>ثبت نام و دریافت کد</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-login"/></svg>
+    </button>
+  </form>
+
+  <p class="auth-foot">
+    قبلاً ثبت‌نام کرده‌اید؟
+    <a href="{% url 'accounts:login' %}">وارد شوید</a>
+  </p>
+{% endblock %}

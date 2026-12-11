@@ -37,6 +37,13 @@ static/        css, js, img, fonts
 - Images in `static/img/products/` and `static/img/projects/` are placeholder crops of the hero image: replace with real photos.
 - Palette: `--brass #f0b429` and `--navy #323695` in `css/base.css` (`--accent` = navy).
 
+## Auth pages (login / register)
+- URLs: `/login/` (password or one-time code), `/register/`, `/verify/`
+- Code: `apps/accounts/` (OTP model, forms, views, admin), `templates/accounts/`, `static/css/auth.css`, `static/js/auth.js`
+- OTP delivery: `send_otp_sms()` in `apps/accounts/utils.py`. It prints the code now; connect the SMS gateway there. In DEBUG the code also shows on the verify page.
+- Settings: `OTP_TTL_SECONDS`, `OTP_RESEND_SECONDS`, `OTP_MAX_ATTEMPTS`
+- For an https domain or tunnel that posts forms, add its origin to `CSRF_TRUSTED_ORIGINS`.
+
 ## Home sections (part 2)
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`
 - Catalog: `partials/catalog.html`; set `CATALOG_URL` (env) to the PDF to enable the download button
