@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ SITE_NAME }} | طراحی، ساخت و فروش حفاظ و درب فلزی حیاط و ویلا{% endblock %}
+
+{% block extra_head %}
+  <link rel="preload" as="image" type="image/webp" href="{% static 'img/hero-villa-900.webp' %}" imagesrcset="{% static 'img/hero-villa-900.webp' %} 900w, {% static 'img/hero-villa.webp' %} 1672w" imagesizes="(min-width: 992px) 58vw, 100vw" fetchpriority="high">
+{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/hero.css' %}">
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/home-extra.css' %}">
+{% endblock %}
+
+{% block jsonld %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "{{ SITE_NAME }}",
+    "url": "{{ SITE_URL }}/",
+    "inLanguage": "fa-IR"
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+  {% include "partials/hero.html" %}
+  {% include "partials/categories.html" %}
+  {% include "partials/bestsellers.html" %}
+  {% include "partials/consult.html" %}
+  {% include "partials/projects.html" %}
+  {% include "partials/stats.html" %}
+  {% include "partials/catalog.html" %}
+  {% include "partials/partners.html" %}
+  {% include "partials/blog.html" %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/hero.js' %}" defer></script>
+  <script src="{% static 'js/sections.js' %}" defer></script>
+  <script src="{% static 'js/home-extra.js' %}" defer></script>
+{% endblock %}

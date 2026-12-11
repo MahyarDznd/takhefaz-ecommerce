@@ -1,0 +1,167 @@
+{% load static %}
+<header class="site-header" data-header>
+  <div class="container site-header__bar">
+
+    <button class="icon-btn nav-toggle" type="button" aria-label="باز کردن منو" aria-controls="drawer" aria-expanded="false" data-drawer-open>
+      <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+    </button>
+
+    <a class="brand" href="{% url 'core:home' %}" aria-label="{{ SITE_NAME }} — صفحه اصلی">
+      <img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="115" height="44">
+    </a>
+
+    <nav class="primary-nav" aria-label="منوی اصلی">
+      <ul class="primary-nav__list">
+        <li class="primary-nav__item has-mega" data-mega>
+          <button class="nav-link nav-link--mega" type="button" aria-expanded="false" aria-controls="mega-menu" data-mega-trigger>
+            <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+            <span>دسته‌بندی محصولات</span>
+            <svg class="icon icon--sm chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+
+          <div class="mega" id="mega-menu">
+            <div class="mega__body">
+              <ul class="mega__tabs">
+                {% for cat in nav_categories %}
+                <li>
+                  <a class="mega__tab{% if forloop.first %} is-active{% endif %}" href="#cat-{{ cat.slug }}" data-mega-tab="{{ cat.slug }}">
+                    <svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>
+                    <span>{{ cat.title }}</span>
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+
+              <div class="mega__panels">
+                {% for cat in nav_categories %}
+                <div class="mega__panel{% if forloop.first %} is-active{% endif %}" data-mega-panel="{{ cat.slug }}">
+                  <div class="mega__subs">
+                    {% if cat.subs %}
+                    <ul class="mega__sublist">
+                      {% for sub in cat.subs %}
+                      <li>
+                        <a class="mega__sub" href="#cat-{{ cat.slug }}">
+                          <span class="mega__sub-icon"><svg class="icon" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg></span>
+                          <span>{{ sub.title }}</span>
+                        </a>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    {% else %}
+                    <a class="mega__feature" href="#cat-{{ cat.slug }}">
+                      <span class="mega__sub-icon mega__sub-icon--lg"><svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg></span>
+                      <span class="mega__feature-text">
+                        <strong>{{ cat.title }}</strong>
+                        <small>{{ cat.description }}</small>
+                      </span>
+                    </a>
+                    {% endif %}
+                    <a class="mega__all" href="#cat-{{ cat.slug }}">
+                      <span>مشاهده همه {{ cat.title }}</span>
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                    </a>
+                  </div>
+
+                  <a class="mega__figure" href="#cat-{{ cat.slug }}" tabindex="-1" aria-hidden="true">
+                    <img src="{% static cat.image %}" alt="" width="640" height="400" loading="lazy" decoding="async">
+                    <span class="mega__pill">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-double-left"/></svg>
+                      {{ cat.caption }}
+                    </span>
+                  </a>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <ul class="mega__perks">
+              <li><svg class="icon icon--lg" aria-hidden="true"><use href="#i-truck"/></svg><span><strong>ارسال به سراسر کشور</strong><small>سفارش از هر شهر قابل ثبت است.</small></span></li>
+              <li><svg class="icon icon--lg" aria-hidden="true"><use href="#i-ruler"/></svg><span><strong>ساخت بر اساس اندازه</strong><small>هر محصول مطابق ابعاد ساختمان شما.</small></span></li>
+              <li><svg class="icon icon--lg" aria-hidden="true"><use href="#i-headset"/></svg><span><strong>مشاوره پیش از سفارش</strong><small>انتخاب مدل با کمک کارشناس.</small></span></li>
+            </ul>
+          </div>
+        </li>
+
+        {% for link in nav_links %}
+        <li class="primary-nav__item">
+          <a class="nav-link" href="{% if link.url_name %}{% url link.url_name %}{% else %}{{ link.href }}{% endif %}"{% if link.url_name and request.resolver_match.view_name == link.url_name %} aria-current="page"{% endif %}>{{ link.title }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <form class="search" role="search" action="#" method="get">
+        <label class="sr-only" for="site-search">جستجوی محصولات</label>
+        <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="site-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off">
+      </form>
+
+      <a class="btn btn--brass btn--catalog" href="#catalog" aria-label="دانلود کاتالوگ">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg>
+        <span>دانلود کاتالوگ</span>
+      </a>
+
+      <a class="btn btn--outline btn--account" href="#account" aria-label="حساب کاربری">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
+        <span>حساب کاربری</span>
+      </a>
+
+      <a class="icon-btn cart-btn" href="#cart" aria-label="سبد خرید">
+        <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
+      </a>
+    </div>
+  </div>
+
+  {# Mobile / tablet drawer #}
+  <div class="drawer-overlay" data-drawer-close hidden></div>
+  <aside class="drawer" id="drawer" aria-label="منوی موبایل" inert>
+    <div class="drawer__head">
+      <a class="brand" href="{% url 'core:home' %}"><img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="104" height="40"></a>
+      <button class="icon-btn" type="button" aria-label="بستن منو" data-drawer-close>
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer__scroll">
+      <form class="search search--drawer" role="search" action="#" method="get">
+        <label class="sr-only" for="drawer-search">جستجوی محصولات</label>
+        <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="drawer-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off">
+      </form>
+
+      <p class="drawer__title">دسته‌بندی محصولات</p>
+      <div class="drawer__cats">
+        {% for cat in nav_categories %}
+        <details class="drawer-cat"{% if forloop.first %} open{% endif %}>
+          <summary>
+            <span class="drawer-cat__name">
+              <svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>
+              {{ cat.title }}
+            </span>
+            <svg class="icon icon--sm chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </summary>
+          <ul>
+            {% for sub in cat.subs %}
+            <li><a href="#cat-{{ cat.slug }}"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg>{{ sub.title }}</a></li>
+            {% empty %}
+            <li><a href="#cat-{{ cat.slug }}"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>{{ cat.description }}</a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endfor %}
+      </div>
+
+      <ul class="drawer__links">
+        {% for link in nav_links %}
+        <li><a href="{% if link.url_name %}{% url link.url_name %}{% else %}{{ link.href }}{% endif %}">{{ link.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="drawer__foot">
+      <a class="btn btn--brass" href="#catalog"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg><span>دانلود کاتالوگ</span></a>
+      <a class="btn btn--outline" href="#account"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>حساب کاربری</span></a>
+    </div>
+  </aside>
+</header>

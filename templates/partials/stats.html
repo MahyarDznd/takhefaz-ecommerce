@@ -1,0 +1,29 @@
+<section class="stats" id="about" aria-labelledby="stats-title">
+  <div class="container">
+    <header class="sec-head">
+      <h2 class="sec-head__title" id="stats-title">افتخارات و دستاوردهای {{ SITE_NAME }}</h2>
+      <p class="sec-head__lead">با تکیه بر کیفیت ساخت و تعهد به زمان تحویل، هر سال پروژه‌های بیشتری را برای مشتریان سراسر کشور اجرا می‌کنیم.</p>
+    </header>
+
+    <div class="stats__panel">
+      <ul class="stats__grid" data-stats>
+        {% for s in stats %}
+        <li class="stat">
+          <span class="stat__icon"><svg class="icon" aria-hidden="true"><use href="#{{ s.icon }}"/></svg></span>
+          <p class="stat__num"><span class="stat__plus" aria-hidden="true">+</span><span data-count="{{ s.value }}">{{ s.value }}</span></p>
+          <p class="stat__label">{{ s.label }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <ul class="perks">
+      {% for p in perks %}
+      <li class="perk">
+        <span class="perk__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#{{ p.icon }}"/></svg></span>
+        <span class="perk__title">{{ p.title }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

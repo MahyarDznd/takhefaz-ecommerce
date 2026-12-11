@@ -1,0 +1,85 @@
+<section class="consult" id="contact" aria-labelledby="consult-title">
+  <div class="container consult__grid">
+
+    <div class="consult__copy">
+      <h2 class="consult__title" id="consult-title">قبل از ساخت،<br>رایگان مشاوره بگیرید</h2>
+      <p class="consult__lead">
+        نمی‌دانید کدام مدل برای نمای ساختمانتان مناسب‌تر است؟ اطلاعات پروژه را بگذارید؛
+        کارشناس ما با شما تماس می‌گیرد، اندازه و طرح را بررسی می‌کند و برآورد دقیق می‌دهد.
+      </p>
+
+      <ul class="consult__perks">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg>راهنمایی برای اندازه‌گیری و انتخاب طرح</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>پیشنهاد مناسب بودجه و نوع ساختمان</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>ارسال رایگان به سراسر کشور</li>
+      </ul>
+
+      <div class="consult__contact">
+        <a class="ccall" href="tel:{{ CONTACT.phone }}">
+          <span class="ccall__icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+          <span class="ccall__text"><small>تلفن فروشگاه</small><strong dir="ltr">{{ CONTACT.phone_display }}</strong></span>
+        </a>
+        <a class="ccall" href="tel:{{ CONTACT.mobile }}">
+          <span class="ccall__icon"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span>
+          <span class="ccall__text"><small>پشتیبانی و سفارش</small><strong dir="ltr">{{ CONTACT.mobile_display }}</strong></span>
+        </a>
+        <ul class="socials">
+          <li><a href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener" aria-label="واتس‌اپ"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>واتس‌اپ</span></a></li>
+          <li><a href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener" aria-label="تلگرام"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>تلگرام</span></a></li>
+          <li><a href="https://instagram.com/{{ CONTACT.instagram }}" target="_blank" rel="noopener" aria-label="اینستاگرام"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg><span>اینستاگرام</span></a></li>
+        </ul>
+        <p class="consult__hours"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ CONTACT.hours }}</p>
+      </div>
+    </div>
+
+    <div class="consult__card">
+      <h3 class="consult__card-title">ثبت درخواست مشاوره</h3>
+      <p class="consult__card-sub">فقط چند ثانیه؛ بدون هزینه و بدون تعهد.</p>
+
+      <form class="cform" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
+        {% csrf_token %}
+        <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="field">
+          <label for="c-name">نام و نام خانوادگی</label>
+          <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+            <input id="c-name" name="full_name" type="text" autocomplete="name" placeholder="مثلاً علی رضایی" required minlength="3" maxlength="120"></div>
+          <p class="field__err" data-err="full_name" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <label for="c-phone">شماره تماس</label>
+          <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+            <input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" dir="ltr" required maxlength="20"></div>
+          <p class="field__err" data-err="phone" role="alert"></p>
+        </div>
+
+        <div class="cform__row">
+          <div class="field">
+            <label for="c-product">نام محصول</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+              <input id="c-product" name="product" type="text" list="product-list" placeholder="مثلاً درب CNC" required maxlength="160" autocomplete="off"></div>
+            <datalist id="product-list">{% for n in product_options %}<option value="{{ n }}">{% endfor %}</datalist>
+            <p class="field__err" data-err="product" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="c-city">شهر پروژه</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+              <input id="c-city" name="city" type="text" autocomplete="address-level2" placeholder="مثلاً ساری" required maxlength="80"></div>
+            <p class="field__err" data-err="city" role="alert"></p>
+          </div>
+        </div>
+
+        <button class="btn btn--brass btn--lg cform__submit" type="submit" data-submit>
+          <span data-submit-label>ثبت درخواست مشاوره رایگان</span>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </button>
+        <p class="cform__note">اطلاعات شما فقط برای تماس مشاوره استفاده می‌شود.</p>
+        <p class="cform__status" data-status role="status" aria-live="polite"{% if not consult_sent %} hidden{% endif %}>
+          {% if consult_sent %}درخواست شما ثبت شد. به‌زودی با شما تماس می‌گیریم.{% endif %}
+        </p>
+      </form>
+    </div>
+
+  </div>
+</section>
