@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}صفحه پیدا نشد (۴۰۴) | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}نشانی وارد شده در {{ SITE_NAME }} وجود ندارد یا جابه‌جا شده است. از این صفحه به بخش‌های اصلی سایت برگردید.{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/error.css' %}">{% endblock %}
+
+{% block content %}
+<section class="err" aria-labelledby="err-title">
+  <div class="container err__inner">
+
+    <div class="err__text">
+      <p class="err__badge">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        خطای ۴۰۴ — صفحه پیدا نشد
+      </p>
+
+      <h1 class="err__title" id="err-title">صفحه‌ای با این نشانی وجود ندارد</h1>
+
+      <p class="err__desc">
+        ممکن است نشانی را اشتباه وارد کرده باشید یا این صفحه جابه‌جا شده باشد.
+        نگران نباشید؛ از راه‌های زیر می‌توانید به بخش‌های اصلی سایت برگردید یا با کارشناسان ما تماس بگیرید.
+      </p>
+
+      <div class="err__actions">
+        <a class="btn btn--brass btn--lg" href="{% url 'core:home' %}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-home"/></svg>
+          <span>بازگشت به صفحه اصلی</span>
+        </a>
+        <a class="btn btn--outline btn--lg" href="{% url 'core:home' %}#catalog">مشاهده محصولات</a>
+        <a class="err__call" href="tel:{{ CONTACT.phone }}">
+          <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+          <span>تماس با پشتیبانی: <span dir="ltr">{{ CONTACT.phone_display }}</span></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="err__art" aria-hidden="true">
+      <span class="err__dots"></span>
+      <div class="err__card">
+        <span class="err__code">۴۰۴</span>
+        <span class="err__icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span>
+        <p>این نشانی در سایت {{ SITE_NAME }} پیدا نشد.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <ul class="err__links">
+      <li>
+        <a href="{% url 'core:home' %}#products">
+          <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+          <span>دسته‌بندی محصولات</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#projects">
+          <svg class="icon" aria-hidden="true"><use href="#i-award"/></svg>
+          <span>نمونه پروژه‌ها</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#catalog">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          <span>دانلود کاتالوگ</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#contact">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+          <span>مشاوره رایگان</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

@@ -11,12 +11,16 @@
   <link rel="preload" href="{% static 'fonts/Vazirmatn-FD-Regular.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonts/Vazirmatn-FD-Bold.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
   <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
 </head>
 <body class="dash-body">
   {% include "partials/icons.html" %}
   <a class="skip-link" href="#dash-content">پرش به محتوای اصلی</a>
 
+  {% include "partials/navbar.html" %}
+
+  <div class="dash-shell">
   <aside class="dash-side" id="dash-side" aria-label="منوی پنل کاربری">
     <a class="dash-side__brand" href="{% url 'core:home' %}" aria-label="{{ SITE_NAME }} — صفحه اصلی">
       <img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="120" height="46">
@@ -58,22 +62,14 @@
     </div>
   </aside>
 
-  <div class="dash-backdrop" data-dash-close hidden></div>
-
   <div class="dash-main">
-    <header class="dash-bar">
-      <button class="dash-bar__burger" type="button" aria-label="باز کردن منو" aria-controls="dash-side" aria-expanded="false" data-dash-open>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
-      </button>
-      <a class="dash-bar__brand" href="{% url 'core:home' %}"><img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="96" height="37"></a>
-      <a class="dash-bar__avatar" href="{% url 'accounts:profile' %}" aria-label="پروفایل">{{ account_initial }}</a>
-    </header>
-
     <main class="dash-content" id="dash-content">
       {% block dash %}{% endblock %}
     </main>
   </div>
+  </div>
 
+  <script src="{% static 'js/navbar.js' %}" defer></script>
   <script src="{% static 'js/dashboard.js' %}" defer></script>
 </body>
 </html>
