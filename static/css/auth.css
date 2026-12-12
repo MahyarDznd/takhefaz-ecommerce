@@ -616,3 +616,24 @@
   .auth-visual__brand img { height: 30px; }
   .auth-visual__tagline { display: none; }
 }
+
+/* Inline links inside form errors and alerts */
+.auth-alert__link {
+  display: inline;
+  margin-inline-start: 5px;
+  font-weight: 700;
+  color: #8f1424;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.auth-alert__link:hover { color: #6d0d1b; }
+.field__error-link {
+  margin-inline-start: 5px;
+  font-weight: 700;
+  color: #c8233b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.field__error-link:hover { color: #961127; }

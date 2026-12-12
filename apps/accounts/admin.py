@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import OTPCode
+from .models import OTPCode, Profile
 
 
 @admin.register(OTPCode)
@@ -10,3 +10,10 @@ class OTPCodeAdmin(admin.ModelAdmin):
     search_fields = ("phone", "code")
     readonly_fields = ("created_at",)
     date_hierarchy = "created_at"
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "full_name", "email", "created_at")
+    search_fields = ("full_name", "email", "user__username")
+    readonly_fields = ("created_at",)

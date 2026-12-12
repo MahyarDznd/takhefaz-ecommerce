@@ -24,7 +24,11 @@
       <input id="reg-phone" class="field__input" type="tel" name="phone" inputmode="tel"
              autocomplete="tel" placeholder="شماره موبایل" value="{{ form.phone.value|default_if_none:'' }}" required>
     </div>
-    {% if form.phone.errors %}<p class="field__error">{{ form.phone.errors.0 }}</p>{% endif %}
+    {% if form.phone.errors %}
+    <p class="field__error">{{ form.phone.errors.0 }}
+      {% if form.login_hint %}<a class="field__error-link" href="{% url 'accounts:login' %}">وارد شوید</a>{% endif %}
+    </p>
+    {% endif %}
 
     <div class="field{% if form.password.errors %} is-invalid{% endif %}">
       <span class="field__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span>

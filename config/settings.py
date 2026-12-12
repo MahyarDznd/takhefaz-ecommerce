@@ -90,6 +90,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.site",
+                "apps.accounts.context_processors.account",
             ],
         },
     },
@@ -108,7 +109,7 @@ DATABASES = {
 
 # --- Auth -------------------------------------------------------------------
 LOGIN_URL = "/login/"
-LOGIN_REDIRECT_URL = "/"
+LOGIN_REDIRECT_URL = "/dashboard/"
 
 # One-time codes (SMS login / registration)
 OTP_TTL_SECONDS = int(os.environ.get("OTP_TTL_SECONDS", "120"))

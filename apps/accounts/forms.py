@@ -74,6 +74,31 @@ class RegisterForm(forms.Form):
         return cleaned
 
 
+class ProfileForm(forms.Form):
+    full_name = forms.CharField(
+        max_length=120,
+        label="نام و نام خانوادگی",
+        widget=forms.TextInput(
+            attrs={"placeholder": "نام و نام خانوادگی شما", "autocomplete": "name"}
+        ),
+        error_messages={"required": "نام خود را وارد کنید."},
+    )
+    email = forms.EmailField(
+        required=False,
+        label="ایمیل",
+        widget=forms.EmailInput(
+            attrs={"placeholder": "you@example.com", "autocomplete": "email", "dir": "ltr"}
+        ),
+        error_messages={"invalid": "ایمیل معتبر نیست."},
+    )
+
+    def clean_full_name(self):
+        name = (self.cleaned_data["full_name"] or "").strip()
+        if len(name) < 3:
+            raise forms.ValidationError("نام باید حداقل ۳ کاراکتر باشد.")
+        return name
+
+
 class VerifyForm(forms.Form):
     code = forms.CharField(
         min_length=6,

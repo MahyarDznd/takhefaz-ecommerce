@@ -200,3 +200,33 @@
 .drawer__foot .btn { padding-inline: 10px; font-size: .88rem; }
 
 @media (min-width: 1200px) { .drawer, .drawer-overlay { display: none !important; } }
+
+/* ---------- Signed-in account chip in the header ---------- */
+.btn--account--user { gap: 9px; }
+.account-chip {
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.btn--account__name {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+@media (min-width: 1200px) and (max-width: 1499px) {
+  .btn--account--user .account-chip { display: grid; }
+  .btn--account--user .btn--account__name { display: inline-block; }
+  .btn--account--user { padding-inline: 10px; }
+}
+@media (min-width: 1200px) and (max-width: 1279px) {
+  .btn--account--user .btn--account__name { max-width: 7ch; }
+}

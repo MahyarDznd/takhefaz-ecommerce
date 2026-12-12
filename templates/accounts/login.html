@@ -27,7 +27,10 @@
     {% if form.non_field_errors %}
     <div class="auth-alert" role="alert">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
-      <span>{{ form.non_field_errors.0 }}</span>
+      <span>{{ form.non_field_errors.0 }}
+        {% if form.register_hint %}<a class="auth-alert__link" href="{% url 'accounts:register' %}">ثبت‌نام کنید</a>{% endif %}
+        {% if form.otp_hint %}<a class="auth-alert__link" href="{% url 'accounts:login' %}?mode=otp">ورود با کد یکبار مصرف</a>{% endif %}
+      </span>
     </div>
     {% endif %}
 
@@ -85,7 +88,12 @@
       <input id="otp-phone" class="field__input" type="tel" name="phone" inputmode="tel"
              autocomplete="tel" placeholder="شماره موبایل" value="{{ otp_form.phone.value|default_if_none:'' }}" required>
     </div>
-    {% if otp_form.phone.errors %}<p class="field__error">{{ otp_form.phone.errors.0 }}</p>{% endif %}
+    {% if otp_form.phone.errors %}
+    <p class="field__error">{{ otp_form.phone.errors.0 }}
+      {% if otp_form.register_hint %}<a class="field__error-link" href="{% url 'accounts:register' %}">ثبت‌نام کنید</a>{% endif %}
+      {% if otp_form.otp_hint %}<a class="field__error-link" href="{% url 'accounts:login' %}?mode=otp">دریافت کد تایید</a>{% endif %}
+    </p>
+    {% endif %}
 
     <p class="auth-hint">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>
