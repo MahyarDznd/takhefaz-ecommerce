@@ -36,7 +36,7 @@
       <h3 class="consult__card-title">ثبت درخواست مشاوره</h3>
       <p class="consult__card-sub">فقط چند ثانیه؛ بدون هزینه و بدون تعهد.</p>
 
-      <form class="cform" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
+      <form class="cform" id="consult-form" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
         {% csrf_token %}
         <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 

@@ -26,12 +26,41 @@ class HomeView(TemplateView):
         return ctx
 
 
+class AboutView(TemplateView):
+    template_name = "core/about.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["stats"] = STATS
+        ctx["projects"] = PROJECTS
+        return ctx
+
+
+class ContactView(TemplateView):
+    template_name = "core/contact.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["product_options"] = product_options()
+        ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        return ctx
+
+
 class ConsultationView(View):
     """Saves a consultation request. JSON for fetch(), redirect for plain form posts."""
+
+    @staticmethod
+    def _next_url(request):
+        """Back to the form that was filled: same-site paths only."""
+        nxt = (request.POST.get("next") or "").strip()
+        if nxt.startswith("/") and not nxt.startswith("//"):
+            return nxt
+        return "/"
 
     def post(self, request):
         form = ConsultationForm(request.POST)
         wants_json = "application/json" in request.headers.get("Accept", "")
+        done_url = f"{self._next_url(request)}?consult=ok#consult-form"
 
         if form.is_valid():
             d = form.cleaned_data
@@ -40,15 +69,15 @@ class ConsultationView(View):
             )
             if wants_json:
                 return JsonResponse({"ok": True})
-            return redirect("/?consult=ok#contact")
+            return redirect(done_url)
 
         if "website" in form.errors:  # bot: pretend everything went fine
-            return JsonResponse({"ok": True}) if wants_json else redirect("/?consult=ok#contact")
+            return JsonResponse({"ok": True}) if wants_json else redirect(done_url)
 
         errors = {k: v[0] for k, v in form.errors.items()}
         if wants_json:
             return JsonResponse({"ok": False, "errors": errors}, status=400)
-        return redirect("/#contact")
+        return redirect(f"{self._next_url(request)}#consult-form")
 
 
 def error_404(request, exception):

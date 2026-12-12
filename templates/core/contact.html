@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}تماس با ما | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}شماره تماس، واتس‌اپ و تلگرام {{ SITE_NAME }}؛ آدرس دفتر فروش، فرم مشاوره رایگان و پشتیبانی سفارش حفاظ و درب فلزی.{% endblock %}
+{% block og_title %}تماس با {{ SITE_NAME }}{% endblock %}
+{% block og_description %}برای مشاوره، سفارش یا پشتیبانی با ما تماس بگیرید.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/contact.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="contact-page">
+
+  <!-- ================= Hero ================= -->
+  <section class="chero" aria-labelledby="contact-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">تماس با ما</li>
+        </ol>
+      </nav>
+
+      <div class="chero__grid">
+        <div class="chero__copy">
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>همیشه در دسترس</span>
+          <h1 class="chero__title" id="contact-title">تماس با ما</h1>
+          <p class="chero__lead">
+            برای انتخاب مدل، اندازه‌گیری، قیمت یا پیگیری سفارش، از هر راهی که راحت‌تر است
+            با ما در تماس باشید. کارشناس ما در ساعت کاری پاسخ می‌دهد.
+          </p>
+        </div>
+
+        <ul class="chero__quick">
+          <li>
+            <a class="quick quick--call" href="tel:{{ CONTACT.mobile }}">
+              <span class="quick__icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+              <span class="quick__text"><small>تماس مستقیم</small><strong dir="ltr">{{ CONTACT.mobile_display }}</strong></span>
+              <svg class="icon icon--sm quick__go" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="quick quick--wa" href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener">
+              <span class="quick__icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span>
+              <span class="quick__text"><small>واتس‌اپ</small><strong>ارسال پیام و عکس</strong></span>
+              <svg class="icon icon--sm quick__go" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            </a>
+          </li>
+          <li>
+            <a class="quick quick--tg" href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener">
+              <span class="quick__icon"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></span>
+              <span class="quick__text"><small>تلگرام</small><strong>گفتگو با پشتیبانی</strong></span>
+              <svg class="icon icon--sm quick__go" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Info + form ================= -->
+  <section class="cmain" aria-label="راه‌های ارتباطی و فرم مشاوره">
+    <div class="container cmain__grid">
+
+      <div class="cmain__info">
+        <h2 class="cmain__title">راه‌های ارتباطی</h2>
+        <p class="cmain__sub">تلفن، پیام یا فرم؛ هر کدام را انتخاب کنید.</p>
+
+        <ul class="cinfo">
+          <li class="cinfo__item">
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+            <div class="cinfo__body">
+              <span class="cinfo__label">شماره تماس کارشناس فروش</span>
+              <a class="cinfo__value" href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a>
+              <span class="cinfo__note">مشاوره، قیمت و پیگیری سفارش</span>
+            </div>
+          </li>
+
+          <li class="cinfo__item">
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span>
+            <div class="cinfo__body">
+              <span class="cinfo__label">تلفن دفتر فروش</span>
+              <a class="cinfo__value" href="tel:{{ CONTACT.phone }}" dir="ltr">{{ CONTACT.phone_display }}</a>
+              <span class="cinfo__note">ثبت سفارش سازمانی و همکاری</span>
+            </div>
+          </li>
+
+          <li class="cinfo__item">
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
+            <div class="cinfo__body">
+              <span class="cinfo__label">آدرس دفتر فروش</span>
+              <p class="cinfo__value cinfo__value--text">
+                {% if CONTACT.address %}{{ CONTACT.address }}{% else %}برای دریافت آدرس دقیق دفتر فروش، با ما تماس بگیرید.{% endif %}
+              </p>
+              <a class="cinfo__link" href="#map">مشاهده روی نقشه<svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+            </div>
+          </li>
+
+          <li class="cinfo__item">
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+            <div class="cinfo__body">
+              <span class="cinfo__label">ساعت پاسخگویی</span>
+              <p class="cinfo__value cinfo__value--text">{{ CONTACT.hours }}</p>
+              <span class="cinfo__note">جمعه‌ها فقط پیام‌ها را پاسخ می‌دهیم</span>
+            </div>
+          </li>
+        </ul>
+
+        <div class="cmain__socials">
+          <h3 class="cmain__subtitle">شبکه‌های اجتماعی</h3>
+          <ul class="csocial">
+            <li>
+              <a href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener" aria-label="واتس‌اپ {{ SITE_NAME }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+                <span>واتس‌اپ</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener" aria-label="تلگرام {{ SITE_NAME }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>
+                <span>تلگرام</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://instagram.com/{{ CONTACT.instagram }}" target="_blank" rel="noopener" aria-label="اینستاگرام {{ SITE_NAME }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg>
+                <span>اینستاگرام</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard" id="consult-form">
+        <div class="ccard__head">
+          <span class="ccard__icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
+          <div>
+            <h2 class="ccard__title">فرم مشاوره رایگان</h2>
+            <p class="ccard__sub">اطلاعات پروژه را بگذارید؛ کارشناس ما تماس می‌گیرد.</p>
+          </div>
+        </div>
+
+        <form class="cform" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <div class="field">
+            <label for="c-name">نام و نام خانوادگی</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+              <input id="c-name" name="full_name" type="text" autocomplete="name" placeholder="مثلاً علی رضایی" required minlength="3" maxlength="120"></div>
+            <p class="field__err" data-err="full_name" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="c-phone">شماره تماس</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+              <input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" dir="ltr" required maxlength="20"></div>
+            <p class="field__err" data-err="phone" role="alert"></p>
+          </div>
+
+          <div class="cform__row">
+            <div class="field">
+              <label for="c-product">نام محصول</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+                <input id="c-product" name="product" type="text" list="product-list" placeholder="مثلاً درب CNC" required maxlength="160" autocomplete="off"></div>
+              <datalist id="product-list">{% for n in product_options %}<option value="{{ n }}">{% endfor %}</datalist>
+              <p class="field__err" data-err="product" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="c-city">شهر پروژه</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                <input id="c-city" name="city" type="text" autocomplete="address-level2" placeholder="مثلاً ساری" required maxlength="80"></div>
+              <p class="field__err" data-err="city" role="alert"></p>
+            </div>
+          </div>
+
+          <button class="btn btn--brass btn--lg cform__submit" type="submit" data-submit>
+            <span data-submit-label>ثبت درخواست مشاوره رایگان</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          </button>
+          <p class="cform__note">اطلاعات شما فقط برای تماس مشاوره استفاده می‌شود.</p>
+          <p class="cform__status" data-status role="status" aria-live="polite"{% if not consult_sent %} hidden{% endif %}>
+            {% if consult_sent %}درخواست شما ثبت شد. به‌زودی با شما تماس می‌گیریم.{% endif %}
+          </p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= Map ================= -->
+  <section class="cmap" id="map" aria-labelledby="map-title">
+    <div class="container">
+      <div class="ribbon">
+        <h2 class="ribbon__title" id="map-title">موقعیت دفتر فروش روی نقشه</h2>
+        <span class="ribbon__note">برای مسیریابی کلیک کنید</span>
+      </div>
+
+      <div class="cmap__box">
+        {% if CONTACT.address %}
+        <iframe class="cmap__frame" src="https://maps.google.com/maps?q={{ CONTACT.address|urlencode }}&amp;z=15&amp;output=embed"
+                title="نقشه موقعیت دفتر فروش {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        {% else %}
+        <iframe class="cmap__frame" src="https://www.openstreetmap.org/export/embed.html?bbox=51.3000%2C35.6400%2C51.5000%2C35.8000&amp;layer=mapnik"
+                title="نقشه محدوده دفتر فروش {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        {% endif %}
+
+        <div class="cmap__card">
+          <span class="cmap__icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
+          <div>
+            <strong>دفتر فروش {{ SITE_NAME }}</strong>
+            <p>{% if CONTACT.address %}{{ CONTACT.address }}{% else %}نشانی دقیق هنگام هماهنگی تلفنی اعلام می‌شود.{% endif %}</p>
+          </div>
+          <a class="btn btn--outline btn--sm" href="{% if CONTACT.address %}https://maps.google.com/?q={{ CONTACT.address|urlencode }}{% else %}https://www.openstreetmap.org/{% endif %}" target="_blank" rel="noopener">مسیریابی</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/sections.js' %}" defer></script>
+{% endblock %}
