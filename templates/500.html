@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}خطای سرور (۵۰۰) | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}مشکلی موقت در سرور {{ SITE_NAME }} رخ داده است. لطفاً چند لحظه بعد صفحه را دوباره باز کنید.{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/error.css' %}">{% endblock %}
+
+{% block content %}
+<section class="err" aria-labelledby="err-title">
+  <div class="container err__inner">
+
+    <div class="err__text">
+      <p class="err__badge">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        خطای ۵۰۰ — خطای سرور
+      </p>
+
+      <h1 class="err__title" id="err-title">مشکلی موقت در سرور رخ داد</h1>
+
+      <p class="err__desc">
+        درخواست شما ثبت شد، اما پردازش آن کامل نشد. این خطا معمولاً چند لحظه بیشتر طول نمی‌کشد.
+        لطفاً صفحه را دوباره باز کنید. اگر مشکل ادامه داشت، با پشتیبانی {{ SITE_NAME }} تماس بگیرید.
+      </p>
+
+      <div class="err__actions">
+        <a class="btn btn--brass btn--lg" href="{{ request.path }}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+          <span>بازخوانی صفحه</span>
+        </a>
+        <a class="btn btn--outline btn--lg" href="{% url 'core:home' %}">بازگشت به صفحه اصلی</a>
+        <a class="err__call" href="tel:{{ CONTACT.mobile }}">
+          <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+          <span>پشتیبانی: <span dir="ltr">{{ CONTACT.mobile_display }}</span></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="err__art" aria-hidden="true">
+      <span class="err__dots"></span>
+      <div class="err__card">
+        <span class="err__code">۵۰۰</span>
+        <span class="err__icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <p>سفارش و حساب شما در امان است؛ فقط ارتباط با سرور قطع شده است.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <ul class="err__links">
+      <li>
+        <a href="{% url 'core:home' %}">
+          <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>
+          <span>صفحه اصلی</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#products">
+          <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+          <span>دسته‌بندی محصولات</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#catalog">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          <span>دانلود کاتالوگ</span>
+        </a>
+      </li>
+      <li>
+        <a href="{% url 'core:home' %}#contact">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+          <span>مشاوره رایگان</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

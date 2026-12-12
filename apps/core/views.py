@@ -1,5 +1,5 @@
 from django.http import JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -49,6 +49,16 @@ class ConsultationView(View):
         if wants_json:
             return JsonResponse({"ok": False, "errors": errors}, status=400)
         return redirect("/#contact")
+
+
+def error_404(request, exception):
+    """Handler for unknown URLs. Rendered with the site context (nav, contact, brand)."""
+    return render(request, "404.html", status=404)
+
+
+def error_500(request):
+    """Handler for unhandled server errors. Rendered with the site context."""
+    return render(request, "500.html", status=500)
 
 
 class RobotsTxtView(TemplateView):
