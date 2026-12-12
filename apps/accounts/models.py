@@ -8,6 +8,34 @@ from django.utils import timezone
 from .utils import send_otp_sms
 
 
+class Profile(models.Model):
+    """Extra details for a user. The phone number stays in ``user.username``."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
+    )
+    full_name = models.CharField("نام و نام خانوادگی", max_length=120, blank=True)
+    email = models.EmailField("ایمیل", blank=True)
+    created_at = models.DateTimeField("زمان ساخت", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "پروفایل"
+        verbose_name_plural = "پروفایل‌ها"
+
+    def __str__(self):
+        return self.full_name or self.user.username
+
+    @property
+    def display_name(self) -> str:
+        """Name for the navbar and dashboard; falls back to the phone number."""
+        return self.full_name.strip() or self.user.username
+
+    @property
+    def initial(self) -> str:
+        name = self.display_name
+        return name[0] if name else "?"
+
+
 class OTPCode(models.Model):
     """A one-time code sent by SMS for login or registration."""
 

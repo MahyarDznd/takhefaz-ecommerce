@@ -1,23 +1,25 @@
 import secrets
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
-from .forms import LoginForm, LoginOTPForm, RegisterForm, VerifyForm
-from .models import OTPCode
+from .forms import LoginForm, LoginOTPForm, ProfileForm, RegisterForm, VerifyForm
+from .models import OTPCode, Profile
 
 
-def _next_url(request, fallback="core:home"):
+def _next_url(request, fallback="accounts:dashboard"):
     candidate = request.POST.get("next") or request.GET.get("next")
     if candidate and url_has_allowed_host_and_scheme(
         candidate, {request.get_host()}, require_https=request.is_secure()
     ):
         return candidate
-    return redirect(fallback).url
+    return reverse(fallback)
 
 
 def _start_otp(request, phone, purpose):
@@ -30,7 +32,7 @@ class LoginView(View):
 
     def get(self, request):
         if request.user.is_authenticated:
-            return redirect("core:home")
+            return redirect("accounts:dashboard")
         mode = "otp" if request.GET.get("mode") == "otp" else "password"
         return render(
             request,
@@ -51,9 +53,13 @@ class LoginView(View):
             form = LoginOTPForm(request.POST)
             if form.is_valid():
                 phone = form.cleaned_data["phone"]
-                user = User.objects.filter(username=phone, is_active=True).first()
-                if not user:
-                    form.add_error("phone", "حسابی با این شماره پیدا نشد. ابتدا ثبت‌نام کنید.")
+                user = User.objects.filter(username=phone).first()
+                if user is None:
+                    form.add_error("phone", "حسابی با این شماره ثبت نشده است. ابتدا ثبت‌نام کنید.")
+                    form.register_hint = True
+                elif not user.is_active:
+                    form.add_error("phone", "این شماره ثبت‌نام کرده ولی حساب آن تایید نشده است. کد تایید را بگیرید.")
+                    form.otp_hint = True
                 else:
                     otp, wait = OTPCode.issue(phone, OTPCode.Purpose.LOGIN)
                     if otp is None:
@@ -72,9 +78,19 @@ class LoginView(View):
         if form.is_valid():
             phone = form.cleaned_data["phone"]
             password = form.cleaned_data["password"]
-            user = authenticate(request, username=phone, password=password)
+            user = User.objects.filter(username=phone).first()
             if user is None:
-                form.add_error(None, "شماره موبایل یا رمز عبور درست نیست.")
+                form.add_error(
+                    None, "حسابی با این شماره موبایل ثبت نشده است. اول ثبت‌نام کنید."
+                )
+                form.register_hint = True
+            elif not user.is_active:
+                form.add_error(
+                    None, "این شماره ثبت‌نام کرده ولی حساب آن تایید نشده است. با کد یکبار مصرف وارد شوید."
+                )
+                form.otp_hint = True
+            elif authenticate(request, username=phone, password=password) is None:
+                form.add_error("password", "رمز عبور درست نیست. دوباره وارد کنید.")
             else:
                 login(request, user)
                 return redirect(nxt)
@@ -90,7 +106,7 @@ class RegisterView(View):
 
     def get(self, request):
         if request.user.is_authenticated:
-            return redirect("core:home")
+            return redirect("accounts:dashboard")
         return render(request, self.template_name, {"form": RegisterForm()})
 
     def post(self, request):
@@ -102,6 +118,7 @@ class RegisterView(View):
             existing = User.objects.filter(username=phone).first()
             if existing and existing.is_active:
                 form.add_error("phone", "این شماره قبلاً ثبت‌نام کرده است. وارد شوید.")
+                form.login_hint = True
             else:
                 if existing:
                     existing.set_password(password)
@@ -175,6 +192,7 @@ class VerifyView(View):
                     if not user.is_active:
                         user.is_active = True
                         user.save(update_fields=["is_active"])
+                    Profile.objects.get_or_create(user=user)
                     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
                     nxt = request.session.pop("otp_next", None)
                     request.session.pop("otp_phone", None)
@@ -194,3 +212,71 @@ class ResendOTPView(View):
 
         OTPCode.issue(phone, purpose)
         return redirect("accounts:verify")
+
+
+class DashboardView(LoginRequiredMixin, View):
+    template_name = "accounts/dashboard.html"
+
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+
+        # No order or ticket models yet. The page shows an empty state until they exist.
+        orders = []
+        steps = [
+            bool(profile.full_name.strip()),
+            bool(profile.email.strip()),
+        ]
+        return render(
+            request,
+            self.template_name,
+            {
+                "active": "dashboard",
+                "profile": profile,
+                "phone": request.user.username,
+                "orders": orders,
+                "completion": int(sum(steps) / len(steps) * 100),
+                "stats": [
+                    {"value": "۰", "label": "سفارش ثبت شده", "icon": "i-bag", "tone": "blue"},
+                    {"value": "۰", "label": "تیکت پشتیبانی", "icon": "i-headset", "tone": "gold"},
+                    {"value": "فعال", "label": "حساب کاربری", "icon": "i-shield", "tone": "green", "dot": True},
+                    {"value": f"{int(sum(steps) / len(steps) * 100)}٪", "label": "تکمیل پروفایل", "icon": "i-user-edit", "tone": "violet"},
+                ],
+            },
+        )
+
+
+class ProfileView(LoginRequiredMixin, View):
+    template_name = "accounts/profile.html"
+
+    def get(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        form = ProfileForm(initial={"full_name": profile.full_name, "email": profile.email})
+        return render(
+            request,
+            self.template_name,
+            {"active": "profile", "profile": profile, "phone": request.user.username, "form": form},
+        )
+
+    def post(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        form = ProfileForm(request.POST)
+        if form.is_valid():
+            profile.full_name = form.cleaned_data["full_name"]
+            profile.email = form.cleaned_data["email"]
+            profile.save(update_fields=["full_name", "email"])
+            return redirect(f"{reverse('accounts:profile')}?saved=1")
+
+        return render(
+            request,
+            self.template_name,
+            {"active": "profile", "profile": profile, "phone": request.user.username, "form": form},
+        )
+
+
+class LogoutView(View):
+    def post(self, request):
+        logout(request)
+        return redirect("core:home")
+
+    def get(self, request):
+        return redirect("accounts:dashboard")

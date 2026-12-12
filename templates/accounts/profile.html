@@ -1,0 +1,95 @@
+{% extends "accounts/dash_base.html" %}
+
+{% block title %}ویرایش پروفایل | {{ SITE_NAME }}{% endblock %}
+
+{% block dash %}
+  <div class="dash-head">
+    <div class="dash-head__text">
+      <p class="dash-head__hello">ویرایش پروفایل</p>
+      <p class="dash-head__sub">نام و ایمیل خود را کامل کنید تا در پنل و سفارش‌ها دیده شود.</p>
+    </div>
+    <div class="dash-head__tools">
+      <a class="tool-btn" href="{% url 'accounts:dashboard' %}" aria-label="بازگشت به داشبورد">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      </a>
+    </div>
+  </div>
+
+  {% if request.GET.saved %}
+  <div class="dash-alert is-ok" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check-circle"/></svg>
+    <span>پروفایل شما با موفقیت ذخیره شد.</span>
+  </div>
+  {% endif %}
+
+  <div class="dash-grid dash-grid--profile">
+    <section class="dash-card dash-formcard">
+      <div class="dash-formcard__head">
+        <span class="dash-user__ring dash-user__ring--sm"><span class="dash-user__avatar">{{ account_initial }}</span></span>
+        <div>
+          <b>{{ account_name }}</b>
+          <small dir="ltr">{{ phone }}</small>
+        </div>
+      </div>
+
+      <form class="dash-form" method="post" action="{% url 'accounts:profile' %}" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="dash-alert is-error" role="alert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+          <span>{{ form.non_field_errors.0 }}</span>
+        </div>
+        {% endif %}
+
+        <div class="dash-field{% if form.full_name.errors %} is-invalid{% endif %}">
+          <label for="profile-name">نام و نام خانوادگی</label>
+          <div class="dash-field__box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg>
+            <input id="profile-name" type="text" name="full_name" maxlength="120" autocomplete="name"
+                   placeholder="مثلاً مهیار دوزنده" value="{{ form.full_name.value|default_if_none:'' }}" required>
+          </div>
+          {% if form.full_name.errors %}<p class="dash-field__error">{{ form.full_name.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="dash-field{% if form.email.errors %} is-invalid{% endif %}">
+          <label for="profile-email">ایمیل</label>
+          <div class="dash-field__box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg>
+            <input id="profile-email" type="email" name="email" autocomplete="email" dir="ltr"
+                   placeholder="you@example.com" value="{{ form.email.value|default_if_none:'' }}">
+          </div>
+          {% if form.email.errors %}<p class="dash-field__error">{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="dash-field">
+          <label for="profile-phone">شماره موبایل</label>
+          <div class="dash-field__box is-readonly">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg>
+            <input id="profile-phone" type="tel" value="{{ phone }}" dir="ltr" readonly disabled>
+          </div>
+          <p class="dash-field__hint">شماره موبایل شناسه ورود شماست و تغییر نمی‌کند.</p>
+        </div>
+
+        <div class="dash-form__actions">
+          <button class="dash-btn dash-btn--gold" type="submit">
+            <span>ذخیره تغییرات</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+          </button>
+          <a class="dash-btn dash-btn--ghost" href="{% url 'accounts:dashboard' %}">انصراف</a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="dash-card dash-tip">
+      <span class="dash-tip__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user-edit"/></svg></span>
+      <h2>چرا نام را کامل کنم؟</h2>
+      <ul>
+        <li>نام شما در نوار بالای سایت جای «حساب کاربری» دیده می‌شود.</li>
+        <li>در پیگیری سفارش و تماس کارشناس استفاده می‌شود.</li>
+        <li>ایمیل برای ارسال فاکتور و اطلاع‌رسانی سفارش است.</li>
+      </ul>
+      <a class="dash-link" href="{% url 'core:home' %}">رفتن به فروشگاه</a>
+    </aside>
+  </div>
+{% endblock %}

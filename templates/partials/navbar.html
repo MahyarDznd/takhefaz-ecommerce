@@ -102,10 +102,17 @@
         <span>دانلود کاتالوگ</span>
       </a>
 
+      {% if user.is_authenticated %}
+      <a class="btn btn--outline btn--account btn--account--user" href="{% url 'accounts:dashboard' %}" aria-label="داشبورد {{ account_name }}" title="{{ account_name }}">
+        <span class="account-chip" aria-hidden="true">{{ account_initial }}</span>
+        <span class="btn--account__name">{{ account_name }}</span>
+      </a>
+      {% else %}
       <a class="btn btn--outline btn--account" href="{% url 'accounts:login' %}" aria-label="حساب کاربری">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
         <span>حساب کاربری</span>
       </a>
+      {% endif %}
 
       <a class="icon-btn cart-btn" href="#cart" aria-label="سبد خرید">
         <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
@@ -161,7 +168,11 @@
 
     <div class="drawer__foot">
       <a class="btn btn--brass" href="#catalog"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg><span>دانلود کاتالوگ</span></a>
+      {% if user.is_authenticated %}
+      <a class="btn btn--outline" href="{% url 'accounts:dashboard' %}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>{{ account_name|truncatechars:18 }}</span></a>
+      {% else %}
       <a class="btn btn--outline" href="{% url 'accounts:login' %}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>حساب کاربری</span></a>
+      {% endif %}
     </div>
   </aside>
 </header>

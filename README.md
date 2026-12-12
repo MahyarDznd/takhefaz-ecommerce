@@ -43,6 +43,13 @@ static/        css, js, img, fonts
 - OTP delivery: `send_otp_sms()` in `apps/accounts/utils.py`. It prints the code now; connect the SMS gateway there. In DEBUG the code also shows on the verify page.
 - Settings: `OTP_TTL_SECONDS`, `OTP_RESEND_SECONDS`, `OTP_MAX_ATTEMPTS`
 - For an https domain or tunnel that posts forms, add its origin to `CSRF_TRUSTED_ORIGINS`.
+- Login errors name the cause: unknown number, unverified account, or wrong password. Each one links to the next step.
+
+## Account dashboard
+- URLs: `/dashboard/`, `/dashboard/profile/`, `/logout/` (POST)
+- Code: `DashboardView` and `ProfileView` in `apps/accounts/views.py`, `templates/accounts/dash_base.html`, `dashboard.html`, `profile.html`, `static/css/dashboard.css`, `static/js/dashboard.js`
+- Profile: `Profile` model (`full_name`, `email`) is created for every user by a signal. The header shows the name after login; without a name it shows the phone number.
+- Orders and tickets have no models yet, so the page shows an empty state. Fill the `orders` list in `DashboardView` when they exist.
 
 ## Home sections (part 2)
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`

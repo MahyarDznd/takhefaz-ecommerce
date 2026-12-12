@@ -1,0 +1,128 @@
+{% extends "accounts/dash_base.html" %}
+{% load static %}
+
+{% block title %}داشبورد | {{ SITE_NAME }}{% endblock %}
+
+{% block dash %}
+  <div class="dash-head">
+    <div class="dash-head__text">
+      <p class="dash-head__hello">خوش آمدید، <strong>{{ account_name }}</strong> <span aria-hidden="true">👋</span></p>
+      <p class="dash-head__sub">مدیریت سفارش‌ها و حساب کاربری، یک‌جا و ساده.</p>
+    </div>
+
+    <div class="dash-head__tools">
+      <a class="tool-btn" href="#orders" aria-label="سفارش‌ها">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>
+        <span class="tool-btn__badge">۰</span>
+      </a>
+      <a class="tool-btn" href="#support" aria-label="پشتیبانی">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-headset"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <aside class="dash-user">
+      <span class="dash-user__ring"><span class="dash-user__avatar">{{ account_initial }}</span></span>
+      <h2 class="dash-user__name">{{ account_name }}</h2>
+      <p class="dash-user__mail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg>
+        <span dir="ltr">{{ profile.email|default:"ایمیل ثبت نشده" }}</span>
+      </p>
+
+      <dl class="dash-user__meta">
+        <div>
+          <dt>شماره موبایل</dt>
+          <dd dir="ltr">{{ phone }}</dd>
+        </div>
+        <div>
+          <dt>وضعیت حساب</dt>
+          <dd><span class="dot"></span>فعال</dd>
+        </div>
+      </dl>
+
+      <a class="dash-user__edit" href="{% url 'accounts:profile' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user-edit"/></svg>
+        <span>ویرایش پروفایل</span>
+      </a>
+    </aside>
+
+    <section class="dash-hero">
+      <img class="dash-hero__img" src="{% static 'img/hero-villa.webp' %}" alt="" width="1600" height="900" decoding="async">
+      <span class="dash-hero__shade"></span>
+      <span class="dash-hero__slash" aria-hidden="true"></span>
+      <div class="dash-hero__body">
+        <h1>به داشبورد کاربری <span>تک حفاظ</span> خوش آمدید</h1>
+        <p>مدیریت سفارش‌ها و حساب کاربری خود را به راحتی انجام دهید.</p>
+        <a class="dash-btn dash-btn--gold" href="{% url 'core:home' %}#catalog">
+          <span>مشاهده محصولات</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <ul class="dash-stats">
+    {% for stat in stats %}
+    <li class="dash-stat">
+      <span class="dash-stat__ic dash-stat__ic--{{ stat.tone }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#{{ stat.icon }}"/></svg>
+      </span>
+      <span class="dash-stat__text">
+        <b class="dash-stat__value">{{ stat.value }}</b>
+        <small class="dash-stat__label">{{ stat.label }}{% if stat.dot %}<span class="dot"></span>{% endif %}</small>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="dash-bottom">
+    <section class="dash-card dash-orders" id="orders">
+      <div class="dash-card__head">
+        <h2>آخرین محصولات خریداری شده</h2>
+        <a class="dash-link" href="{% url 'core:home' %}#catalog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          مشاهده همه
+        </a>
+      </div>
+
+      {% if orders %}
+      <ul class="dash-orders__list">
+        {% for order in orders %}
+        <li class="dash-order">
+          <img class="dash-order__img" src="{% static order.image %}" alt="" width="88" height="88" loading="lazy">
+          <div class="dash-order__info">
+            <b>{{ order.title }}</b>
+            <small>{{ order.date }}</small>
+          </div>
+          <span class="dash-order__price">{{ order.price }}</span>
+          <span class="dash-order__state is-done"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>{{ order.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="dash-empty">
+        <span class="dash-empty__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg></span>
+        <b>هنوز سفارشی ثبت نکرده‌اید.</b>
+        <p>بعد از ثبت اولین سفارش، وضعیت آن در همین بخش نمایش داده می‌شود.</p>
+        <a class="dash-btn dash-btn--gold" href="{% url 'core:home' %}#catalog">
+          <span>مشاهده محصولات</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="dash-card dash-support" id="support">
+      <div class="dash-support__art" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><use href="#i-headset"/></svg>
+      </div>
+      <h2>پشتیبانی و مشاوره</h2>
+      <p>در صورت نیاز به راهنمایی یا پشتیبانی، می‌توانید با ما در ارتباط باشید.</p>
+      <a class="dash-btn dash-btn--navy" href="tel:{{ CONTACT.phone }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-headset"/></svg>
+        <span>تماس با پشتیبانی</span>
+      </a>
+    </section>
+  </div>
+{% endblock %}
