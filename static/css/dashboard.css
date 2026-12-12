@@ -24,7 +24,8 @@
   min-height: 100vh;
   overflow-x: clip;
 }
-.dash-body svg {
+.dash-body .dash-side svg,
+.dash-body .dash-content svg {
   width: 22px;
   height: 22px;
   flex: none;
@@ -33,6 +34,12 @@
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The site header scrolls with the page here, so the panel can stay pinned. */
+.dash-body .site-header {
+  position: relative;
+  z-index: 30;
 }
 .dash-body a { color: inherit; }
 .dot {
@@ -44,15 +51,23 @@
   vertical-align: middle;
 }
 
-/* ---------- Sidebar ---------- */
-.dash-side {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-start: 0;
-  z-index: 40;
+/* ---------- Layout: right-hand panel + content ---------- */
+.dash-shell {
   display: flex;
+  align-items: flex-start;
+}
+
+/* ---------- Sidebar (always visible, first flex child = right side in RTL) ---------- */
+.dash-side {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex: none;
   flex-direction: column;
   width: var(--dash-side);
+  height: 100vh;
+  height: 100dvh;
   padding: 22px 18px 20px;
   color: #fff;
   background:
@@ -130,22 +145,13 @@
 
 /* ---------- Main ---------- */
 .dash-main {
-  min-height: 100vh;
-  margin-inline-start: var(--dash-side);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .dash-content {
   width: 100%;
   max-width: 1260px;
   padding: 26px clamp(18px, 2.4vw, 38px) 46px;
-}
-
-.dash-bar { display: none; }
-.dash-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 35;
-  background: rgba(9, 15, 38, .55);
-  backdrop-filter: blur(2px);
 }
 
 /* ---------- Greeting row ---------- */
@@ -584,54 +590,6 @@
 }
 
 @media (max-width: 1080px) {
-  /* Closed panel is removed from the layout so it never adds horizontal scroll. */
-  .dash-side {
-    display: none;
-    width: min(84vw, 320px);
-    box-shadow: 0 0 60px rgba(9, 15, 38, .3);
-    z-index: 45;
-  }
-  html.dash-open .dash-side {
-    display: flex;
-    animation: dash-slide-in .28s var(--ease);
-  }
-  @keyframes dash-slide-in {
-    from { transform: translateX(100%); opacity: .4; }
-    to { transform: translateX(0); opacity: 1; }
-  }
-  .dash-main { margin-inline-start: 0; }
-  .dash-bar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px clamp(14px, 3vw, 22px);
-    background: rgba(255, 255, 255, .9);
-    backdrop-filter: blur(10px);
-    border-block-end: 1px solid var(--dash-line);
-  }
-  .dash-bar__burger {
-    display: grid;
-    place-items: center;
-    width: 42px; height: 42px;
-    border-radius: 11px;
-    background: #f1f4fc;
-    color: var(--dash-ink);
-  }
-  .dash-bar__brand { margin-inline: auto; }
-  .dash-bar__brand img { width: 92px; height: auto; }
-  .dash-bar__avatar {
-    display: grid;
-    place-items: center;
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: var(--dash-navy);
-    color: #fff !important;
-    font-weight: 700;
-    font-size: .9rem;
-  }
   .dash-content { padding-block-start: 20px; }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .dash-user { padding: 20px; }
@@ -650,6 +608,33 @@
 @media (max-width: 860px) {
   .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-grid--profile { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  /* Phones: the panel stays on the right as a compact icon rail. No hamburger. */
+  :root { --dash-side: 88px; }
+  .dash-side {
+    padding: 12px 8px 14px;
+    box-shadow: 0 0 30px rgba(9, 15, 38, .16);
+  }
+  .dash-side::after { display: none; }
+  .dash-side__brand { padding-block-end: 10px; margin-block-end: 2px; }
+  .dash-side__brand img { width: 60px; padding: 5px; border-radius: 9px; }
+  .dash-nav { gap: 6px; margin-block-start: 12px; }
+  .dash-nav__link {
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 4px;
+    border-radius: 10px;
+    font-size: .66rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .dash-nav__link svg { width: 20px; height: 20px; }
+  .dash-side__promo { display: none; }
+  .dash-side__foot { padding-block-start: 10px; gap: 8px; }
+  .dash-content { padding: 18px 14px 34px; }
 }
 
 @media (max-width: 620px) {
@@ -674,6 +659,14 @@
   .dash-order__img { width: 64px; height: 64px; }
   .dash-order__price, .dash-order__state { grid-column: 2; justify-self: start; }
   .dash-content { padding-inline: 14px; }
+}
+
+@media (max-width: 520px) {
+  :root { --dash-side: 78px; }
+  .dash-nav__link { font-size: .62rem; padding: 8px 3px; }
+  .dash-side { padding-inline: 6px; }
+  .dash-stats { grid-template-columns: minmax(0, 1fr); }
+  .dash-stat { flex-direction: row; align-items: center; }
 }
 
 @media (max-width: 400px) {

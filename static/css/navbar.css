@@ -17,9 +17,11 @@
 .brand { display: inline-flex; flex: none; align-items: center; }
 .brand img { width: 115px; height: auto; }
 
-/* Primary nav (desktop only) */
-.primary-nav { display: none; }
-.header-actions { display: none; }
+/* Primary nav: the same desktop bar at every width (no hamburger, no drawer) */
+.primary-nav { display: block; }
+.header-actions { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
+.nav-toggle { display: none !important; }
+.drawer, .drawer-overlay { display: none !important; }
 
 .nav-link {
   display: inline-flex; align-items: center; gap: 8px;
@@ -47,10 +49,7 @@
 
 /* ---------- Desktop ---------- */
 @media (min-width: 1200px) {
-  .nav-toggle { display: none; }
-  .primary-nav { display: block; }
   .primary-nav__list { display: flex; align-items: center; gap: 2px; }
-  .header-actions { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; }
   .search { width: clamp(150px, 14vw, 230px); }
   .site-header__bar { gap: 20px; }
 }
@@ -66,11 +65,63 @@
 @media (min-width: 1500px) {
   .site-header .container { max-width: 1440px; }
 }
+/* ---------- Below desktop: the desktop bar, stacked in two rows ----------
+   Row 1: brand + actions. Row 2: the full nav list, scrollable sideways.
+   Nothing is hidden behind a hamburger. */
 @media (max-width: 1199px) {
-  .site-header__bar > .brand { margin-inline: auto; }
-  .site-header__bar::after {
-    content: ""; width: 46px; order: 9; /* balances the hamburger so the logo stays centred */
+  .site-header { position: relative; } /* does not eat phone screen space */
+  .site-header__bar {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 8px 10px;
+    padding-block: 10px 0;
   }
+  .site-header__bar > .brand { order: 1; }
+  .brand img { width: 104px; }
+  .header-actions { order: 2; gap: 6px; }
+  .primary-nav {
+    order: 3;
+    width: auto;
+    flex: 1 0 100%;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .primary-nav::-webkit-scrollbar { display: none; }
+  .primary-nav__list { display: flex; flex-wrap: nowrap; width: max-content; gap: 2px; align-items: center; }
+  .nav-link { padding: 7px 11px; font-size: .88rem; }
+
+  .search { flex: 1 1 120px; min-width: 84px; max-width: 210px; }
+  .search__input { height: 42px; padding-inline: 38px 14px; font-size: .82rem; }
+  .search__icon { inset-inline-start: 12px; width: 18px; height: 18px; }
+
+  .btn--catalog,
+  .btn--account { width: 42px; height: 42px; padding: 0; border-radius: 11px; }
+  .btn--catalog span,
+  .btn--account span:not(.account-chip) { display: none; }
+  .btn--account .account-chip { width: 26px; height: 26px; font-size: .76rem; }
+  .cart-btn { width: 42px; height: 42px; }
+  .cart-btn .icon { width: 20px; height: 20px; }
+}
+
+/* Small phones: brand and actions still share one row. */
+@media (max-width: 560px) {
+  .brand img { width: 92px; }
+  .header-actions { gap: 4px; }
+  .search { flex: 1 1 70px; min-width: 0; max-width: 112px; }
+  .search__input { height: 38px; padding-inline: 32px 10px; font-size: .78rem; }
+  .search__icon { inset-inline-start: 10px; width: 16px; height: 16px; }
+  .btn--catalog, .btn--account, .cart-btn { width: 38px; height: 38px; border-radius: 10px; }
+  .btn--account .account-chip { width: 24px; height: 24px; font-size: .72rem; }
+  .nav-link { padding: 6px 9px; font-size: .82rem; }
+}
+
+@media (max-width: 400px) {
+  .brand img { width: 84px; }
+  .btn--catalog, .btn--account, .cart-btn { width: 36px; height: 36px; }
+  .search { max-width: 96px; }
 }
 
 /* ---------- Mega menu ---------- */
@@ -157,7 +208,48 @@
   .mega__panel { grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; }
   .mega__sublist { grid-template-columns: 1fr; }
 }
-@media (max-width: 1199px) { .mega { display: none; } }
+@media (max-width: 1199px) {
+  .mega {
+    inset-inline: 12px;
+    width: auto;
+    margin-top: 4px;
+    padding: 16px;
+    border-radius: 16px;
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mega__body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+  .mega__tabs { flex-direction: row; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .mega__tabs::-webkit-scrollbar { display: none; }
+  .mega__tabs > li { flex: none; }
+  .mega__tab {
+    flex: none; padding: 8px 12px; border-radius: 999px;
+    border: 1px solid var(--line); border-inline-start-width: 1px;
+    font-size: .82rem; gap: 8px; white-space: nowrap;
+  }
+  .mega__tab .icon { width: 18px; height: 18px; }
+  .mega__tab.is-active { border-color: var(--navy-soft); }
+
+  .mega__panel { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mega__figure { display: none; }
+  .mega__subs { justify-content: flex-start; gap: 12px; }
+  .mega__sublist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+  .mega__sub { gap: 10px; padding: 8px; font-size: .84rem; }
+  .mega__sub-icon { width: 40px; height: 40px; border-radius: 11px; }
+  .mega__sub-icon .icon { width: 22px; height: 22px; }
+  .mega__sub-icon--lg { width: 46px; height: 46px; }
+  .mega__perks {
+    grid-template-columns: minmax(0, 1fr); gap: 10px;
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+  }
+  .mega__perks .icon--lg { width: 24px; height: 24px; }
+}
+
+@media (max-width: 480px) {
+  .mega__sublist { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- Mobile drawer ---------- */
 .drawer-overlay { position: fixed; inset: 0; z-index: 110; background: rgba(16, 18, 22, .55); backdrop-filter: blur(2px); opacity: 0; transition: opacity .3s; }
