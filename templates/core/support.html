@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}پشتیبانی و تیکت | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}پشتیبانی {{ SITE_NAME }}؛ ثبت تیکت برای مشاوره خرید، پیگیری سفارش، پشتیبانی فنی و خدمات پس از فروش، پیگیری وضعیت درخواست و پاسخ سوالات متداول.{% endblock %}
+{% block og_title %}پشتیبانی {{ SITE_NAME }}{% endblock %}
+{% block og_description %}درخواست خود را ثبت کنید و وضعیت آن را با کد پیگیری ببینید.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/support.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="support-page">
+
+  <!-- ================= Hero ================= -->
+  <section class="shero" aria-labelledby="support-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">پشتیبانی</li>
+        </ol>
+      </nav>
+
+      <div class="shero__grid">
+        <div class="shero__copy">
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>پشتیبانی {{ SITE_NAME }}</span>
+          <h1 class="shero__title" id="support-title">ما برای <span>انتخاب مطمئن</span> کنار شما هستیم</h1>
+          <p class="shero__lead">
+            از انتخاب مدل و اندازه تا نصب و خدمات پس از فروش، تیم ما پاسخ می‌دهد.
+            درخواست خود را ثبت کنید یا از راه‌های زیر تماس بگیرید.
+          </p>
+
+          <ul class="shero__meta">
+            <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ CONTACT.hours }}</li>
+            <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>پاسخ آنلاین، کمتر از ۲ ساعت کاری</li>
+          </ul>
+        </div>
+
+        <ul class="squick">
+          <li>
+            <a class="squick__card squick__card--call" href="tel:{{ CONTACT.mobile }}">
+              <span class="squick__icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+              <span class="squick__text"><small>تماس با پشتیبانی</small><strong dir="ltr">{{ CONTACT.mobile_display }}</strong></span>
+            </a>
+          </li>
+          <li>
+            <a class="squick__card squick__card--wa" href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener">
+              <span class="squick__icon"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span>
+              <span class="squick__text"><small>واتس‌اپ</small><strong>ارسال عکس و پیام</strong></span>
+            </a>
+          </li>
+          <li>
+            <a class="squick__card squick__card--tg" href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener">
+              <span class="squick__icon"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></span>
+              <span class="squick__text"><small>تلگرام</small><strong>گفتگو با کارشناس</strong></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Request types ================= -->
+  <section class="stypes" aria-labelledby="types-title">
+    <div class="container">
+      <div class="ribbon">
+        <h2 class="ribbon__title" id="types-title">نوع درخواست خود را انتخاب کنید</h2>
+        <span class="ribbon__note">فرم مطابق انتخاب شما باز می‌شود</span>
+      </div>
+
+      <ul class="stypes__grid">
+        {% for t in request_types %}
+        <li>
+          <a class="stype" href="#new-ticket" data-type="{{ t.value }}">
+            <span class="stype__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#{{ t.icon }}"/></svg></span>
+            <h3 class="stype__title">{{ t.title }}</h3>
+            <p class="stype__text">{{ t.text }}</p>
+            <span class="stype__go">
+              ثبت درخواست
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= New ticket ================= -->
+  <section class="sform" id="new-ticket" aria-labelledby="form-title">
+    <div class="container sform__grid">
+
+      <aside class="sform__aside">
+        <h2 class="sform__title">ثبت درخواست پشتیبانی</h2>
+        <p class="sform__sub">سه قدم کوتاه تا پیگیری درخواست شما.</p>
+
+        <ol class="ssteps">
+          <li><span>۰۱</span><div><strong>نوع درخواست</strong><small>دسته‌ای که با موضوع شما می‌خواند را انتخاب کنید.</small></div></li>
+          <li><span>۰۲</span><div><strong>اطلاعات و توضیح</strong><small>مشخصات تماس و شرح کوتاه درخواست را بنویسید.</small></div></li>
+          <li><span>۰۳</span><div><strong>کد پیگیری</strong><small>بعد از ثبت، کد پیگیری می‌گیرید و وضعیت را می‌بینید.</small></div></li>
+        </ol>
+
+        <div class="shelp">
+          <span class="shelp__icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+          <div>
+            <strong>اطلاعات شما محفوظ است</strong>
+            <p>شماره موبایل و فایل‌های شما فقط برای رسیدگی به همین درخواست استفاده می‌شود.</p>
+          </div>
+        </div>
+
+        <div class="shelp shelp--alt">
+          <span class="shelp__icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+          <div>
+            <strong>ترجیح می‌دهید تلفنی صحبت کنیم؟</strong>
+            <p><a href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a> — {{ CONTACT.hours }}</p>
+          </div>
+        </div>
+      </aside>
+
+      <div class="tcard">
+        <div class="tcard__head">
+          <span class="tcard__icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
+          <div>
+            <h2 class="tcard__title" id="form-title">فرم ثبت درخواست</h2>
+            <p class="tcard__sub">فیلدهای مرتبط با نوع درخواست به‌صورت خودکار نمایش داده می‌شوند.</p>
+          </div>
+        </div>
+
+        {% if form.errors %}
+        <div class="talert" role="alert" data-form-errors>
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <div>
+            <strong>ثبت درخواست انجام نشد.</strong>
+            {% if form.non_field_errors %}<p>{{ form.non_field_errors.0 }}</p>{% endif %}
+            <p>موارد مشخص‌شده را اصلاح کنید و دوباره بفرستید.</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <form class="sform__form" action="{% url 'core:support' %}" method="post" enctype="multipart/form-data"
+              novalidate data-support-form data-max-mb="{{ max_mb }}">
+          {% csrf_token %}
+          <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <div class="field{% if form.category.errors %} has-error{% endif %}">
+            <label for="t-category">موضوع درخواست</label>
+            <div class="field__box field__box--select">
+              <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+              <select id="t-category" name="category" required data-category>
+                <option value="">یک گزینه را انتخاب کنید…</option>
+                {% for value, label in form.fields.category.choices %}
+                  {% if value %}<option value="{{ value }}"{% if form.category.value == value %} selected{% endif %}>{{ label }}</option>{% endif %}
+                {% endfor %}
+              </select>
+              <svg class="icon icon--sm field__caret" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </div>
+            <p class="field__err">{{ form.category.errors.0 }}</p>
+          </div>
+
+          <div class="tnote" data-presale-note hidden>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+            <p>
+              با انتخاب «مشاوره قبل از خرید»، گفتگوی آنلاین با پشتیبانی باز می‌شود و
+              پیامک اطلاع‌رسانی برای شما ارسال می‌شود. پس از ثبت، ارسال پیام در این گفتگو بسته است و
+              کارشناس ما تماس می‌گیرد.
+            </p>
+          </div>
+
+          <div class="sform__row">
+            <div class="field{% if form.full_name.errors %} has-error{% endif %}">
+              <label for="t-name">نام و نام خانوادگی</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+                <input id="t-name" name="full_name" type="text" autocomplete="name" placeholder="مثلاً مریم احمدی"
+                       required minlength="3" maxlength="120" value="{{ form.full_name.value|default:'' }}"></div>
+              <p class="field__err">{{ form.full_name.errors.0 }}</p>
+            </div>
+
+            <div class="field{% if form.phone.errors %} has-error{% endif %}">
+              <label for="t-phone">شماره موبایل</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                <input id="t-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷"
+                       dir="ltr" required maxlength="20" value="{{ form.phone.value|default:'' }}"></div>
+              <p class="field__err">{{ form.phone.errors.0 }}</p>
+            </div>
+          </div>
+
+          <div class="sform__row">
+            <div class="field{% if form.order_number.errors %} has-error{% endif %}" data-field="order">
+              <label for="t-order">شماره سفارش <small>(اختیاری)</small></label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg>
+                <input id="t-order" name="order_number" type="text" autocomplete="off" placeholder="مثلاً ۱۴۰۵-۱۲۳۴"
+                       maxlength="40" value="{{ form.order_number.value|default:'' }}"></div>
+              <p class="field__err">{{ form.order_number.errors.0 }}</p>
+            </div>
+
+            <div class="field" data-field="product">
+              <label for="t-product">محصول مرتبط</label>
+              <div class="field__box field__box--select"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+                <select id="t-product" name="product">
+                  <option value="">انتخاب کنید…</option>
+                  {% for name in product_options %}
+                  <option value="{{ name }}"{% if form.product.value == name %} selected{% endif %}>{{ name }}</option>
+                  {% endfor %}
+                </select>
+                <svg class="icon icon--sm field__caret" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </div>
+              <p class="field__err">{{ form.product.errors.0 }}</p>
+            </div>
+          </div>
+
+          <div class="field{% if form.description.errors %} has-error{% endif %}">
+            <label for="t-desc">توضیحات درخواست</label>
+            <div class="field__box field__box--area">
+              <textarea id="t-desc" name="description" rows="5" maxlength="2000" required
+                        placeholder="کوتاه بنویسید چه چیزی نیاز دارید؛ مثلاً اندازه دیوار، مدل مورد نظر یا مشکلی که پیش آمده.">{{ form.description.value|default:'' }}</textarea>
+            </div>
+            <p class="field__err">{{ form.description.errors.0 }}</p>
+          </div>
+
+          <div class="field{% if form.attachment.errors %} has-error{% endif %}">
+            <label for="t-file">تصویر یا فایل ضمیمه <small>(اختیاری)</small></label>
+            <label class="ffile" for="t-file">
+              <input id="t-file" name="attachment" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" data-file>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              <span class="ffile__text">
+                <strong data-file-name>فایل را انتخاب کنید</strong>
+                <small>تصویر JPG، PNG یا WebP و فایل PDF — حداکثر {{ max_mb }} مگابایت</small>
+              </span>
+            </label>
+            <p class="field__err">{{ form.attachment.errors.0 }}</p>
+          </div>
+
+          <fieldset class="field rway">
+            <legend>روش ترجیحی پاسخگویی</legend>
+            <div class="rway__opts">
+              {% for value, label in form.fields.reply_way.choices %}
+              <label class="rway__opt">
+                <input type="radio" name="reply_way" value="{{ value }}"{% if form.reply_way.value == value or not form.reply_way.value and value == 'online' %} checked{% endif %}>
+                <span>{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <p class="rway__hint">پاسخ گفتگویی همیشه در همین صفحه، بخش پیگیری، قابل مشاهده است.</p>
+          </fieldset>
+
+          <button class="btn btn--brass btn--lg sform__submit" type="submit" data-submit>
+            <span data-submit-label>ثبت درخواست پشتیبانی</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          </button>
+          <p class="sform__note">
+            با ثبت درخواست، کد پیگیری می‌گیرید. این کد و شماره موبایل را نگه دارید.
+          </p>
+          <p class="cform__status" data-status role="status" aria-live="polite" hidden></p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= Tracking ================= -->
+  <section class="strack" id="track" aria-labelledby="track-title">
+    <div class="container">
+      <div class="ribbon">
+        <h2 class="ribbon__title" id="track-title">پیگیری درخواست‌ها</h2>
+        <span class="ribbon__note">با کد پیگیری و شماره موبایل</span>
+      </div>
+
+      {% if track_error %}
+      <div class="talert talert--warn" role="alert">
+        <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+        <div>
+          <strong>درخواستی با این مشخصات پیدا نشد.</strong>
+          <p>کد پیگیری و شماره موبایل را بررسی کنید. کد پیگیری با حروف TK شروع می‌شود.</p>
+        </div>
+      </div>
+      {% endif %}
+      {% if access_error %}
+      <div class="talert talert--warn" role="alert">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <div>
+          <strong>دسترسی به این درخواست ممکن نیست.</strong>
+          <p>برای دیدن درخواست، کد پیگیری و شماره موبایل همان درخواست را وارد کنید.</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="strack__grid">
+        <div class="tlookup">
+          <h3 class="tlookup__title">درخواست را پیدا کنید</h3>
+          <p class="tlookup__sub">کد پیگیری را از پیام تأیید یا همین صفحه بردارید.</p>
+
+          <form class="tlookup__form" action="{% url 'core:ticket_track' %}" method="post">
+            {% csrf_token %}
+            <div class="field">
+              <label for="track-code">کد پیگیری</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+                <input id="track-code" name="code" type="text" placeholder="TK-XXXXXX" maxlength="12"
+                       autocomplete="off" dir="ltr" required></div>
+            </div>
+            <div class="field">
+              <label for="track-phone">شماره موبایل</label>
+              <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                <input id="track-phone" name="phone" type="tel" inputmode="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷"
+                       dir="ltr" maxlength="20" autocomplete="tel" required></div>
+            </div>
+            <button class="btn btn--outline" type="submit">
+              مشاهده وضعیت
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <div class="tlist">
+          <h3 class="tlist__title">درخواست‌های اخیر شما</h3>
+          {% if my_tickets %}
+          <ul class="tlist__items">
+            {% for t in my_tickets %}
+            <li class="trow">
+              <a class="trow__main" href="{% url 'core:ticket' t.code %}">
+                <span class="trow__code" dir="ltr">{{ t.code }}</span>
+                <span class="trow__cat">{{ t.get_category_display }}</span>
+                <span class="trow__date">{{ t.created_at|jalali }}</span>
+              </a>
+              <span class="tstate tstate--{{ t.status_tone }}">{{ t.get_status_display }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="tlist__empty">
+            <span class="tlist__empty-icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-file"/></svg></span>
+            <strong>هنوز درخواستی ثبت نشده است.</strong>
+            <p>اولین درخواست را از فرم بالا ثبت کنید. کد پیگیری همان‌جا نمایش داده می‌شود.</p>
+            <a class="btn btn--brass btn--sm" href="#new-ticket">ثبت درخواست</a>
+          </div>
+          {% endif %}
+
+          {% if not user.is_authenticated %}
+          <p class="tlist__login">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
+            با <a href="{% url 'accounts:login' %}">ورود به حساب کاربری</a> همه درخواست‌های خود را یک‌جا می‌بینید.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="sfaq" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="sfaq__head">
+        <span class="kicker kicker--center">سوالات متداول</span>
+        <h2 class="sfaq__title" id="faq-title">پاسخ پرسش‌های پرتکرار</h2>
+        <p class="sfaq__sub">درباره سفارش، نصب، ارسال، گارانتی و قیمت. اگر پاسخ را پیدا نکردید، درخواست ثبت کنید.</p>
+      </div>
+
+      <div class="sfaq__grid">
+        {% for group in faq_groups %}
+        <div class="faqgroup">
+          <h3 class="faqgroup__title">
+            <svg class="icon" aria-hidden="true"><use href="#{{ group.icon }}"/></svg>
+            {{ group.title }}
+          </h3>
+          {% for item in group.items %}
+          <details class="faq" data-faq>
+            <summary>
+              <span>{{ item.q }}</span>
+              <svg class="icon icon--sm faq__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </summary>
+            <p class="faq__a">{{ item.a }}</p>
+          </details>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="sfaq__cta">
+        <p>پاسخ سوال خود را پیدا نکردید؟</p>
+        <a class="btn btn--brass" href="#new-ticket">
+          ثبت درخواست پشتیبانی
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+        <a class="btn btn--outline" href="{% url 'core:contact' %}">راه‌های تماس</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/support.js' %}" defer></script>
+{% endblock %}

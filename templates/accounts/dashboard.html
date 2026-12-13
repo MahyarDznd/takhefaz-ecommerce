@@ -117,12 +117,13 @@
       <div class="dash-support__art" aria-hidden="true">
         <svg viewBox="0 0 24 24"><use href="#i-headset"/></svg>
       </div>
-      <h2>پشتیبانی و مشاوره</h2>
-      <p>در صورت نیاز به راهنمایی یا پشتیبانی، می‌توانید با ما در ارتباط باشید.</p>
-      <a class="dash-btn dash-btn--navy" href="tel:{{ CONTACT.phone }}">
+      <h2>پشتیبانی و تیکت</h2>
+      <p>درخواست پشتیبانی ثبت کنید و وضعیت آن را با کد پیگیری ببینید.</p>
+      <a class="dash-btn dash-btn--navy" href="{% url 'core:support' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-headset"/></svg>
-        <span>تماس با پشتیبانی</span>
+        <span>صفحه پشتیبانی</span>
       </a>
+      <a class="dash-link" href="tel:{{ CONTACT.mobile }}" style="margin-top:10px;justify-content:center" dir="ltr">{{ CONTACT.mobile_display }}</a>
     </section>
   </div>
 {% endblock %}

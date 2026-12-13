@@ -41,6 +41,10 @@ CONTACT = {
     "address": os.environ.get("CONTACT_ADDRESS", ""),
 }
 
+# Support tickets: attachment limit and the SMS hook (on by default, prints in the log).
+SUPPORT_MAX_ATTACHMENT_MB = int(os.environ.get("SUPPORT_MAX_ATTACHMENT_MB", "5"))
+SUPPORT_SMS_ENABLED = os.environ.get("SUPPORT_SMS_ENABLED", "1") == "1"
+
 # URL of the catalog PDF (e.g. "/static/files/takhefaz-catalog.pdf"). Empty = the button asks for a catalog via the form.
 CATALOG_URL = os.environ.get("CATALOG_URL", "")
 

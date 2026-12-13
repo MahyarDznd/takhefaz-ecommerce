@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}درخواست {{ ticket.code }} | پشتیبانی {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}پیگیری درخواست پشتیبانی {{ ticket.code }} در {{ SITE_NAME }}.{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/support.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="support-page">
+
+  <section class="thero" aria-labelledby="ticket-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li><a href="{% url 'core:support' %}">پشتیبانی</a></li>
+          <li aria-current="page">{{ ticket.code }}</li>
+        </ol>
+      </nav>
+
+      <div class="thero__bar">
+        <div class="thero__copy">
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"/></svg>{{ ticket.get_category_display }}</span>
+          <h1 class="thero__title" id="ticket-title">
+            درخواست <span dir="ltr">{{ ticket.code }}</span>
+          </h1>
+          <p class="thero__lead">
+            {{ ticket.get_status_display }} — ثبت‌شده در {{ ticket.created_at|jalali_time }}.
+            {% if ticket.is_pre_sale %}این درخواست مشاوره خرید است؛ کارشناس ما با شما تماس می‌گیرد.{% endif %}
+          </p>
+        </div>
+        <span class="tstate tstate--{{ ticket.status_tone }} tstate--lg">{{ ticket.get_status_display }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tmain">
+    <div class="container tmain__grid">
+
+      <div class="tmain__body">
+        <ol class="tstep">
+          {% for label, done in steps %}
+          <li class="{% if done %}is-done{% endif %}">
+            <span class="tstep__dot">{% if done %}<svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>{% endif %}</span>
+            <span class="tstep__label">{{ label }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+
+        <article class="tblock">
+          <h2 class="tblock__title">متن درخواست</h2>
+          <p class="tblock__text">{{ ticket.description|linebreaksbr }}</p>
+          {% if ticket.attachment %}
+          <a class="tfile" href="{% url 'core:ticket_file' ticket.code %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+            <span>دریافت فایل ضمیمه</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg>
+          </a>
+          {% endif %}
+        </article>
+
+        <article class="chat" id="chat" aria-labelledby="chat-title">
+          <div class="chat__head">
+            <h2 class="chat__title" id="chat-title">
+              <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+              گفتگو با پشتیبانی
+            </h2>
+            <span class="chat__count">{{ messages|length|fa_digits }} پیام</span>
+          </div>
+
+          <ul class="chat__list" data-chat>
+            {% for m in messages %}
+            <li class="msg msg--{{ m.sender }}{% if m.is_internal %} msg--internal{% endif %}">
+              <div class="msg__bubble">
+                <span class="msg__who">
+                  {% if m.sender == 'support' %}پشتیبانی {{ SITE_NAME }}{% elif m.sender == 'customer' %}شما{% else %}سیستم{% endif %}
+                  {% if m.is_internal %}<span class="msg__tag">یادداشت داخلی</span>{% endif %}
+                </span>
+                <p class="msg__body">{{ m.body|linebreaksbr }}</p>
+                <time class="msg__time">{{ m.created_at|jalali_time }}</time>
+              </div>
+            </li>
+            {% empty %}
+            <li class="chat__empty">
+              <svg class="icon icon--lg" aria-hidden="true"><use href="#i-chat"/></svg>
+              <p>هنوز پیامی در این درخواست ثبت نشده است. پشتیبانی به‌زودی پاسخ می‌دهد.</p>
+            </li>
+            {% endfor %}
+          </ul>
+
+          {% if reply_allowed %}
+          <form class="chat__form" action="{% url 'core:ticket' ticket.code %}" method="post">
+            {% csrf_token %}
+            <label class="sr-only" for="reply-body">متن پیام</label>
+            <div class="field{% if reply_form.body.errors %} has-error{% endif %}">
+              <div class="field__box field__box--area">
+                <textarea id="reply-body" name="body" rows="3" maxlength="2000" required
+                          placeholder="پاسخ یا توضیح خود را بنویسید…"></textarea>
+              </div>
+              <p class="field__err">{{ reply_form.body.errors.0 }}</p>
+            </div>
+            <button class="btn btn--brass" type="submit">
+              ارسال پیام
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-send"/></svg>
+            </button>
+          </form>
+          {% else %}
+          <div class="chat__locked">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+            <p>
+              {% if ticket.is_pre_sale %}
+              این درخواست مشاوره خرید است. بعد از ثبت، ارسال پیام در گفتگو بسته می‌شود؛
+              کارشناس ما پیام می‌گذارد و برای مشاوره با شما تماس می‌گیرد.
+              {% else %}
+              این درخواست بسته شده است. برای موضوع جدید، درخواست تازه‌ای ثبت کنید.
+              {% endif %}
+            </p>
+            <a class="btn btn--outline btn--sm" href="{% url 'core:support' %}#new-ticket">درخواست جدید</a>
+          </div>
+          {% endif %}
+        </article>
+      </div>
+
+      <aside class="tside">
+        <div class="tside__card">
+          <h2 class="tside__title">مشخصات درخواست</h2>
+          <dl class="tmeta">
+            <div><dt>کد پیگیری</dt><dd dir="ltr">{{ ticket.code }}</dd></div>
+            <div><dt>موضوع</dt><dd>{{ ticket.get_category_display }}</dd></div>
+            <div><dt>وضعیت</dt><dd><span class="tstate tstate--{{ ticket.status_tone }}">{{ ticket.get_status_display }}</span></dd></div>
+            <div><dt>نام</dt><dd>{{ ticket.full_name }}</dd></div>
+            <div><dt>موبایل</dt><dd dir="ltr">{{ ticket.phone }}</dd></div>
+            {% if ticket.order_number %}<div><dt>شماره سفارش</dt><dd>{{ ticket.order_number }}</dd></div>{% endif %}
+            {% if ticket.product %}<div><dt>محصول</dt><dd>{{ ticket.product }}</dd></div>{% endif %}
+            <div><dt>روش پاسخگویی</dt><dd>{{ ticket.get_reply_way_display }}</dd></div>
+            <div><dt>ثبت</dt><dd>{{ ticket.created_at|jalali }}</dd></div>
+            <div><dt>آخرین بروزرسانی</dt><dd>{{ ticket.updated_at|jalali }}</dd></div>
+          </dl>
+
+          {% if user.is_staff %}
+          <a class="tside__admin" href="{% url 'admin:core_supportticket_change' ticket.id %}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>
+            ویرایش در پنل مدیریت
+          </a>
+          {% endif %}
+        </div>
+
+        <div class="tside__card tside__card--help">
+          <h2 class="tside__title">نیاز به پاسخ سریع‌تر؟</h2>
+          <p class="tside__text">در ساعت کاری {{ CONTACT.hours }} تلفنی پاسخ می‌دهیم.</p>
+          <a class="tside__call" href="tel:{{ CONTACT.mobile }}">
+            <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+            <span dir="ltr">{{ CONTACT.mobile_display }}</span>
+          </a>
+          <ul class="tside__chats">
+            <li><a href="https://wa.me/{{ CONTACT.whatsapp }}" target="_blank" rel="noopener"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chat"/></svg>واتس‌اپ</a></li>
+            <li><a href="https://t.me/{{ CONTACT.telegram }}" target="_blank" rel="noopener"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-send"/></svg>تلگرام</a></li>
+          </ul>
+        </div>
+
+        <a class="tside__back" href="{% url 'core:support' %}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          بازگشت به صفحه پشتیبانی
+        </a>
+      </aside>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/support.js' %}" defer></script>
+{% endblock %}

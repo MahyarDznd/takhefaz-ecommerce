@@ -1,11 +1,21 @@
-from django.http import JsonResponse
+import os
+
+from django.conf import settings
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
+from datetime import timedelta
 
 from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, PROJECTS, STATS, best_sellers, hero_hotspots, product_options
-from .forms import ConsultationForm
-from .models import ConsultationRequest
+from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
+from .models import ConsultationRequest, SupportTicket, TicketMessage
+from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
+
+SUPPORT_SESSION_KEY = "support_tickets"
+MAX_TICKETS_PER_HOUR = 5
 
 
 class HomeView(TemplateView):
@@ -78,6 +88,209 @@ class ConsultationView(View):
         if wants_json:
             return JsonResponse({"ok": False, "errors": errors}, status=400)
         return redirect(f"{self._next_url(request)}#consult-form")
+
+
+# --- Support -----------------------------------------------------------------
+
+
+def remember_ticket(request, ticket: SupportTicket) -> None:
+    """Keep the ticket code in the session so a guest can open it again."""
+    codes = [c for c in request.session.get(SUPPORT_SESSION_KEY, []) if c != ticket.code]
+    codes.insert(0, ticket.code)
+    request.session[SUPPORT_SESSION_KEY] = codes[:25]
+
+
+def find_ticket(request, code: str):
+    """Ticket by code, only if this visitor may see it. None otherwise."""
+    code = (code or "").strip().upper()
+    if code.startswith("TK") and not code.startswith("TK-"):
+        code = "TK-" + code[2:]
+    ticket = SupportTicket.objects.filter(code=code).select_related("user").first()
+    if ticket is None:
+        return None
+    if not ticket.has_access(request.user, request.session.get(SUPPORT_SESSION_KEY, [])):
+        return None
+    return ticket
+
+
+class SupportView(View):
+    """Support home: request types, smart form, tracking list, FAQ."""
+
+    template_name = "core/support.html"
+
+    def _my_tickets(self, request):
+        from django.db.models import Q
+
+        query = Q()
+        if request.user.is_authenticated:
+            query |= Q(user=request.user) | Q(phone=request.user.username)
+        codes = request.session.get(SUPPORT_SESSION_KEY, [])
+        if codes:
+            query |= Q(code__in=codes)
+        if not query:
+            return SupportTicket.objects.none()
+        return SupportTicket.objects.filter(query).distinct()[:12]
+
+    def _context(self, request, form=None):
+        return {
+            "request_types": REQUEST_TYPES,
+            "faq_groups": FAQ_GROUPS,
+            "product_options": product_options(),
+            "form": form or SupportTicketForm(),
+            "my_tickets": self._my_tickets(request),
+            "track_error": request.GET.get("track") == "error",
+            "access_error": request.GET.get("ticket") == "notfound",
+            "category_fields_map": {c["value"]: c["fields"] for c in REQUEST_TYPES},
+            "categories": SupportTicket.Category.choices,
+            "max_mb": getattr(settings, "SUPPORT_MAX_ATTACHMENT_MB", 5),
+        }
+
+    def get(self, request):
+        return render(request, self.template_name, self._context(request))
+
+    def post(self, request):
+        form = SupportTicketForm(request.POST, request.FILES)
+        wants_json = "application/json" in request.headers.get("Accept", "")
+
+        if "website" in form.errors:  # bot: behave like a success, store nothing
+            if wants_json:
+                return JsonResponse({"ok": True, "url": reverse("core:support")})
+            return redirect("core:support")
+
+        if form.is_valid():
+            phone = form.cleaned_data["phone"]
+            since = timezone.now() - timedelta(hours=1)
+            if SupportTicket.objects.filter(phone=phone, created_at__gte=since).count() >= MAX_TICKETS_PER_HOUR:
+                form.add_error(
+                    None,
+                    "از این شماره در یک ساعت گذشته چند درخواست ثبت شده است. "
+                    "لطفاً کمی بعد دوباره تلاش کنید یا با ما تماس بگیرید.",
+                )
+            else:
+                ticket = form.save(commit=False)
+                ticket.user = request.user if request.user.is_authenticated else None
+                ticket.chat_locked = ticket.category == SupportTicket.Category.PRE_SALE
+                ticket.save()
+
+                if ticket.chat_locked:
+                    text = pre_sale_message(ticket.full_name)
+                    TicketMessage.objects.create(
+                        ticket=ticket, sender=TicketMessage.Sender.SUPPORT, body=text
+                    )
+                    notify_support_sms(ticket.phone, text)
+                    ticket.sms_notified_at = timezone.now()
+                    ticket.save(update_fields=["sms_notified_at", "updated_at"])
+
+                remember_ticket(request, ticket)
+                url = reverse("core:ticket", args=[ticket.code])
+                if wants_json:
+                    return JsonResponse({"ok": True, "code": ticket.code, "url": url})
+                return redirect(url)
+
+        if wants_json:
+            errors = {
+                (k if k != "__all__" else "form"): v[0] for k, v in form.errors.items()
+            }
+            return JsonResponse({"ok": False, "errors": errors}, status=400)
+        return render(request, self.template_name, self._context(request, form))
+
+
+class TicketTrackView(View):
+    """Look up a ticket with the code and the phone number used on it."""
+
+    def post(self, request):
+        code = (request.POST.get("code") or "").strip().upper()
+        from .forms import _clean_phone
+
+        phone = _clean_phone(request.POST.get("phone") or "")
+        ticket = SupportTicket.objects.filter(code=code, phone=phone).first()
+        if ticket is None:
+            return redirect(f"{reverse('core:support')}?track=error#track")
+        remember_ticket(request, ticket)
+        return redirect(reverse("core:ticket", args=[ticket.code]))
+
+
+class TicketDetailView(View):
+    """Ticket page: summary, conversation and (when open) a reply box."""
+
+    template_name = "core/ticket_detail.html"
+
+    def _render(self, request, ticket, reply_form=None):
+        qs = ticket.messages.all()
+        if not request.user.is_staff:
+            qs = qs.filter(is_internal=False)
+        steps = [
+            ("ثبت درخواست", True),
+            ("در حال بررسی", ticket.status != SupportTicket.Status.NEW),
+            ("پاسخ پشتیبانی", ticket.status in (
+                SupportTicket.Status.WAITING,
+                SupportTicket.Status.RESOLVED,
+                SupportTicket.Status.CLOSED,
+            )),
+            ("بسته شده", ticket.status == SupportTicket.Status.CLOSED),
+        ]
+        return render(
+            request,
+            self.template_name,
+            {
+                "ticket": ticket,
+                "steps": steps,
+                "messages": qs,
+                "reply_form": reply_form or TicketReplyForm(),
+                "reply_allowed": ticket.can_customer_reply,
+                "request_types": REQUEST_TYPES,
+                "category_fields": category_fields(ticket.category),
+            },
+        )
+
+    def get(self, request, code):
+        ticket = find_ticket(request, code)
+        if ticket is None:
+            return redirect(f"{reverse('core:support')}?ticket=notfound#track")
+        return self._render(request, ticket)
+
+    def post(self, request, code):
+        ticket = find_ticket(request, code)
+        if ticket is None:
+            return redirect(f"{reverse('core:support')}?ticket=notfound#track")
+        if not ticket.can_customer_reply:
+            return redirect(f"{reverse('core:ticket', args=[ticket.code])}#chat")
+
+        form = TicketReplyForm(request.POST)
+        if not form.is_valid():
+            return self._render(request, ticket, reply_form=form)
+
+        TicketMessage.objects.create(
+            ticket=ticket,
+            sender=TicketMessage.Sender.CUSTOMER,
+            author=request.user if request.user.is_authenticated else None,
+            body=form.cleaned_data["body"],
+        )
+        ticket.has_unread_for_staff = True
+        if ticket.status in (SupportTicket.Status.WAITING, SupportTicket.Status.RESOLVED):
+            ticket.status = SupportTicket.Status.IN_PROGRESS
+        ticket.save(update_fields=["has_unread_for_staff", "status", "updated_at"])
+        return redirect(f"{reverse('core:ticket', args=[ticket.code])}#chat")
+
+
+class TicketAttachmentView(View):
+    """Downloads an attachment only for people who may see the ticket."""
+
+    def get(self, request, code):
+        ticket = find_ticket(request, code)
+        if ticket is None or not ticket.attachment:
+            raise Http404("attachment not found")
+        try:
+            handle = ticket.attachment.open("rb")
+        except FileNotFoundError:
+            raise Http404("attachment not found")
+        response = FileResponse(
+            handle,
+            as_attachment=True,
+            filename=f"{ticket.code}-{os.path.basename(ticket.attachment.name)}",
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 def error_404(request, exception):
