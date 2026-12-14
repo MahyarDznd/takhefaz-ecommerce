@@ -1,0 +1,84 @@
+{% comment %}
+Compact consultation block for the products page. Smaller than the landing
+section: a short aside with the phone numbers and a four-field form.
+{% endcomment %}
+<section class="cconsult" id="contact" aria-labelledby="cconsult-title">
+  <div class="container">
+    <div class="cconsult__card">
+
+      <div class="cconsult__aside">
+        <span class="cconsult__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+          مشاوره و سفارش
+        </span>
+        <h2 class="cconsult__title" id="cconsult-title">طرح مناسبتان را پیدا نکردید؟</h2>
+        <p class="cconsult__lead">شماره‌تان را بگذارید؛ کارشناس ما تماس می‌گیرد و طرح، اندازه و قیمت را با هم بررسی می‌کنیم.</p>
+
+        <div class="cconsult__calls">
+          <a class="cconsult__call" href="tel:{{ CONTACT.mobile }}">
+            <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+            <span><small>مشاوره و سفارش</small><strong dir="ltr">{{ CONTACT.mobile_display }}</strong></span>
+          </a>
+          <a class="cconsult__call" href="tel:{{ CONTACT.phone }}">
+            <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+            <span><small>تلفن فروشگاه</small><strong dir="ltr">{{ CONTACT.phone_display }}</strong></span>
+          </a>
+        </div>
+
+        <p class="cconsult__hours">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ CONTACT.hours }}
+        </p>
+      </div>
+
+      <form class="cconsult__form" id="consult-form" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="cconsult__fields">
+          <div class="field">
+            <label for="c-name">نام و نام خانوادگی</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+              <input id="c-name" name="full_name" type="text" autocomplete="name" placeholder="مثلاً علی رضایی" required minlength="3" maxlength="120"></div>
+            <p class="field__err" data-err="full_name" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="c-phone">شماره تماس</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+              <input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" dir="ltr" required maxlength="20"></div>
+            <p class="field__err" data-err="phone" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="c-product">نام محصول</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+              <input id="c-product" name="product" type="text" list="product-list" placeholder="مثلاً درب CNC" required maxlength="160" autocomplete="off"></div>
+            <datalist id="product-list">{% for n in product_options %}<option value="{{ n }}">{% endfor %}</datalist>
+            <p class="field__err" data-err="product" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="c-city">شهر پروژه</label>
+            <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+              <input id="c-city" name="city" type="text" autocomplete="address-level2" placeholder="مثلاً ساری" required maxlength="80"></div>
+            <p class="field__err" data-err="city" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="cconsult__submit">
+          <button class="btn btn--brass" type="submit" data-submit>
+            <span data-submit-label>ثبت درخواست مشاوره</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          </button>
+          <p class="cconsult__note">بدون هزینه و بدون تعهد؛ اطلاعات شما فقط برای تماس استفاده می‌شود.</p>
+        </div>
+
+        <p class="cform__status" data-status role="status" aria-live="polite"{% if not consult_sent %} hidden{% endif %}>
+          {% if consult_sent %}درخواست شما ثبت شد. به‌زودی با شما تماس می‌گیریم.{% endif %}
+        </p>
+      </form>
+
+    </div>
+  </div>
+</section>

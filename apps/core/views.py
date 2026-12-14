@@ -12,7 +12,7 @@ from datetime import timedelta
 from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, PROJECTS, STATS, best_sellers, hero_hotspots, product_options
 from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
 from .models import ConsultationRequest, SupportTicket, TicketMessage
-from .products import CATEGORY_SLUGS, PRODUCTS, category_list, products_for
+from .products import CATEGORY_SLUGS, PRODUCTS, SUB_PARENT, category_list, products_for
 from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
 
 SUPPORT_SESSION_KEY = "support_tickets"
@@ -45,16 +45,21 @@ class ProductsView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         slug = (self.request.GET.get("cat") or "").strip().lower()[:40]
+        sub = (self.request.GET.get("sub") or "").strip().lower()[:40]
         if slug and slug not in CATEGORY_SLUGS:
             raise Http404("category not found")
+        if sub and SUB_PARENT.get(sub) != slug:
+            raise Http404("sub-category not found")
 
         categories = category_list()
         active = next((c for c in categories if c["slug"] == slug), None)
+        active_sub = next((s for s in active["subs"] if s["slug"] == sub), None) if active else None
         ctx.update(
             {
                 "categories": categories,
                 "active_category": active,
-                "products": products_for(slug),
+                "active_sub": active_sub,
+                "products": products_for(slug, sub),
                 "total_count": len(PRODUCTS),
                 "product_options": product_options(),
                 "consult_sent": self.request.GET.get("consult") == "ok",
@@ -94,10 +99,15 @@ class ConsultationView(View):
             return nxt
         return "/"
 
+    @staticmethod
+    def _with_ok(url):
+        """Add ?consult=ok to a path that may already carry a query string."""
+        return f"{url}{'&' if '?' in url else '?'}consult=ok#consult-form"
+
     def post(self, request):
         form = ConsultationForm(request.POST)
         wants_json = "application/json" in request.headers.get("Accept", "")
-        done_url = f"{self._next_url(request)}?consult=ok#consult-form"
+        done_url = self._with_ok(self._next_url(request))
 
         if form.is_valid():
             d = form.cleaned_data
