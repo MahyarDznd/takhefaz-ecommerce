@@ -138,7 +138,6 @@
             <div><dt>موبایل</dt><dd dir="ltr">{{ ticket.phone }}</dd></div>
             {% if ticket.order_number %}<div><dt>شماره سفارش</dt><dd>{{ ticket.order_number }}</dd></div>{% endif %}
             {% if ticket.product %}<div><dt>محصول</dt><dd>{{ ticket.product }}</dd></div>{% endif %}
-            <div><dt>روش پاسخگویی</dt><dd>{{ ticket.get_reply_way_display }}</dd></div>
             <div><dt>ثبت</dt><dd>{{ ticket.created_at|jalali }}</dd></div>
             <div><dt>آخرین بروزرسانی</dt><dd>{{ ticket.updated_at|jalali }}</dd></div>
           </dl>

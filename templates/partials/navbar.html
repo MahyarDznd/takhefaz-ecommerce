@@ -40,7 +40,7 @@
                     <ul class="mega__sublist">
                       {% for sub in cat.subs %}
                       <li>
-                        <a class="mega__sub" href="{% url 'core:products' %}?cat={{ cat.slug }}#products">
+                        <a class="mega__sub" href="{% url 'core:products' %}?cat={{ cat.slug }}&amp;sub={{ sub.slug }}#products">
                           <span class="mega__sub-icon"><svg class="icon" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg></span>
                           <span>{{ sub.title }}</span>
                         </a>
@@ -150,7 +150,7 @@
           </summary>
           <ul>
             {% for sub in cat.subs %}
-            <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}#products"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg>{{ sub.title }}</a></li>
+            <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}&amp;sub={{ sub.slug }}#products"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg>{{ sub.title }}</a></li>
             {% empty %}
             <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}#products"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>{{ cat.description }}</a></li>
             {% endfor %}

@@ -38,7 +38,7 @@ class SupportTicketAdmin(admin.ModelAdmin):
         "code", "category_chip", "full_name", "phone", "order_number",
         "status_chip", "priority", "message_count", "unread_badge", "created_at",
     )
-    list_filter = ("category", "status", "priority", "reply_way", "created_at")
+    list_filter = ("category", "status", "priority", "created_at")
     search_fields = ("code", "full_name", "phone", "order_number", "product", "description")
     date_hierarchy = "created_at"
     ordering = ("-created_at",)
@@ -54,7 +54,7 @@ class SupportTicketAdmin(admin.ModelAdmin):
             "description": "موضوع درخواست و مشخصات محصول. کد پیگیری خودکار ساخته می‌شود.",
         }),
         ("مشتری", {
-            "fields": ("full_name", "phone", "user", "reply_way"),
+            "fields": ("full_name", "phone", "user"),
         }),
         ("متن و پیوست", {
             "fields": ("description", "attachment"),

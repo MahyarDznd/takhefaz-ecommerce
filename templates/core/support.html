@@ -183,7 +183,7 @@
               <label for="t-phone">شماره موبایل</label>
               <div class="field__box"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
                 <input id="t-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷"
-                       dir="ltr" required maxlength="20" value="{{ form.phone.value|default:'' }}"></div>
+                       dir="ltr" required maxlength="20" value="{{ form.phone.value|default:'' }}"{% if phone_locked %} readonly aria-readonly="true"{% endif %}></div>
               <p class="field__err">{{ form.phone.errors.0 }}</p>
             </div>
           </div>
@@ -233,19 +233,6 @@
             </label>
             <p class="field__err">{{ form.attachment.errors.0 }}</p>
           </div>
-
-          <fieldset class="field rway">
-            <legend>روش ترجیحی پاسخگویی</legend>
-            <div class="rway__opts">
-              {% for value, label in form.fields.reply_way.choices %}
-              <label class="rway__opt">
-                <input type="radio" name="reply_way" value="{{ value }}"{% if form.reply_way.value == value or not form.reply_way.value and value == 'online' %} checked{% endif %}>
-                <span>{{ label }}</span>
-              </label>
-              {% endfor %}
-            </div>
-            <p class="rway__hint">پاسخ گفتگویی همیشه در همین صفحه، بخش پیگیری، قابل مشاهده است.</p>
-          </fieldset>
 
           <button class="btn btn--brass btn--lg sform__submit" type="submit" data-submit>
             <span data-submit-label>ثبت درخواست پشتیبانی</span>

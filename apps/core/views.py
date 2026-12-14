@@ -1,4 +1,5 @@
 import os
+import re
 
 from django.conf import settings
 from django.http import FileResponse, Http404, JsonResponse
@@ -17,6 +18,13 @@ from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_
 
 SUPPORT_SESSION_KEY = "support_tickets"
 MAX_TICKETS_PER_HOUR = 5
+_MOBILE_RE = re.compile(r"^09\d{9}$")
+
+
+def account_phone(request) -> str:
+    """The mobile number the user signed up with (stored as the username)."""
+    username = (request.user.username if request.user.is_authenticated else "") or ""
+    return username if _MOBILE_RE.match(username) else ""
 
 
 class HomeView(TemplateView):
@@ -168,12 +176,22 @@ class SupportView(View):
             return SupportTicket.objects.none()
         return SupportTicket.objects.filter(query).distinct()[:12]
 
+    def _initial(self, request):
+        """Fill the ticket form with the account details of a signed-in user."""
+        phone = account_phone(request)
+        if not phone:
+            return {}
+        profile = getattr(request.user, "profile", None)
+        return {"phone": phone, "full_name": (getattr(profile, "full_name", "") or "").strip()}
+
     def _context(self, request, form=None):
+        phone = account_phone(request)
         return {
             "request_types": REQUEST_TYPES,
             "faq_groups": FAQ_GROUPS,
             "product_options": product_options(),
-            "form": form or SupportTicketForm(),
+            "form": form or SupportTicketForm(initial=self._initial(request)),
+            "phone_locked": bool(phone),
             "my_tickets": self._my_tickets(request),
             "track_error": request.GET.get("track") == "error",
             "access_error": request.GET.get("ticket") == "notfound",
@@ -186,7 +204,12 @@ class SupportView(View):
         return render(request, self.template_name, self._context(request))
 
     def post(self, request):
-        form = SupportTicketForm(request.POST, request.FILES)
+        data = request.POST
+        phone = account_phone(request)
+        if phone:  # a ticket from an account always carries the registered number
+            data = request.POST.copy()
+            data["phone"] = phone
+        form = SupportTicketForm(data, request.FILES)
         wants_json = "application/json" in request.headers.get("Accept", "")
 
         if "website" in form.errors:  # bot: behave like a success, store nothing

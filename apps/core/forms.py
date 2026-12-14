@@ -52,7 +52,7 @@ class SupportTicketForm(forms.ModelForm):
 
     class Meta:
         model = SupportTicket
-        fields = ["category", "full_name", "phone", "order_number", "product", "description", "attachment", "reply_way"]
+        fields = ["category", "full_name", "phone", "order_number", "product", "description", "attachment"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 5, "maxlength": 2000}),
         }
@@ -71,8 +71,6 @@ class SupportTicketForm(forms.ModelForm):
         self.fields["order_number"].widget.attrs.update({"maxlength": 40, "autocomplete": "off"})
         self.fields["product"].widget.attrs.update({"maxlength": 160, "autocomplete": "off"})
         self.fields["attachment"].widget.attrs.update({"accept": ".jpg,.jpeg,.png,.webp,.pdf"})
-        if not self.is_bound:
-            self.fields["reply_way"].initial = SupportTicket.ReplyWay.ONLINE
 
     def clean_phone(self):
         phone = _clean_phone(self.cleaned_data["phone"])

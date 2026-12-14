@@ -328,9 +328,24 @@
   gap: 8px;
   text-align: start;
 }
-.dash-user__meta > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 5px; }
+.dash-user__meta > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding-block: 5px;
+}
 .dash-user__meta dt { color: var(--dash-muted); font-size: .8rem; }
-.dash-user__meta dd { font-size: .86rem; font-weight: 700; }
+.dash-user__meta dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  justify-self: end;
+  font-size: .86rem;
+  font-weight: 700;
+}
+.dash-user__meta dd .dot { margin: 0; }
 .dash-user__edit {
   display: inline-flex;
   align-items: center;
