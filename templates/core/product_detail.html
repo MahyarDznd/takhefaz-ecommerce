@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.title }} | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}{{ product.summary }} ساخت سفارشی، نصب و خدمات پس از فروش {{ SITE_NAME }}.{% endblock %}
+{% block og_title %}{{ product.title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_description %}{{ product.summary }}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/product-detail.css' %}">
+{% endblock %}
+
+{% block jsonld %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": "{{ product.title|escapejs }}",
+    "description": "{{ product.summary|escapejs }}",
+    "image": "{{ SITE_URL }}{% static product.image %}",
+    "category": "{{ product.category_title|escapejs }}",
+    "brand": { "@type": "Brand", "name": "{{ SITE_NAME|escapejs }}" }
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+<div class="pdp">
+
+  <!-- ================= Breadcrumb ================= -->
+  <div class="pdp__top">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li><a href="{% url 'core:products' %}#products">محصولات</a></li>
+          <li><a href="{% url 'core:products' %}?cat={{ product.category }}#products">{{ product.category_title }}</a></li>
+          {% if product.sub_title %}
+          <li><a href="{% url 'core:products' %}?cat={{ product.category }}&amp;sub={{ product.sub }}#products">{{ product.sub_title }}</a></li>
+          {% endif %}
+          <li aria-current="page">{{ product.title }}</li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ================= 1. Gallery + summary ================= -->
+  <section class="pdp-hero" aria-labelledby="pdp-title">
+    <div class="container pdp-hero__grid">
+
+      <div class="pdp-gallery" data-gallery>
+        <div class="pdp-gallery__stage">
+          <img class="pdp-gallery__img" data-gallery-main
+               src="{% static product.image %}"
+               alt="{{ product.title }} — {{ product.design }}"
+               width="900" height="900" fetchpriority="high" decoding="async">
+
+          <span class="pdp-gallery__badge">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
+            ساخت سفارشی
+          </span>
+
+          <button class="pdp-gallery__zoom" type="button" data-gallery-zoom aria-label="بزرگ کردن تصویر">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          </button>
+
+          {% if product.gallery|length > 1 %}
+          <button class="pdp-gallery__nav pdp-gallery__nav--prev" type="button" data-gallery-prev aria-label="تصویر قبلی">
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          </button>
+          <button class="pdp-gallery__nav pdp-gallery__nav--next" type="button" data-gallery-next aria-label="تصویر بعدی">
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+          </button>
+          {% endif %}
+        </div>
+
+        {% if product.gallery|length > 1 %}
+        <ul class="pdp-gallery__thumbs" aria-label="تصاویر محصول">
+          {% for img in product.gallery %}
+          <li>
+            <button class="pdp-thumb{% if forloop.first %} is-active{% endif %}" type="button"
+                    data-gallery-thumb data-src="{% static img %}"
+                    data-alt="{{ product.title }} — نمای {{ forloop.counter }}"
+                    aria-label="تصویر {{ forloop.counter }}"
+                    {% if forloop.first %}aria-current="true"{% endif %}>
+              <img src="{% static img %}" alt="" width="160" height="160" loading="lazy" decoding="async">
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+
+      <div class="pdp-summary">
+        <span class="kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#{{ product.icon }}"/></svg>
+          {{ product.category_title }}{% if product.sub_title %} — {{ product.sub_title }}{% endif %}
+        </span>
+
+        <h1 class="pdp-summary__title" id="pdp-title">{{ product.title }}</h1>
+        <p class="pdp-summary__lead">{{ product.summary }}</p>
+
+        <dl class="pdp-facts">
+          <div class="pdp-facts__row">
+            <dt>نوع کاربری</dt>
+            <dd>{{ product.usage }}</dd>
+          </div>
+          <div class="pdp-facts__row">
+            <dt>سبک طراحی</dt>
+            <dd>{{ product.design }}</dd>
+          </div>
+          <div class="pdp-facts__row">
+            <dt>دسته‌بندی</dt>
+            <dd>{{ product.category_title }}</dd>
+          </div>
+          <div class="pdp-facts__row">
+            <dt>ساخت</dt>
+            <dd>سفارشی، مطابق اندازه</dd>
+          </div>
+        </dl>
+
+        <ul class="pdp-points">
+          {% for f in product.features|slice:":3" %}
+          <li>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+            <span><strong>{{ f.title }}:</strong> {{ f.text }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <div class="pdp-cta">
+          <a class="btn btn--brass btn--lg" href="tel:{{ CONTACT.mobile }}">
+            <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+            تماس و سفارش
+          </a>
+          <a class="btn btn--outline btn--lg" href="#support">
+            <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+            ارتباط با پشتیبان
+          </a>
+        </div>
+
+        <p class="pdp-cta__note">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+          مشاوره و اندازه‌گیری رایگان؛ {{ CONTACT.hours }}
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= Perks strip ================= -->
+  <section class="pdp-perks" aria-label="مزایای خرید">
+    <div class="container">
+      <ul class="pdp-perks__list">
+        {% for perk in perks %}
+        <li class="pdp-perk">
+          <span class="pdp-perk__ico"><svg class="icon" aria-hidden="true"><use href="#{{ perk.icon }}"/></svg></span>
+          <span class="pdp-perk__text">{{ perk.title }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 2. Design style and usage ================= -->
+  <section class="pdp-sec" id="design" aria-labelledby="design-title">
+    <div class="container">
+      <header class="pdp-sec__head">
+        <span class="pdp-sec__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+          سبک و کاربرد
+        </span>
+        <h2 class="pdp-sec__title" id="design-title">سبک طراحی و نوع کاربری</h2>
+        <p class="pdp-sec__lead">پیش از سفارش، سبک نما و محل نصب را با هم بررسی می‌کنیم تا طرح با ساختمان شما هماهنگ باشد.</p>
+      </header>
+
+      <div class="pdp-design">
+        <article class="pdp-design__card">
+          <span class="pdp-design__ico"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-layers"/></svg></span>
+          <h3 class="pdp-design__title">سبک طراحی</h3>
+          <p class="pdp-design__value">{{ product.design }}</p>
+          <p class="pdp-design__text">{{ product.design_text }}</p>
+        </article>
+
+        <article class="pdp-design__card">
+          <span class="pdp-design__ico"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-home"/></svg></span>
+          <h3 class="pdp-design__title">نوع کاربری</h3>
+          <p class="pdp-design__value">{{ product.usage }}</p>
+          <p class="pdp-design__text">{{ product.usage_text }}</p>
+        </article>
+      </div>
+
+      <div class="pdp-suitable">
+        <span class="pdp-suitable__label">مناسب برای:</span>
+        <ul class="pdp-tags">
+          {% for item in product.suitable %}
+          <li class="pdp-tag">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+            {{ item }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3. After-sales services ================= -->
+  <section class="pdp-sec pdp-sec--soft" id="after-sales" aria-labelledby="after-title">
+    <div class="container">
+      <header class="pdp-sec__head">
+        <span class="pdp-sec__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-wrench"/></svg>
+          پشتیبانی خرید
+        </span>
+        <h2 class="pdp-sec__title" id="after-title">خدمات پس از فروش</h2>
+        <p class="pdp-sec__lead">کار با ما با تحویل کالا تمام نمی‌شود. نصب، گارانتی و پشتیبانی بخشی از سفارش است.</p>
+      </header>
+
+      <ul class="pdp-services">
+        {% for s in after_sales %}
+        <li class="pdp-service">
+          <span class="pdp-service__ico"><svg class="icon" aria-hidden="true"><use href="#{{ s.icon }}"/></svg></span>
+          <h3 class="pdp-service__title">{{ s.title }}</h3>
+          <p class="pdp-service__text">{{ s.text }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 4. Product description ================= -->
+  <section class="pdp-sec" id="description" aria-labelledby="desc-title">
+    <div class="container">
+      <header class="pdp-sec__head">
+        <span class="pdp-sec__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+          راهنمای خرید
+        </span>
+        <h2 class="pdp-sec__title" id="desc-title">توضیحات محصول</h2>
+      </header>
+
+      <div class="pdp-desc">
+        <div class="pdp-desc__body">
+          <p class="pdp-desc__intro">{{ product.intro }}</p>
+          {% for block in product.description %}
+          <div class="pdp-desc__block">
+            <h3 class="pdp-desc__h">{{ block.title }}</h3>
+            <p class="pdp-desc__p">{{ block.text }}</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <aside class="pdp-desc__aside" aria-label="ویژگی‌های کلیدی">
+          <h3 class="pdp-desc__aside-title">ویژگی‌های کلیدی</h3>
+          <ul class="pdp-feats">
+            {% for f in product.features %}
+            <li class="pdp-feat">
+              <span class="pdp-feat__ico"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ f.icon }}"/></svg></span>
+              <span class="pdp-feat__text">
+                <strong>{{ f.title }}</strong>
+                <span>{{ f.text }}</span>
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5. Product information ================= -->
+  <section class="pdp-sec pdp-sec--soft" id="specs" aria-labelledby="specs-title">
+    <div class="container">
+      <header class="pdp-sec__head">
+        <span class="pdp-sec__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"/></svg>
+          مشخصات فنی
+        </span>
+        <h2 class="pdp-sec__title" id="specs-title">اطلاعات محصول</h2>
+        <p class="pdp-sec__lead">این مقادیر استاندارد هستند. اندازه نهایی پس از اندازه‌گیری در محل پروژه ثبت می‌شود.</p>
+      </header>
+
+      <dl class="pdp-specs">
+        {% for row in product.specs %}
+        <div class="pdp-specs__row">
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+
+  <!-- ================= 6. Support contact ================= -->
+  <section class="pdp-support" id="support" aria-labelledby="support-title">
+    <div class="container pdp-support__grid">
+      <div class="pdp-support__intro">
+        <span class="pdp-support__kicker">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+          ارتباط با پشتیبان
+        </span>
+        <h2 class="pdp-support__title" id="support-title">سؤالی درباره {{ product.title }} دارید؟</h2>
+        <p class="pdp-support__lead">کارشناس ما اندازه، طرح و قیمت را با شما بررسی می‌کند. برای پیگیری سفارش هم می‌توانید تیکت ثبت کنید.</p>
+
+        <div class="pdp-support__actions">
+          <a class="btn btn--brass btn--lg" href="tel:{{ CONTACT.mobile }}">
+            <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+            تماس با کارشناس
+          </a>
+          <a class="btn btn--ghost-light btn--lg" href="{% url 'core:support' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+            ثبت تیکت پشتیبانی
+          </a>
+        </div>
+      </div>
+
+      <ul class="pdp-support__cards">
+        <li class="pdp-scard">
+          <span class="pdp-scard__ico"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span>
+          <span class="pdp-scard__text">
+            <small>مشاوره و سفارش</small>
+            <strong dir="ltr">{{ CONTACT.mobile_display }}</strong>
+          </span>
+        </li>
+        <li class="pdp-scard">
+          <span class="pdp-scard__ico"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+          <span class="pdp-scard__text">
+            <small>تلفن فروشگاه</small>
+            <strong dir="ltr">{{ CONTACT.phone_display }}</strong>
+          </span>
+        </li>
+        <li class="pdp-scard">
+          <span class="pdp-scard__ico"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+          <span class="pdp-scard__text">
+            <small>ساعات پاسخگویی</small>
+            <strong>{{ CONTACT.hours }}</strong>
+          </span>
+        </li>
+        <li class="pdp-scard">
+          <span class="pdp-scard__ico"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></span>
+          <span class="pdp-scard__text">
+            <small>اینستاگرام</small>
+            <strong dir="ltr">@{{ CONTACT.instagram }}</strong>
+          </span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 7. Related products ================= -->
+  {% if related %}
+  <section class="pdp-sec pdp-related" id="related" aria-labelledby="related-title">
+    <div class="container">
+      <header class="pdp-sec__head pdp-sec__head--row">
+        <div>
+          <span class="pdp-sec__kicker">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+            پیشنهاد ما
+          </span>
+          <h2 class="pdp-sec__title" id="related-title">محصولات مرتبط</h2>
+        </div>
+        <a class="link-more" href="{% url 'core:products' %}?cat={{ product.category }}#products">
+          همه محصولات {{ product.category_title }}
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </header>
+
+      <ul class="pdp-rel">
+        {% for p in related %}
+        <li class="pdp-rel__item">
+          <a class="pdp-rcard" href="{% url 'core:product' p.slug %}">
+            <span class="pdp-rcard__media">
+              <img src="{% static p.image %}" alt="{{ p.title }}، {{ p.style }}" width="480" height="480" loading="lazy" decoding="async">
+            </span>
+            <span class="pdp-rcard__body">
+              <span class="pdp-rcard__tag">{{ p.sub_title|default:p.category_title }}</span>
+              <span class="pdp-rcard__name">{{ p.title }}</span>
+              <span class="pdp-rcard__style">{{ p.style }}</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+
+<dialog class="pdp-lightbox" data-lightbox aria-label="تصویر بزرگ محصول">
+  <button class="pdp-lightbox__close" type="button" data-lightbox-close aria-label="بستن">
+    <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+  </button>
+  <img src="{% static product.image %}" alt="{{ product.title }}" width="1200" height="1200">
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/product-detail.js' %}" defer></script>
+{% endblock %}

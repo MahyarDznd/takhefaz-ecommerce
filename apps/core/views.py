@@ -13,7 +13,16 @@ from datetime import timedelta
 from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, PROJECTS, STATS, best_sellers, hero_hotspots, product_options
 from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
 from .models import ConsultationRequest, SupportTicket, TicketMessage
-from .products import CATEGORY_SLUGS, PRODUCTS, SUB_PARENT, category_list, products_for
+from .products import (
+    AFTER_SALES,
+    CATEGORY_SLUGS,
+    PRODUCTS,
+    SUB_PARENT,
+    category_list,
+    get_product,
+    products_for,
+    related_products,
+)
 from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
 
 SUPPORT_SESSION_KEY = "support_tickets"
@@ -69,6 +78,29 @@ class ProductsView(TemplateView):
                 "active_sub": active_sub,
                 "products": products_for(slug, sub),
                 "total_count": len(PRODUCTS),
+                "product_options": product_options(),
+                "consult_sent": self.request.GET.get("consult") == "ok",
+            }
+        )
+        return ctx
+
+
+class ProductDetailView(TemplateView):
+    """One product: gallery, design and usage, after-sales, specs, related."""
+
+    template_name = "core/product_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        product = get_product(self.kwargs.get("slug"))
+        if product is None:
+            raise Http404("product not found")
+        ctx.update(
+            {
+                "product": product,
+                "related": related_products(product, 4),
+                "perks": PERKS,
+                "after_sales": AFTER_SALES,
                 "product_options": product_options(),
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
