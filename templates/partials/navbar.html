@@ -24,7 +24,7 @@
               <ul class="mega__tabs">
                 {% for cat in nav_categories %}
                 <li>
-                  <a class="mega__tab{% if forloop.first %} is-active{% endif %}" href="#cat-{{ cat.slug }}" data-mega-tab="{{ cat.slug }}">
+                  <a class="mega__tab{% if forloop.first %} is-active{% endif %}" href="{% url 'core:products' %}?cat={{ cat.slug }}#products" data-mega-tab="{{ cat.slug }}">
                     <svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>
                     <span>{{ cat.title }}</span>
                   </a>
@@ -40,7 +40,7 @@
                     <ul class="mega__sublist">
                       {% for sub in cat.subs %}
                       <li>
-                        <a class="mega__sub" href="#cat-{{ cat.slug }}">
+                        <a class="mega__sub" href="{% url 'core:products' %}?cat={{ cat.slug }}#products">
                           <span class="mega__sub-icon"><svg class="icon" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg></span>
                           <span>{{ sub.title }}</span>
                         </a>
@@ -48,7 +48,7 @@
                       {% endfor %}
                     </ul>
                     {% else %}
-                    <a class="mega__feature" href="#cat-{{ cat.slug }}">
+                    <a class="mega__feature" href="{% url 'core:products' %}?cat={{ cat.slug }}#products">
                       <span class="mega__sub-icon mega__sub-icon--lg"><svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg></span>
                       <span class="mega__feature-text">
                         <strong>{{ cat.title }}</strong>
@@ -56,13 +56,13 @@
                       </span>
                     </a>
                     {% endif %}
-                    <a class="mega__all" href="#cat-{{ cat.slug }}">
+                    <a class="mega__all" href="{% url 'core:products' %}?cat={{ cat.slug }}#products">
                       <span>مشاهده همه {{ cat.title }}</span>
                       <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
                     </a>
                   </div>
 
-                  <a class="mega__figure" href="#cat-{{ cat.slug }}" tabindex="-1" aria-hidden="true">
+                  <a class="mega__figure" href="{% url 'core:products' %}?cat={{ cat.slug }}#products" tabindex="-1" aria-hidden="true">
                     <img src="{% static cat.image %}" alt="" width="640" height="400" loading="lazy" decoding="async">
                     <span class="mega__pill">
                       <svg class="icon icon--sm" aria-hidden="true"><use href="#i-double-left"/></svg>
@@ -150,9 +150,9 @@
           </summary>
           <ul>
             {% for sub in cat.subs %}
-            <li><a href="#cat-{{ cat.slug }}"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg>{{ sub.title }}</a></li>
+            <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}#products"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ sub.icon }}"/></svg>{{ sub.title }}</a></li>
             {% empty %}
-            <li><a href="#cat-{{ cat.slug }}"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>{{ cat.description }}</a></li>
+            <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}#products"><svg class="icon icon--sm" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg>{{ cat.description }}</a></li>
             {% endfor %}
           </ul>
         </details>

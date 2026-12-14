@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ active_category.title|default:"محصولات" }} | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}فهرست محصولات {{ SITE_NAME }}؛ حفاظ روی دیوار، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی با تصویر، سبک طراحی و مشاوره رایگان قبل از خرید.{% endblock %}
+{% block og_title %}{{ active_category.title|default:"محصولات" }} — {{ SITE_NAME }}{% endblock %}
+{% block og_description %}همه محصولات حفاظ و درب فلزی با تصویر و سبک طراحی؛ دسته‌بندی را انتخاب کنید.{% endblock %}
+{% block robots %}{% if active_category %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/products.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="products-page">
+
+  <!-- ================= Hero ================= -->
+  <section class="phero" aria-labelledby="products-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">محصولات{% if active_category %}<span class="sr-only">، {{ active_category.title }}</span>{% endif %}</li>
+        </ol>
+      </nav>
+
+      <div class="phero__grid">
+        <div class="phero__copy">
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>کاتالوگ محصولات</span>
+          <h1 class="phero__title" id="products-title">
+            {% if active_category %}{{ active_category.title }}{% else %}محصولات {{ SITE_NAME }}{% endif %}
+          </h1>
+          <p class="phero__lead">
+            {% if active_category %}
+              {{ active_category.description }} در این صفحه فقط محصولات همین دسته را می‌بینید.
+            {% else %}
+              حفاظ روی دیوار، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی؛ هر محصول با تصویر و سبک طراحی.
+              یک دسته را انتخاب کنید تا فقط محصولات همان دسته نمایش داده شود.
+            {% endif %}
+          </p>
+          <div class="phero__actions">
+            <a class="btn btn--brass btn--lg" href="#consult-form">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>مشاوره رایگان
+            </a>
+            <a class="btn btn--outline btn--lg" href="tel:{{ CONTACT.mobile }}">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+              <span dir="ltr">{{ CONTACT.mobile_display }}</span>
+            </a>
+          </div>
+        </div>
+
+        <ul class="phero__facts">
+          <li><strong>{{ total_count }}</strong><span>محصول</span></li>
+          <li><strong>{{ categories|length }}</strong><span>دسته‌بندی</span></li>
+          <li><strong>سفارشی</strong><span>ساخت بر اساس اندازه</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Category strip ================= -->
+  <section class="pstrip" aria-labelledby="pstrip-title">
+    <div class="container">
+      <div class="pstrip__bar">
+        <p class="pstrip__label" id="pstrip-title">
+          <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+          <span>دسته‌بندی محصولات:</span>
+        </p>
+
+        <div class="pstrip__track" data-pstrip role="list">
+          <span class="pstrip__ink" data-pstrip-ink aria-hidden="true"></span>
+
+          <a class="pstrip__chip{% if not active_category %} is-active{% endif %}"
+             href="{% url 'core:products' %}#products" role="listitem"
+             {% if not active_category %}aria-current="true"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><span>همه محصولات</span>
+          </a>
+
+          {% for cat in categories %}
+          <a class="pstrip__chip{% if active_category.slug == cat.slug %} is-active{% endif %}"
+             href="{% url 'core:products' %}?cat={{ cat.slug }}#products" role="listitem"
+             {% if active_category.slug == cat.slug %}aria-current="true"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg><span>{{ cat.title }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Shop: filter + products ================= -->
+  <section class="pshop" id="products" aria-labelledby="shop-title">
+    <div class="container pshop__grid">
+
+      <details class="pfilter" data-pfilter open aria-labelledby="filter-title">
+        <summary class="pfilter__head">
+          <span class="pfilter__icon"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg></span>
+          <span class="pfilter__headtext">
+            <h2 class="pfilter__title" id="filter-title">دسته‌بندی محصولات</h2>
+            <span class="pfilter__sub">{{ total_count }} محصول در {{ categories|length }} دسته</span>
+          </span>
+          <svg class="icon icon--sm pfilter__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </summary>
+
+        <nav class="pfilter__nav" aria-label="فیلتر بر اساس دسته‌بندی">
+          <div class="pfgroup pfgroup--all{% if not active_category %} is-active{% endif %}">
+            <a class="pfgroup__head" href="{% url 'core:products' %}#products"
+               {% if not active_category %}aria-current="true"{% endif %}>
+              <span class="pfgroup__ico"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
+              <span class="pfgroup__name">همه محصولات</span>
+              <span class="pfgroup__count">{{ total_count }}</span>
+            </a>
+          </div>
+
+          {% for cat in categories %}
+          <div class="pfgroup{% if active_category.slug == cat.slug %} is-active{% endif %}">
+            <a class="pfgroup__head" href="{% url 'core:products' %}?cat={{ cat.slug }}#products"
+               {% if active_category.slug == cat.slug %}aria-current="true"{% endif %}>
+              <span class="pfgroup__ico"><svg class="icon" aria-hidden="true"><use href="#{{ cat.icon }}"/></svg></span>
+              <span class="pfgroup__name">{{ cat.title }}</span>
+              <span class="pfgroup__count">{{ cat.count }}</span>
+            </a>
+            {% if cat.subs %}
+            <ul class="pfgroup__subs">
+              {% for sub in cat.subs %}
+              <li><a href="{% url 'core:products' %}?cat={{ cat.slug }}#products">{{ sub }}</a></li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </nav>
+
+        <div class="pfilter__help">
+          <strong>در انتخاب طرح شک دارید؟</strong>
+          <p>کارشناس ما طرح مناسب نمای ساختمان شما را پیشنهاد می‌دهد.</p>
+          <a class="btn btn--outline btn--sm" href="tel:{{ CONTACT.mobile }}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>تماس با کارشناس
+          </a>
+        </div>
+      </details>
+
+      <div class="presult">
+        <header class="presult__head">
+          <div>
+            <h2 class="presult__title" id="shop-title">
+              {% if active_category %}{{ active_category.title }}{% else %}همه محصولات{% endif %}
+            </h2>
+            <p class="presult__count">{{ products|length }} محصول نمایش داده می‌شود.</p>
+          </div>
+          {% if active_category %}
+          <a class="link-more" href="{% url 'core:products' %}#products">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+            نمایش همه محصولات
+          </a>
+          {% endif %}
+        </header>
+
+        <ul class="pgrid">
+          {% for p in products %}
+          <li class="prcard">
+            <a class="prcard__link" href="#consult-form" data-product="{{ p.title }}">
+              <span class="prcard__media">
+                <img src="{% static p.image %}" alt="{{ p.title }}، {{ p.style }}" width="640" height="640" loading="lazy" decoding="async">
+                <span class="prcard__tag">{{ p.category_title }}</span>
+                <span class="prcard__cta">
+                  مشاوره و قیمت
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                </span>
+              </span>
+              <span class="prcard__body">
+                <span class="prcard__name">{{ p.title }}</span>
+                <span class="prcard__style">{{ p.style }}</span>
+              </span>
+            </a>
+          </li>
+          {% empty %}
+          <li class="pempty">برای این دسته محصولی ثبت نشده است.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  {% include "partials/consult.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/sections.js' %}" defer></script>
+  <script src="{% static 'js/products.js' %}" defer></script>
+{% endblock %}

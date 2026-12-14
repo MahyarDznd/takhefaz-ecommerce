@@ -12,6 +12,7 @@ from datetime import timedelta
 from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, PROJECTS, STATS, best_sellers, hero_hotspots, product_options
 from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
 from .models import ConsultationRequest, SupportTicket, TicketMessage
+from .products import CATEGORY_SLUGS, PRODUCTS, category_list, products_for
 from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
 
 SUPPORT_SESSION_KEY = "support_tickets"
@@ -33,6 +34,32 @@ class HomeView(TemplateView):
         ctx["partners"] = PARTNERS
         ctx["blog_posts"] = BLOG_POSTS
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        return ctx
+
+
+class ProductsView(TemplateView):
+    """Product listing. The category comes from ?cat= and must be a known slug."""
+
+    template_name = "core/products.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        slug = (self.request.GET.get("cat") or "").strip().lower()[:40]
+        if slug and slug not in CATEGORY_SLUGS:
+            raise Http404("category not found")
+
+        categories = category_list()
+        active = next((c for c in categories if c["slug"] == slug), None)
+        ctx.update(
+            {
+                "categories": categories,
+                "active_category": active,
+                "products": products_for(slug),
+                "total_count": len(PRODUCTS),
+                "product_options": product_options(),
+                "consult_sent": self.request.GET.get("consult") == "ok",
+            }
+        )
         return ctx
 
 

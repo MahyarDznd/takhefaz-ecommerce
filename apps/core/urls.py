@@ -7,6 +7,7 @@ from .views import (
     ConsultationView,
     ContactView,
     HomeView,
+    ProductsView,
     RobotsTxtView,
     SupportView,
     TicketAttachmentView,
@@ -18,6 +19,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
+    path("products/", ProductsView.as_view(), name="products"),
     path("about/", AboutView.as_view(), name="about"),
     path("contact/", ContactView.as_view(), name="contact"),
     path("consultation/", ConsultationView.as_view(), name="consultation"),

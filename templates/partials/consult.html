@@ -38,6 +38,7 @@
 
       <form class="cform" id="consult-form" action="{% url 'core:consultation' %}" method="post" novalidate data-consult-form>
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
         <div class="cform__hp" aria-hidden="true"><label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
         <div class="field">

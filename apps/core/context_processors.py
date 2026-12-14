@@ -5,7 +5,7 @@ from .catalog import CATEGORIES
 NAV_LINKS = [
     {"title": "صفحه اصلی", "url_name": "core:home"},
     {"title": "پروژه‌ها", "href": "#projects"},
-    {"title": "ویدیوها", "href": "#videos"},
+    {"title": "محصولات", "url_name": "core:products"},
     {"title": "درباره ما", "url_name": "core:about"},
     {"title": "تماس با ما", "url_name": "core:contact"},
 ]
