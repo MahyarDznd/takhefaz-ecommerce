@@ -3,6 +3,7 @@ import secrets
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.templatetags.static import static
 from django.utils import timezone
 
 
@@ -98,6 +99,162 @@ class Project(models.Model):
     def highlight_list(self):
         """The highlights as a list: one item per non-empty line."""
         return [line.strip() for line in self.highlights.splitlines() if line.strip()]
+
+
+# --- Products ----------------------------------------------------------------
+
+PRODUCT_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+
+
+def product_image_path(instance, filename: str) -> str:
+    """Random file name, so an upload never overwrites another one."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webp"
+    return f"products/{secrets.token_hex(8)}.{ext}"
+
+
+class Category(models.Model):
+    """A product category. Shared detail text lives here so products stay clean."""
+
+    slug = models.SlugField("شناسه", max_length=60, unique=True)
+    title = models.CharField("نام دسته‌بندی", max_length=80)
+    short = models.CharField("نام کوتاه", max_length=60, blank=True)
+    icon = models.CharField(
+        "آیکون", max_length=40, default="i-layers",
+        help_text="نام آیکون از قالب سایت، مثلاً i-wall، i-window یا i-door.",
+    )
+    image = models.CharField(
+        "تصویر دسته", max_length=200, blank=True,
+        help_text="مسیر تصویر در پوشه استاتیک، مثلاً img/categories/wall-guard.webp.",
+    )
+    caption = models.CharField("کپشن تصویر", max_length=140, blank=True)
+    description = models.TextField("توضیح کوتاه", blank=True)
+    usage = models.CharField("نوع کاربری", max_length=80, blank=True)
+    usage_text = models.TextField("توضیح نوع کاربری", blank=True)
+    design_text = models.TextField("توضیح سبک طراحی", blank=True)
+    features = models.JSONField("ویژگی‌ها", default=list, blank=True, editable=False)
+    description_blocks = models.JSONField("بخش‌های توضیحات", default=list, blank=True, editable=False)
+    specs = models.JSONField("مشخصات مشترک", default=list, blank=True, editable=False)
+    suitable = models.JSONField("مناسب برای", default=list, blank=True, editable=False)
+    is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "دسته‌بندی محصول"
+        verbose_name_plural = "دسته‌بندی محصولات"
+
+    def __str__(self):
+        return self.title
+
+
+class Product(models.Model):
+    """A product with a base price and optional pre-built default sizes."""
+
+    category = models.ForeignKey(
+        Category, verbose_name="دسته‌بندی", on_delete=models.PROTECT, related_name="products",
+    )
+    slug = models.SlugField("شناسه محصول", max_length=60, unique=True)
+    title = models.CharField("نام محصول", max_length=160)
+    style = models.CharField("سبک (برای کارت‌ها)", max_length=120, blank=True)
+    image = models.ImageField(
+        "تصویر اصلی", upload_to=product_image_path, blank=True,
+        validators=[FileExtensionValidator(PRODUCT_IMAGE_EXTENSIONS)],
+    )
+    price = models.PositiveBigIntegerField(
+        "قیمت پایه (تومان)", default=0,
+        help_text="قیمت شروع؛ اگر محصول سایز پیش‌فرض داشته باشد، قیمت همان سایز روی صفحه نمایش داده می‌شود.",
+    )
+    unit = models.CharField("واحد قیمت پایه", max_length=30, default="عدد", help_text="مثلاً عدد، متر طول یا متر مربع.")
+    summary = models.CharField("خلاصه محصول", max_length=255, blank=True, help_text="یک جمله کوتاه که زیر عنوان محصول نمایش داده می‌شود.")
+    intro = models.TextField("متن معرفی", blank=True, help_text="پاراگراف اول بخش «توضیحات محصول».")
+    description = models.TextField(
+        "توضیحات تکمیلی", blank=True,
+        help_text="اختیاری؛ هر خط یک پاراگراف جدا در بخش توضیحات محصول.",
+    )
+    design = models.CharField("سبک طراحی", max_length=120, blank=True, help_text="مثلاً «مدرن — آبشاری».")
+    usage = models.CharField(
+        "نوع کاربری", max_length=80, blank=True,
+        help_text="خالی بماند تا از دسته‌بندی خوانده شود.",
+    )
+    sub_slug = models.SlugField("شناسه زیردسته", max_length=60, blank=True, help_text="اختیاری؛ برای فیلتر زیردسته‌ها در صفحه محصولات.")
+    sub_title = models.CharField("عنوان زیردسته", max_length=80, blank=True, help_text="اختیاری؛ مثلاً «آبشاری» یا «فرفورژه».")
+    specs = models.JSONField("مشخصات اختصاصی محصول", default=list, blank=True, editable=False)
+    is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "محصول"
+        verbose_name_plural = "محصولات"
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("core:product", args=[self.slug])
+
+
+class ProductSize(models.Model):
+    """A pre-built default size of a product, with its own price and specs."""
+
+    product = models.ForeignKey(Product, verbose_name="محصول", on_delete=models.CASCADE, related_name="sizes")
+    slug = models.SlugField("شناسه سایز", max_length=40, help_text="حروف انگلیسی کوچک و خط تیره؛ مثلاً 2m یا 120x200.")
+    title = models.CharField("نام سایز", max_length=80, help_text="مثلاً «۲ متری» یا «تک لنگه ۱۲۰ × ۲۰۰».")
+    price = models.PositiveBigIntegerField("قیمت (تومان)", default=0)
+    unit = models.CharField("واحد", max_length=30, blank=True, help_text="خالی بماند تا «عدد» نمایش داده شود.")
+    description = models.TextField("توضیح این سایز", blank=True, help_text="با انتخاب این سایز، این متن زیر گزینه‌ها نمایش داده می‌شود.")
+    specs = models.JSONField("مشخصات این سایز", default=list, blank=True, editable=False)
+    badge = models.CharField("برچسب", max_length=30, blank=True, help_text="اختیاری؛ مثلاً «پرفروش‌ترین».")
+    is_default = models.BooleanField("سایز پیش‌فرض", default=False, help_text="این سایز هنگام باز شدن صفحه انتخاب می‌شود.")
+    is_active = models.BooleanField("فعال", default=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "slug"], name="product_size_slug_unique"),
+        ]
+        verbose_name = "سایز محصول"
+        verbose_name_plural = "سایزهای محصول"
+
+    def __str__(self):
+        return f"{self.product.title} — {self.title}"
+
+    @property
+    def unit_display(self) -> str:
+        return (self.unit or "عدد").strip() or "عدد"
+
+    def save(self, *args, **kwargs):
+        self.slug = (self.slug or "").strip().lower()
+        super().save(*args, **kwargs)
+        if self.is_default:
+            ProductSize.objects.filter(product_id=self.product_id, is_default=True).exclude(pk=self.pk).update(is_default=False)
+
+
+class ProductImage(models.Model):
+    """Extra gallery pictures for a product detail page."""
+
+    product = models.ForeignKey(Product, verbose_name="محصول", on_delete=models.CASCADE, related_name="images")
+    image = models.ImageField(
+        "تصویر", upload_to=product_image_path,
+        validators=[FileExtensionValidator(PRODUCT_IMAGE_EXTENSIONS)],
+    )
+    alt = models.CharField("متن جایگزین تصویر", max_length=160, blank=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "تصویر گالری"
+        verbose_name_plural = "تصاویر گالری"
+
+    def __str__(self):
+        return self.alt or f"تصویر {self.product.title}"
 
 
 # --- Support tickets ---------------------------------------------------------
@@ -365,7 +522,8 @@ class OrderItem(models.Model):
     title = models.CharField("نام محصول", max_length=160)
     category_title = models.CharField("دسته‌بندی", max_length=80, blank=True)
     style = models.CharField("سبک", max_length=120, blank=True)
-    image = models.CharField("تصویر", max_length=200, blank=True)
+    size_title = models.CharField("سایز", max_length=80, blank=True)
+    image = models.CharField("تصویر", max_length=300, blank=True)
     unit = models.CharField("واحد", max_length=30, default="عدد")
     unit_price = models.PositiveBigIntegerField("قیمت واحد", default=0)
     qty = models.PositiveSmallIntegerField("تعداد", default=1)
@@ -383,6 +541,16 @@ class OrderItem(models.Model):
     @property
     def line_total(self) -> int:
         return self.unit_price * self.qty
+
+    @property
+    def image_url(self) -> str:
+        """Image URL for old rows (static path) and new rows (media URL)."""
+        image = (self.image or "").strip()
+        if not image:
+            return static("img/og-image.jpg")
+        if image.startswith(("http://", "https://", "/")):
+            return image
+        return static(image)
 
 
 class Payment(models.Model):

@@ -186,11 +186,12 @@
               {% for item in cart.items %}
               <li class="sumitem">
                 <span class="sumitem__media">
-                  <img src="{% static item.image %}" alt="" width="64" height="64" loading="lazy" decoding="async">
+                  <img src="{{ item.image }}" alt="" width="64" height="64" loading="lazy" decoding="async">
                   <span class="sumitem__qty">{{ item.qty|fa_digits }}</span>
                 </span>
                 <span class="sumitem__info">
                   <strong>{{ item.title }}</strong>
+                  {% if item.size_title %}<small class="sumitem__size">سایز: {{ item.size_title }}</small>{% endif %}
                   <small>{{ item.qty|fa_digits }} {{ item.unit }} × {{ item.unit_price|toman }}</small>
                   {% if item.note %}<em>{{ item.note }}</em>{% endif %}
                 </span>

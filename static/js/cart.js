@@ -78,7 +78,14 @@
       }
     };
 
-    const rowFor = (slug) => cartPage.querySelector(`[data-cart-row="${slug}"]`);
+    const rowFor = (key) => {
+      if (!key) return null;
+      return [...cartPage.querySelectorAll("[data-cart-row]")].find((row) => row.dataset.cartRow === key) || null;
+    };
+    const formKey = (form) =>
+      form?.querySelector("input[name='key']")?.value ||
+      form?.querySelector("input[name='slug']")?.value ||
+      "";
 
     const send = async (form, extra = {}) => {
       if (!form) return null;
@@ -105,20 +112,20 @@
       }
     };
 
-    const afterUpdate = (data, slug) => {
+    const afterUpdate = (data, key) => {
       if (!data) return;
       if (data.removed) {
         if (!data.count) {
           window.location.reload();
           return;
         }
-        const row = rowFor(slug);
+        const row = rowFor(key);
         if (row) row.remove();
         applySummary(data);
         showToast("محصول از سبد خرید حذف شد.");
         return;
       }
-      const row = rowFor(slug);
+      const row = rowFor(key);
       if (row && data.item) {
         row.dataset.qty = data.item.qty;
         const qtyInput = row.querySelector("input[name='qty']");
@@ -133,11 +140,11 @@
 
     const updateLine = async (row, form, extra) => {
       if (!row || !form) return;
-      const slug = row.dataset.cartRow;
+      const key = formKey(form);
       row.classList.add("is-busy");
       const data = await send(form, extra);
       row.classList.remove("is-busy");
-      afterUpdate(data, slug);
+      afterUpdate(data, key);
     };
 
     /* + / - buttons submit the line form; run them over fetch instead */
@@ -147,9 +154,7 @@
       const form = button.form;
       if (!form || !form.matches("[data-cart-form]")) return;
       e.preventDefault();
-      const slug = form.querySelector("input[name='slug']")?.value;
-      const row = rowFor(slug);
-      updateLine(row, form, { action: button.value });
+      updateLine(rowFor(formKey(form)), form, { action: button.value });
     });
 
     /* Quantity input: set on change */
@@ -158,8 +163,7 @@
       if (!input) return;
       const form = input.form;
       if (!form || !form.matches("[data-cart-form]")) return;
-      const slug = form.querySelector("input[name='slug']")?.value;
-      const row = rowFor(slug);
+      const row = rowFor(formKey(form));
       const next = clampQty(input.value);
       input.value = faDigits(next);
       if (row && Number(row.dataset.qty) === next) return;
@@ -172,9 +176,7 @@
       if (!input || input.closest("[data-checkout-form]")) return;
       const form = input.form;
       if (!form || !form.matches("[data-cart-form]")) return;
-      const slug = form.querySelector("input[name='slug']")?.value;
-      const row = rowFor(slug);
-      updateLine(row, form, { action: "note", note: input.value });
+      updateLine(rowFor(formKey(form)), form, { action: "note", note: input.value });
     });
 
     /* Form submits: line save (Enter / noscript), remove, clear */
@@ -182,14 +184,13 @@
       const form = e.target;
       if (form.matches("[data-cart-form]")) {
         e.preventDefault();
-        const slug = form.querySelector("input[name='slug']")?.value;
-        updateLine(rowFor(slug), form, { action: "save" });
+        updateLine(rowFor(formKey(form)), form, { action: "save" });
         return;
       }
       if (form.matches("[data-cart-remove]")) {
         e.preventDefault();
-        const slug = form.querySelector("input[name='slug']")?.value;
-        const row = rowFor(slug);
+        const key = formKey(form);
+        const row = rowFor(key);
         if (row) row.classList.add("is-busy");
         const data = await send(form);
         if (!data) {

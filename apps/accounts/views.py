@@ -220,6 +220,8 @@ class DashboardView(LoginRequiredMixin, View):
     def get(self, request):
         from django.db.models import Q
 
+        from django.templatetags.static import static
+
         from apps.core.models import Order, SupportTicket
         from apps.core.utils import jalali_date, to_persian_digits, toman_text
 
@@ -244,7 +246,7 @@ class DashboardView(LoginRequiredMixin, View):
                 {
                     "code": order.code,
                     "url": reverse("core:order", args=[order.code]),
-                    "image": first.image if first else "img/og-image.jpg",
+                    "image": first.image_url if first else static("img/og-image.jpg"),
                     "title": title,
                     "date": jalali_date(order.created_at),
                     "price": toman_text(order.total_amount),

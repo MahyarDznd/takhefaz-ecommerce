@@ -1,11 +1,12 @@
 """Session cart: add, update, remove and totals.
 
-The cart only keeps the product slug, quantity and note per line. Product data
-(title, price, picture) is read from the catalog when the cart is rendered, so a
-price change is reflected right away and an unknown slug is dropped safely.
+The cart keeps one line per product and size. A line only stores the product
+slug, the size slug, the quantity and a note. Title, price and picture are read
+from the catalog when the cart is rendered, so an edit in the admin is reflected
+right away and a line whose product or size disappeared is handled safely.
 """
 
-from .products import get_product
+from .products import default_size, get_product, get_size
 
 CART_SESSION_KEY = "cart"
 MAX_QTY = 20
@@ -30,6 +31,20 @@ def _clean_qty(value, default=1):
     return max(1, min(MAX_QTY, number))
 
 
+def line_key(slug: str, size_slug: str = "") -> str:
+    slug = (slug or "").strip().lower()
+    size_slug = (size_slug or "").strip().lower()
+    return f"{slug}:{size_slug}" if size_slug else slug
+
+
+def split_key(key: str) -> tuple[str, str]:
+    key = (key or "").strip().lower()
+    if ":" in key:
+        slug, size_slug = key.split(":", 1)
+        return slug.strip(), size_slug.strip()
+    return key, ""
+
+
 def _raw(session):
     raw = session.get(CART_SESSION_KEY)
     return raw if isinstance(raw, dict) else {}
@@ -40,62 +55,79 @@ def _save(session, data):
     session.modified = True
 
 
-def add_item(session, slug, qty=1, note="") -> bool:
-    """Add a product to the cart (or raise its quantity). False for unknown slugs."""
+def _resolve_key(data, key):
+    """Find the stored line key. Exact key first, then a unique product match."""
+    key = (key or "").strip().lower()
+    if key in data:
+        return key
+    if not key or ":" in key:
+        return None
+    matches = [k for k in data if k.split(":", 1)[0] == key]
+    return matches[0] if len(matches) == 1 else None
+
+
+def add_item(session, slug, qty=1, note="", size_slug="") -> bool:
+    """Add a product (and size) to the cart or raise its quantity. False for unknown slugs."""
     product = get_product(slug)
     if product is None:
         return False
+    chosen = None
+    if product["sizes"]:
+        chosen = get_size(product, size_slug) or default_size(product)
+        if chosen is None:
+            return False
+    chosen_slug = chosen["slug"] if chosen else ""
+    key = line_key(product["slug"], chosen_slug)
+
     data = _raw(session)
-    entry = data.get(product["slug"])
+    entry = data.get(key)
     if not isinstance(entry, dict):
         entry = {"qty": 0, "note": ""}
     current = _to_int(entry.get("qty"), 0) or 0
     entry["qty"] = _clean_qty(current + _clean_qty(qty, 1))
     if note:
         entry["note"] = (note or "").strip()[:MAX_NOTE]
-    data[product["slug"]] = entry
+    data[key] = entry
     _save(session, data)
     return True
 
 
-def update_item(session, slug, qty=None, note=None, remove=False):
+def update_item(session, key, qty=None, note=None, remove=False):
     """Change one line. Returns a small dict, or None when the line is not in the cart."""
-    product = get_product(slug)
     data = _raw(session)
-    if product is None or product["slug"] not in data:
+    resolved = _resolve_key(data, key)
+    if resolved is None:
         return None
-    slug = product["slug"]
 
     if remove:
-        data.pop(slug, None)
+        data.pop(resolved, None)
         _save(session, data)
-        return {"slug": slug, "removed": True}
+        return {"key": resolved, "removed": True}
 
-    entry = data[slug] if isinstance(data[slug], dict) else {"qty": 1, "note": ""}
+    entry = data[resolved] if isinstance(data[resolved], dict) else {"qty": 1, "note": ""}
     if qty is not None:
         value = _to_int(qty)
         if value is None:
             value = _to_int(entry.get("qty"), 1)
         if value < 1:
-            data.pop(slug, None)
+            data.pop(resolved, None)
             _save(session, data)
-            return {"slug": slug, "removed": True}
+            return {"key": resolved, "removed": True}
         entry["qty"] = min(MAX_QTY, value)
     else:
         entry["qty"] = _clean_qty(entry.get("qty"), 1)
     if note is not None:
         entry["note"] = (note or "").strip()[:MAX_NOTE]
-    data[slug] = entry
+    data[resolved] = entry
     _save(session, data)
-    return {"slug": slug, "removed": False, "qty": entry["qty"]}
+    return {"key": resolved, "removed": False, "qty": entry["qty"]}
 
 
-def remove_item(session, slug):
-    product = get_product(slug)
+def remove_item(session, key):
     data = _raw(session)
-    key = product["slug"] if product else (slug or "").strip().lower()
-    if key in data:
-        data.pop(key, None)
+    resolved = _resolve_key(data, key)
+    if resolved is not None:
+        data.pop(resolved, None)
         _save(session, data)
 
 
@@ -111,24 +143,37 @@ def summary(session):
     items = []
     subtotal = 0
     count = 0
-    for slug, entry in data.items():
-        product = get_product(slug)
-        if product is None or not isinstance(entry, dict):
+    for stored_key, entry in data.items():
+        if not isinstance(entry, dict):
             continue
+        slug, size_slug = split_key(stored_key)
+        product = get_product(slug)
+        if product is None:
+            continue
+        size = None
+        if product["sizes"]:
+            size = get_size(product, size_slug) or default_size(product)
+            if size is None:
+                continue
+        key = line_key(product["slug"], size["slug"] if size else "")
         qty = _clean_qty(entry.get("qty"), 1)
-        unit_price = int(product.get("price") or 0)
+        unit_price = int(size["price"] if size else (product.get("price") or 0))
+        unit = (size["unit"] if size else product["unit"]) or "عدد"
         line_total = unit_price * qty
         subtotal += line_total
         count += qty
         items.append(
             {
+                "key": key,
                 "slug": product["slug"],
                 "product": product,
                 "title": product["title"],
                 "image": product["image"],
                 "category_title": product["category_title"],
                 "style": product["style"],
-                "unit": product["unit"],
+                "size_slug": size["slug"] if size else "",
+                "size_title": size["title"] if size else "",
+                "unit": unit,
                 "unit_price": unit_price,
                 "qty": qty,
                 "note": (entry.get("note") or "")[:MAX_NOTE],

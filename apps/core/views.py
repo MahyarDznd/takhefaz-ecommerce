@@ -27,11 +27,11 @@ from .models import (
 from .payments import GatewayError, gateway_for, get_gateway
 from .products import (
     AFTER_SALES,
-    CATEGORY_SLUGS,
-    PRODUCTS,
-    SUB_PARENT,
     category_list,
+    default_size,
     get_product,
+    get_size,
+    product_count,
     products_for,
     related_products,
 )
@@ -102,21 +102,24 @@ class ProductsView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         slug = (self.request.GET.get("cat") or "").strip().lower()[:40]
         sub = (self.request.GET.get("sub") or "").strip().lower()[:40]
-        if slug and slug not in CATEGORY_SLUGS:
-            raise Http404("category not found")
-        if sub and SUB_PARENT.get(sub) != slug:
-            raise Http404("sub-category not found")
 
         categories = category_list()
         active = next((c for c in categories if c["slug"] == slug), None)
-        active_sub = next((s for s in active["subs"] if s["slug"] == sub), None) if active else None
+        if slug and active is None:
+            raise Http404("category not found")
+        active_sub = (
+            next((s for s in active["subs"] if s["slug"] == sub), None)
+            if active and sub else None
+        )
+        if sub and active_sub is None:
+            raise Http404("sub-category not found")
         ctx.update(
             {
                 "categories": categories,
                 "active_category": active,
                 "active_sub": active_sub,
                 "products": products_for(slug, sub),
-                "total_count": len(PRODUCTS),
+                "total_count": product_count(),
                 "product_options": product_options(),
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
@@ -134,9 +137,27 @@ class ProductDetailView(TemplateView):
         product = get_product(self.kwargs.get("slug"))
         if product is None:
             raise Http404("product not found")
+
+        sizes = product["sizes"]
+        size_param = (self.request.GET.get("size") or "").strip().lower()
+        custom_selected = bool(sizes and size_param == "custom")
+        selected = None if custom_selected else (get_size(product, size_param) if sizes else None)
+        if sizes and selected is None and not custom_selected:
+            selected = default_size(product)
+        selected_slug = "custom" if custom_selected else (selected["slug"] if selected else "")
+        base_specs = product["specs"]
+        specs = ([*selected["specs"], *base_specs] if selected else list(base_specs))
+        sizes_payload = {
+            "baseSpecs": base_specs,
+            "sizes": [{**size, "priceFa": toman_text(size["price"])} for size in sizes],
+        }
         ctx.update(
             {
                 "product": product,
+                "selected_size": selected,
+                "selected_size_slug": selected_slug,
+                "specs": specs,
+                "sizes_payload": sizes_payload,
                 "related": related_products(product, 4),
                 "perks": PERKS,
                 "after_sales": AFTER_SALES,
@@ -479,7 +500,7 @@ class CartView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["cart"] = cart.summary(self.request.session)
-        ctx["suggested"] = PRODUCTS[:4]
+        ctx["suggested"] = products_for()[:4]
         return ctx
 
 
@@ -495,61 +516,85 @@ class CartAddView(View):
                 return JsonResponse({"ok": False, "error": "محصول پیدا نشد."}, status=404)
             return redirect("core:products")
 
-        cart.add_item(
+        size_slug = (request.POST.get("size") or "").strip().lower()
+        if size_slug == "custom":
+            if wants_json:
+                return JsonResponse({"ok": False, "error": "برای سایز شخصی با پشتیبان تماس بگیرید."}, status=400)
+            nxt = _safe_next(request, reverse("core:product", args=[slug]))
+            joiner = "&" if "?" in nxt else "?"
+            return redirect(f"{nxt}{joiner}size=custom#buy")
+        added = cart.add_item(
             request.session,
             slug,
             qty=request.POST.get("qty") or 1,
             note=(request.POST.get("note") or "").strip(),
+            size_slug=size_slug,
         )
+        chosen = (get_size(product, size_slug) or default_size(product)) if product["sizes"] else None
+        if not added:
+            if wants_json:
+                return JsonResponse({"ok": False, "error": "محصول یا سایز پیدا نشد."}, status=404)
+            return redirect("core:products")
         if wants_json:
             payload = _cart_payload(request.session)
-            payload["message"] = f"«{product['title']}» به سبد خرید اضافه شد."
+            label = f"{product['title']} — {chosen['title']}" if chosen else product["title"]
+            payload["message"] = f"«{label}» به سبد خرید اضافه شد."
+            if chosen:
+                payload["size"] = chosen["slug"]
             return JsonResponse(payload)
 
         nxt = _safe_next(request, reverse("core:product", args=[slug]))
         joiner = "&" if "?" in nxt else "?"
-        return redirect(f"{nxt}{joiner}cart=added#buy")
+        size_part = f"&size={chosen['slug']}" if chosen else ""
+        return redirect(f"{nxt}{joiner}cart=added{size_part}#buy")
 
 
 class CartItemView(View):
     """Changes quantity, note or removes one cart line."""
 
     def post(self, request):
-        slug = (request.POST.get("slug") or "").strip().lower()
+        key = (request.POST.get("key") or request.POST.get("slug") or "").strip().lower()
         action = (request.POST.get("action") or "save").strip().lower()
         wants_json = _wants_json(request)
         session = request.session
 
-        current = next((i for i in cart.summary(session)["items"] if i["slug"] == slug), None)
+        current = next(
+            (i for i in cart.summary(session)["items"] if i["key"] == key or i["slug"] == key),
+            None,
+        )
         if current is None:
             if wants_json:
                 return JsonResponse({"ok": False, "error": "این محصول در سبد خرید نیست."}, status=404)
             return redirect("core:cart")
+        line_key = current["key"]
 
         if action == "remove":
-            cart.remove_item(session, slug)
-            result = {"slug": slug, "removed": True}
+            cart.remove_item(session, line_key)
+            result = {"key": line_key, "removed": True}
         elif action == "inc":
-            result = cart.update_item(session, slug, qty=current["qty"] + 1)
+            result = cart.update_item(session, line_key, qty=current["qty"] + 1)
         elif action == "dec":
-            result = cart.update_item(session, slug, qty=current["qty"] - 1)
+            result = cart.update_item(session, line_key, qty=current["qty"] - 1)
         elif action == "note":
-            result = cart.update_item(session, slug, note=request.POST.get("note") or "")
+            result = cart.update_item(session, line_key, note=request.POST.get("note") or "")
         else:  # save / set
             result = cart.update_item(
                 session,
-                slug,
+                line_key,
                 qty=request.POST.get("qty") or current["qty"],
                 note=request.POST.get("note") if "note" in request.POST else None,
             )
 
         data = cart.summary(session)
-        item = next((i for i in data["items"] if i["slug"] == slug), None)
+        item = next((i for i in data["items"] if i["key"] == line_key), None)
         if wants_json:
             payload = _cart_payload(session)
             payload["removed"] = bool(result and result.get("removed"))
+            payload["key"] = line_key
             payload["item"] = None if item is None else {
+                "key": item["key"],
                 "slug": item["slug"],
+                "size_title": item["size_title"],
                 "qty": item["qty"],
                 "note": item["note"],
                 "line_total": item["line_total"],
@@ -667,6 +712,7 @@ class CheckoutView(View):
                         title=item["title"],
                         category_title=item["category_title"],
                         style=item["style"],
+                        size_title=item["size_title"],
                         image=item["image"],
                         unit=item["unit"],
                         unit_price=item["unit_price"],

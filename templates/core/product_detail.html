@@ -19,7 +19,7 @@
     "@type": "Product",
     "name": "{{ product.title|escapejs }}",
     "description": "{{ product.summary|escapejs }}",
-    "image": "{{ SITE_URL }}{% static product.image %}",
+    "image": "{{ SITE_URL }}{{ product.image }}",
     "category": "{{ product.category_title|escapejs }}",
     "brand": { "@type": "Brand", "name": "{{ SITE_NAME|escapejs }}" }
   }
@@ -53,7 +53,7 @@
       <div class="pdp-gallery" data-gallery>
         <div class="pdp-gallery__stage">
           <img class="pdp-gallery__img" data-gallery-main
-               src="{% static product.image %}"
+               src="{{ product.image }}"
                alt="{{ product.title }} — {{ product.design }}"
                width="900" height="900" fetchpriority="high" decoding="async">
 
@@ -81,11 +81,11 @@
           {% for img in product.gallery %}
           <li>
             <button class="pdp-thumb{% if forloop.first %} is-active{% endif %}" type="button"
-                    data-gallery-thumb data-src="{% static img %}"
+                    data-gallery-thumb data-src="{{ img }}"
                     data-alt="{{ product.title }} — نمای {{ forloop.counter }}"
                     aria-label="تصویر {{ forloop.counter }}"
                     {% if forloop.first %}aria-current="true"{% endif %}>
-              <img src="{% static img %}" alt="" width="160" height="160" loading="lazy" decoding="async">
+              <img src="{{ img }}" alt="" width="160" height="160" loading="lazy" decoding="async">
             </button>
           </li>
           {% endfor %}
@@ -115,6 +115,12 @@
             <dt>دسته‌بندی</dt>
             <dd>{{ product.category_title }}</dd>
           </div>
+          {% if product.has_sizes %}
+          <div class="pdp-facts__row">
+            <dt>سایز انتخابی</dt>
+            <dd data-size-fact>{% if selected_size_slug == 'custom' %}سایز شخصی{% else %}{{ selected_size.title }}{% endif %}</dd>
+          </div>
+          {% endif %}
           <div class="pdp-facts__row">
             <dt>ساخت</dt>
             <dd>سفارشی، مطابق اندازه</dd>
@@ -130,27 +136,106 @@
           {% endfor %}
         </ul>
 
-        <div class="pdp-buy" id="buy">
-          <div class="pdp-price">
-            <span class="pdp-price__label">قیمت پایه</span>
-            <strong class="pdp-price__value">{{ product.price|toman }}</strong>
-            <span class="pdp-price__unit">هر {{ product.unit }}</span>
+        <form class="pdp-buy" id="buy" method="post" action="{% url 'core:cart_add' %}" data-buy-form>
+          {% csrf_token %}
+          <input type="hidden" name="slug" value="{{ product.slug }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+
+          {% if product.has_sizes %}
+          <div class="pdp-sizes" data-sizes>
+            <div class="pdp-sizes__head">
+              <span class="pdp-sizes__label">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
+                انتخاب سایز
+              </span>
+              <span class="pdp-sizes__hint">با انتخاب هر سایز، قیمت و مشخصات همان لحظه به‌روز می‌شود.</span>
+            </div>
+
+            <div class="pdp-size-opts" role="radiogroup" aria-label="سایز محصول">
+              {% for size in product.sizes %}
+              <label class="pdp-size{% if selected_size_slug == size.slug %} is-selected{% endif %}" data-size-option>
+                <input type="radio" name="size" value="{{ size.slug }}" data-size-input
+                       {% if selected_size_slug == size.slug %}checked{% endif %} required>
+                <span class="pdp-size__title">{{ size.title }}</span>
+                <span class="pdp-size__price">{{ size.price|toman }}</span>
+                {% if size.badge %}<span class="pdp-size__badge">{{ size.badge }}</span>{% endif %}
+              </label>
+              {% endfor %}
+              <label class="pdp-size pdp-size--custom{% if selected_size_slug == 'custom' %} is-selected{% endif %}" data-size-option>
+                <input type="radio" name="size" value="custom" data-size-input data-custom
+                       {% if selected_size_slug == 'custom' %}checked{% endif %}>
+                <span class="pdp-size__title">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
+                  سایز شخصی
+                </span>
+                <span class="pdp-size__price">تماس با پشتیبان</span>
+              </label>
+            </div>
+
+            <p class="pdp-size-note" data-size-note>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <span data-size-note-text>{% if selected_size_slug == 'custom' %}اندازه دلخواه شما پس از بررسی کارشناس ساخته می‌شود.{% else %}{{ selected_size.description }}{% endif %}</span>
+            </p>
+          </div>
+          {% endif %}
+
+          <div class="pdp-price" data-price-box{% if selected_size_slug == 'custom' %} hidden{% endif %}>
+            <span class="pdp-price__label" data-price-label>{% if product.has_sizes %}قیمت {{ selected_size.title }}{% else %}قیمت پایه{% endif %}</span>
+            <strong class="pdp-price__value" data-price>{{ selected_size.price|default:product.price|toman }}</strong>
+            <span class="pdp-price__unit" data-unit>هر {{ selected_size.unit|default:product.unit }}</span>
           </div>
 
-          <form class="pdp-add" method="post" action="{% url 'core:cart_add' %}">
-            {% csrf_token %}
-            <input type="hidden" name="slug" value="{{ product.slug }}">
-            <input type="hidden" name="next" value="{{ request.path }}">
+          <div class="pdp-add" data-add-row{% if selected_size_slug == 'custom' %} hidden{% endif %}>
             <div class="qty" data-buy-qty>
               <button class="qty__btn" type="button" data-qty-step="-1" aria-label="کاهش تعداد">−</button>
               <input class="qty__input" type="text" name="qty" value="۱" inputmode="numeric" autocomplete="off" aria-label="تعداد">
               <button class="qty__btn" type="button" data-qty-step="1" aria-label="افزایش تعداد">+</button>
             </div>
-            <button class="btn btn--brass btn--lg" type="submit">
+            <button class="btn btn--brass btn--lg" type="submit" data-add-btn>
               <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
               افزودن به سبد خرید
             </button>
-          </form>
+          </div>
+
+          {% if product.has_sizes %}
+          <div class="pdp-custom" data-custom-panel{% if selected_size_slug != 'custom' %} hidden{% endif %}>
+            <div class="pdp-custom__text">
+              <strong>سایز دلخواه خود را برایتان می‌سازیم</strong>
+              <p>اگر اندازه مورد نظر شما بین سایزهای آماده نیست، کارشناس ما ابعاد محل را با شما بررسی می‌کند و قیمت را بر اساس اندازه دقیق اعلام می‌کند. مشاوره و اندازه‌گیری در محل رایگان است.</p>
+            </div>
+            <div class="pdp-custom__actions">
+              <a class="btn btn--brass" href="tel:{{ CONTACT.mobile }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                تماس با پشتیبان
+              </a>
+              <a class="btn btn--outline" href="{% url 'core:support' %}">
+                <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+                ثبت درخواست مشاوره
+              </a>
+            </div>
+            <p class="pdp-custom__phone">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+              <span>مشاوره و سفارش سایز شخصی: <a href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a> — {{ CONTACT.hours }}</span>
+            </p>
+          </div>
+          {% else %}
+          <div class="pdp-custom pdp-custom--plain" data-custom-panel>
+            <div class="pdp-custom__text">
+              <strong>سایز دلخواه می‌خواهید؟</strong>
+              <p>این محصول به صورت سفارشی و بر اساس اندازه محل شما ساخته می‌شود. برای اعلام اندازه و گرفتن قیمت با پشتیبانی تماس بگیرید.</p>
+            </div>
+            <div class="pdp-custom__actions">
+              <a class="btn btn--brass" href="tel:{{ CONTACT.mobile }}">
+                <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                تماس با پشتیبان
+              </a>
+              <a class="btn btn--outline" href="{% url 'core:support' %}">
+                <svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>
+                ثبت درخواست مشاوره
+              </a>
+            </div>
+          </div>
+          {% endif %}
 
           {% if request.GET.cart == "added" %}
           <p class="pdp-added" role="status">
@@ -163,9 +248,10 @@
 
           <p class="pdp-buy__note">
             <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
-            <span>قیمت نهایی پس از اندازه‌گیری و تایید طرح اعلام می‌شود؛ اندازه دلخواه را در سبد خرید بنویسید.</span>
+            <span>قیمت نهایی پس از اندازه‌گیری و تایید طرح اعلام می‌شود؛ برای اندازه‌های خاص از بخش «سایز شخصی» با پشتیبان تماس بگیرید.</span>
           </p>
-        </div>
+        </form>
+        {{ sizes_payload|json_script:"pdp-sizes-data" }}
 
         <div class="pdp-cta">
           <a class="btn btn--outline btn--lg" href="tel:{{ CONTACT.mobile }}">
@@ -281,6 +367,9 @@
       <div class="pdp-desc">
         <div class="pdp-desc__body">
           <p class="pdp-desc__intro">{{ product.intro }}</p>
+          {% for paragraph in product.extra_paragraphs %}
+          <p class="pdp-desc__p">{{ paragraph }}</p>
+          {% endfor %}
           {% for block in product.description %}
           <div class="pdp-desc__block">
             <h3 class="pdp-desc__h">{{ block.title }}</h3>
@@ -316,11 +405,11 @@
           مشخصات فنی
         </span>
         <h2 class="pdp-sec__title" id="specs-title">اطلاعات محصول</h2>
-        <p class="pdp-sec__lead">این مقادیر استاندارد هستند. اندازه نهایی پس از اندازه‌گیری در محل پروژه ثبت می‌شود.</p>
+        <p class="pdp-sec__lead">این مقادیر مربوط به سایز انتخاب‌شده و ویژگی‌های استاندارد محصول است. اندازه نهایی پس از اندازه‌گیری در محل پروژه ثبت می‌شود.</p>
       </header>
 
-      <dl class="pdp-specs">
-        {% for row in product.specs %}
+      <dl class="pdp-specs" data-specs>
+        {% for row in specs %}
         <div class="pdp-specs__row">
           <dt>{{ row.label }}</dt>
           <dd>{{ row.value }}</dd>
@@ -409,7 +498,7 @@
         <li class="pdp-rel__item">
           <a class="pdp-rcard" href="{% url 'core:product' p.slug %}">
             <span class="pdp-rcard__media">
-              <img src="{% static p.image %}" alt="{{ p.title }}، {{ p.style }}" width="480" height="480" loading="lazy" decoding="async">
+              <img src="{{ p.image }}" alt="{{ p.title }}، {{ p.style }}" width="480" height="480" loading="lazy" decoding="async">
             </span>
             <span class="pdp-rcard__body">
               <span class="pdp-rcard__tag">{{ p.sub_title|default:p.category_title }}</span>
@@ -430,7 +519,7 @@
   <button class="pdp-lightbox__close" type="button" data-lightbox-close aria-label="بستن">
     <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
   </button>
-  <img src="{% static product.image %}" alt="{{ product.title }}" width="1200" height="1200">
+  <img src="{{ product.image }}" alt="{{ product.title }}" width="1200" height="1200">
 </dialog>
 {% endblock %}
 

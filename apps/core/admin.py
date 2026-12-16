@@ -1,15 +1,21 @@
+from django import forms
 from django.contrib import admin, messages
-from django.db.models import Count
+from django.db.models import Count, Q
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from .models import (
+    Category,
     ConsultationRequest,
     Order,
     OrderItem,
     Payment,
+    Product,
+    ProductImage,
+    ProductSize,
     Project,
     SupportTicket,
     TicketMessage,
@@ -224,7 +230,7 @@ class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
     can_delete = False
-    fields = ("title", "category_title", "style", "unit", "unit_price", "qty", "note", "line_total")
+    fields = ("title", "category_title", "style", "size_title", "unit", "unit_price", "qty", "note", "line_total")
     readonly_fields = fields
     verbose_name = "قلم سفارش"
     verbose_name_plural = "اقلام سفارش (از سبد خرید ثبت شده)"
@@ -388,3 +394,401 @@ class PaymentAdmin(admin.ModelAdmin):
             'background:{};color:#fff;font-size:12px">{}</span>',
             color, obj.get_status_display(),
         )
+
+
+# --- Products -----------------------------------------------------------------
+
+
+def _lines(text):
+    return [line.strip() for line in (text or "").splitlines() if line.strip()]
+
+
+def parse_specs(text):
+    """"label | value" lines -> list of {label, value}."""
+    rows = []
+    for line in _lines(text):
+        label, value = (line.split("|", 1) + [""])[:2] if "|" in line else (line, "")
+        label, value = label.strip(), value.strip()
+        if label or value:
+            rows.append({"label": label, "value": value})
+    return rows
+
+
+def format_specs(items):
+    return "\n".join(
+        f"{row.get('label', '')} | {row.get('value', '')}"
+        for row in (items or [])
+        if isinstance(row, dict) and (row.get("label") or row.get("value"))
+    )
+
+
+def parse_features(text):
+    """"icon | title | text" lines -> list of {icon, title, text}."""
+    rows = []
+    for line in _lines(text):
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) >= 3:
+            icon, title, body = parts[0], parts[1], " | ".join(parts[2:])
+        elif len(parts) == 2:
+            icon, title, body = "", parts[0], parts[1]
+        else:
+            icon, title, body = "", parts[0], ""
+        if not (title or body):
+            continue
+        rows.append({"icon": icon or "i-check", "title": title, "text": body})
+    return rows
+
+
+def format_features(items):
+    return "\n".join(
+        f"{row.get('icon', 'i-check')} | {row.get('title', '')} | {row.get('text', '')}"
+        for row in (items or [])
+        if isinstance(row, dict)
+    )
+
+
+def parse_blocks(text):
+    """"title | text" lines -> list of {title, text}."""
+    rows = []
+    for line in _lines(text):
+        if "|" in line:
+            title, body = line.split("|", 1)
+        else:
+            title, body = "", line
+        title, body = title.strip(), body.strip()
+        if title or body:
+            rows.append({"title": title, "text": body})
+    return rows
+
+
+def format_blocks(items):
+    return "\n".join(
+        f"{row.get('title', '')} | {row.get('text', '')}"
+        for row in (items or [])
+        if isinstance(row, dict)
+    )
+
+
+_SPECS_HELP = (
+    "هر خط یک مورد به شکل «عنوان | مقدار»؛ مثلاً:\n"
+    "جنس | فولاد ST37\nپوشش | رنگ کوره‌ای"
+)
+
+
+class CategoryAdminForm(forms.ModelForm):
+    features_text = forms.CharField(
+        label="ویژگی‌های کلیدی", required=False,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text="هر خط یک ویژگی به شکل «آیکون | عنوان | توضیح»؛ مثلاً:\n"
+                  "i-shield | امنیت واقعی | میله فولادی ST37 که بالا رفتن از دیوار را سخت می‌کند.\n"
+                  "آیکون اختیاری است؛ اگر خالی بماند i-check استفاده می‌شود.",
+    )
+    blocks_text = forms.CharField(
+        label="بخش‌های توضیحات محصول", required=False,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text="هر خط یک بخش به شکل «عنوان | متن»؛ مثلاً:\nاین حفاظ چه می‌کند؟ | شاخ گوزنی روی تاج دیوار نصب می‌شود ...",
+    )
+    specs_text = forms.CharField(
+        label="مشخصات مشترک دسته‌بندی", required=False,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text="این مقادیر در جدول مشخصات همه محصولات این دسته نمایش داده می‌شوند.\n" + _SPECS_HELP,
+    )
+    suitable_text = forms.CharField(
+        label="مناسب برای", required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="هر خط یک مورد؛ مثلاً «بالای دیوار حیاط».",
+    )
+
+    class Meta:
+        model = Category
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        instance = self.instance
+        if instance and instance.pk:
+            self.fields["features_text"].initial = format_features(instance.features)
+            self.fields["blocks_text"].initial = format_blocks(instance.description_blocks)
+            self.fields["specs_text"].initial = format_specs(instance.specs)
+            self.fields["suitable_text"].initial = "\n".join(instance.suitable or [])
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.features = parse_features(self.cleaned_data.get("features_text"))
+        obj.description_blocks = parse_blocks(self.cleaned_data.get("blocks_text"))
+        obj.specs = parse_specs(self.cleaned_data.get("specs_text"))
+        obj.suitable = _lines(self.cleaned_data.get("suitable_text"))
+        if commit:
+            obj.save()
+            self.save_m2m()
+        return obj
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    form = CategoryAdminForm
+    list_display = ("thumb", "title", "slug", "products_count", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active",)
+    search_fields = ("title", "slug", "description")
+    list_per_page = 30
+    save_on_top = True
+    readonly_fields = ("thumb_preview", "created_at", "updated_at")
+    fieldsets = (
+        ("اطلاعات دسته‌بندی", {
+            "fields": ("title", "slug", "short", "icon", "is_active", "sort_order"),
+            "description": "شناسه با حروف انگلیسی کوچک و خط تیره نوشته می‌شود. آیکون از آیکون‌های سایت انتخاب می‌شود؛ مثلاً i-wall، i-window، i-door یا i-accordion.",
+        }),
+        ("تصویر و متن کارت", {
+            "fields": ("image", "thumb_preview", "caption", "description"),
+            "description": "تصویر دسته در صفحه اصلی و منو استفاده می‌شود و مسیر آن نسبت به پوشه static است؛ مثلاً img/categories/wall-guard.webp.",
+        }),
+        ("جزئیات صفحه محصول", {
+            "fields": ("usage", "usage_text", "design_text"),
+            "description": "این متن‌ها در بخش «سبک طراحی و نوع کاربری» همه محصولات این دسته نمایش داده می‌شوند.",
+        }),
+        ("ویژگی‌ها و توضیحات", {
+            "fields": ("features_text", "blocks_text"),
+            "description": "هر خط یک مورد؛ خطوط را می‌توانید جابه‌جا کنید تا ترتیب نمایش عوض شود.",
+        }),
+        ("مشخصات و کاربرد", {
+            "fields": ("specs_text", "suitable_text"),
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            _products_count=Count("products", filter=Q(products__is_active=True), distinct=True)
+        )
+
+    @admin.display(description="تعداد محصول", ordering="_products_count")
+    def products_count(self, obj):
+        return obj._products_count
+
+    @admin.display(description="تصویر")
+    def thumb(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:64px;height:42px;object-fit:cover;border-radius:8px">',
+            static(obj.image),
+        )
+
+    @admin.display(description="پیش‌نمایش تصویر")
+    def thumb_preview(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="max-width:280px;height:auto;border-radius:12px;'
+            'box-shadow:0 8px 20px rgba(0,0,0,.12)">',
+            static(obj.image),
+        )
+
+
+class ProductAdminForm(forms.ModelForm):
+    specs_text = forms.CharField(
+        label="مشخصات اختصاصی محصول", required=False,
+        widget=forms.Textarea(attrs={"rows": 5}),
+        help_text="این مقادیر فقط برای همین محصول و در ابتدای جدول مشخصات نمایش داده می‌شوند. "
+                  "مشخصات سایزها را در بخش «سایزهای محصول» وارد کنید.\n" + _SPECS_HELP,
+    )
+
+    class Meta:
+        model = Product
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            self.fields["specs_text"].initial = format_specs(self.instance.specs)
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.specs = parse_specs(self.cleaned_data.get("specs_text"))
+        if commit:
+            obj.save()
+            self.save_m2m()
+        return obj
+
+
+class ProductSizeInlineForm(forms.ModelForm):
+    specs_text = forms.CharField(
+        label="مشخصات این سایز", required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="با انتخاب این سایز، این مقادیر در جدول مشخصات نمایش داده می‌شوند.\n" + _SPECS_HELP,
+    )
+
+    class Meta:
+        model = ProductSize
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            self.fields["specs_text"].initial = format_specs(self.instance.specs)
+
+    def clean_slug(self):
+        slug = (self.cleaned_data.get("slug") or "").strip().lower()
+        if not slug:
+            raise forms.ValidationError("شناسه سایز را وارد کنید؛ مثلاً 2m یا 120x200.")
+        return slug
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.specs = parse_specs(self.cleaned_data.get("specs_text"))
+        if commit:
+            obj.save()
+            self.save_m2m()
+        return obj
+
+
+class ProductSizeInline(admin.StackedInline):
+    model = ProductSize
+    form = ProductSizeInlineForm
+    extra = 0
+    fields = (
+        ("title", "slug"),
+        ("price", "unit"),
+        ("badge", "is_default", "is_active", "sort_order"),
+        "description",
+        "specs_text",
+    )
+    verbose_name = "سایز پیش‌فرض"
+    verbose_name_plural = "سایزهای پیش‌فرض محصول (روی صفحه محصول قابل انتخاب هستند)"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).order_by("sort_order", "id")
+
+
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 0
+    fields = ("image", "preview", "alt", "sort_order")
+    readonly_fields = ("preview",)
+    verbose_name = "تصویر گالری"
+    verbose_name_plural = "تصاویر گالری (بعد از تصویر اصلی نمایش داده می‌شوند)"
+
+    @admin.display(description="پیش‌نمایش")
+    def preview(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:72px;height:52px;object-fit:cover;border-radius:8px">',
+            obj.image.url,
+        )
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    form = ProductAdminForm
+    list_display = (
+        "thumb", "title", "category_link", "style", "base_price",
+        "sizes_count", "is_active", "sort_order",
+    )
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active", "category")
+    search_fields = ("title", "slug", "style", "summary", "sub_title")
+    list_per_page = 20
+    save_on_top = True
+    view_on_site = True
+    list_select_related = ("category",)
+    readonly_fields = ("image_preview", "sizes_preview", "created_at", "updated_at")
+    inlines = [ProductSizeInline, ProductImageInline]
+    actions = ["make_active", "make_inactive"]
+    fieldsets = (
+        ("اطلاعات اصلی", {
+            "fields": ("title", "slug", "category", ("sub_slug", "sub_title"), "style", "is_active", "sort_order"),
+            "description": "شناسه محصول در نشانی صفحه استفاده می‌شود و باید یکتا باشد؛ مثلاً antler-waterfall. "
+                           "زیردسته اختیاری است و برای فیلتر صفحه محصولات استفاده می‌شود.",
+        }),
+        ("تصویر اصلی", {
+            "fields": ("image", "image_preview"),
+            "description": "تصویر مربع با کیفیت بالا بهترین نتیجه را می‌دهد. تصاویر بیشتر را از بخش گالری پایین اضافه کنید.",
+        }),
+        ("قیمت پایه", {
+            "fields": (("price", "unit"),),
+            "description": "قیمت پایه زمانی نمایش داده می‌شود که محصول سایز پیش‌فرض نداشته باشد. "
+                           "قیمت هر سایز را در بخش «سایزهای پیش‌فرض محصول» وارد کنید.",
+        }),
+        ("معرفی محصول", {
+            "fields": ("summary", "intro", "description", "design", "usage"),
+            "description": "اگر «نوع کاربری» خالی بماند، از دسته‌بندی خوانده می‌شود. در «توضیحات تکمیلی» هر خط یک پاراگراف است.",
+        }),
+        ("مشخصات اختصاصی", {
+            "fields": ("specs_text",),
+        }),
+        ("خلاصه و زمان‌ها", {
+            "fields": ("sizes_preview", "created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_sizes_count=Count("sizes", distinct=True))
+
+    @admin.display(description="تصویر")
+    def thumb(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:10px">',
+            obj.image.url,
+        )
+
+    @admin.display(description="دسته‌بندی", ordering="category__title")
+    def category_link(self, obj):
+        url = reverse("admin:core_category_change", args=[obj.category_id])
+        return format_html('<a href="{}">{}</a>', url, obj.category.title)
+
+    @admin.display(description="قیمت پایه", ordering="price")
+    def base_price(self, obj):
+        return f"{toman_text(obj.price)} / {obj.unit}"
+
+    @admin.display(description="تعداد سایز", ordering="_sizes_count")
+    def sizes_count(self, obj):
+        return obj._sizes_count
+
+    @admin.display(description="پیش‌نمایش تصویر")
+    def image_preview(self, obj):
+        if not obj.image:
+            return "بعد از ذخیره نمایش داده می‌شود."
+        return format_html(
+            '<img src="{}" alt="" style="max-width:320px;height:auto;border-radius:14px;'
+            'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
+            obj.image.url,
+        )
+
+    @admin.display(description="سایزهای ثبت‌شده")
+    def sizes_preview(self, obj):
+        rows = list(obj.sizes.all())
+        if not rows:
+            return "هنوز سایزی ثبت نشده است."
+        parts = []
+        for size in rows:
+            flags = []
+            if size.is_default:
+                flags.append("پیش‌فرض")
+            if not size.is_active:
+                flags.append("غیرفعال")
+            suffix = f" ({'، '.join(flags)})" if flags else ""
+            parts.append(
+                format_html(
+                    "<div style='margin:4px 0'>{} — <b>{}</b> <small style='color:#666'>{}</small></div>",
+                    size.title, toman_text(size.price), suffix,
+                )
+            )
+        return mark_safe("".join(str(part) for part in parts))
+
+    @admin.action(description="فعال کردن محصولات انتخاب‌شده")
+    def make_active(self, request, queryset):
+        count = queryset.update(is_active=True, updated_at=timezone.now())
+        self.message_user(request, f"{count} محصول فعال شد.", messages.SUCCESS)
+
+    @admin.action(description="غیرفعال کردن محصولات انتخاب‌شده")
+    def make_inactive(self, request, queryset):
+        count = queryset.update(is_active=False, updated_at=timezone.now())
+        self.message_user(request, f"{count} محصول غیرفعال شد.", messages.SUCCESS)

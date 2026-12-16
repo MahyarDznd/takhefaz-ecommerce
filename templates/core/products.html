@@ -166,7 +166,7 @@
             <a class="prcard__link" href="{% url 'core:product' p.slug %}">
               <span class="prcard__media">
                 <span class="prcard__frame">
-                  <img src="{% static p.image %}" alt="{{ p.title }}، {{ p.style }}" width="640" height="640" loading="lazy" decoding="async">
+                  <img src="{{ p.image }}" alt="{{ p.title }}، {{ p.style }}" width="640" height="640" loading="lazy" decoding="async">
                 </span>
                 <span class="prcard__go">
                   <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>

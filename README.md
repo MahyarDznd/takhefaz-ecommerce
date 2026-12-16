@@ -53,11 +53,17 @@ static/        css, js, img, fonts
 - Profile: `Profile` model (`full_name`, `email`) is created for every user by a signal. The header shows the name after login; without a name it shows the phone number.
 - The dashboard shows the latest orders (`Order` model) and the order/ticket counts of the signed-in user.
 
+## Products and sizes
+- URLs: `/products/` (category and sub-category filters with `?cat=` and `?sub=`), `/products/<slug>/` (detail; `?size=<size-slug>` selects a default size and `?size=custom` opens the custom-size panel).
+- Data: `Category`, `Product`, `ProductSize` and `ProductImage` models in `apps/core/models.py`; selectors in `apps/core/products.py`; the initial catalog is seeded by migration `0007_seed_products` (11 products, 33 default sizes). Product pictures are copied to `MEDIA_ROOT/products/` so the admin can replace them.
+- Admin: `/admin/` → هسته سایت → محصولات and دسته‌بندی محصولات. The product page has inline editors for default sizes (title, slug, price, unit, description, specs, default flag, active, badge, order) and gallery images. The category holds shared text: usage, features, description blocks, common specs and suitable uses. Multi-line fields use one item per line: specs as `label | value`, features as `icon | title | text`, description blocks as `title | text`.
+- Detail page: default sizes are radio cards. Choosing one updates the price, unit, selected-size fact, size note and the specs table without a reload and updates `?size=`. The «سایز شخصی» card shows the custom-size panel with call and support-ticket buttons and hides the add-to-cart button. An unknown or inactive size falls back to the default size; `custom` cannot be added to the cart.
+
 ## Cart, checkout and payments
 - URLs: `/cart/` (items, quantity, note, remove), `/checkout/` (recipient, address, shipping), `/orders/<code>/` (receipt, status steps, payment history), `/payment/<code>/` (gateway page), `/payment/<code>/callback/` (gateway return).
 - Code: `apps/core/cart.py` (session cart), `apps/core/shop.py` (shipping methods, provinces), `apps/core/payments.py` (gateways), `apps/core/models.py` (`Order`, `OrderItem`, `Payment`), views in `apps/core/views.py`, `templates/core/cart.html`, `checkout.html`, `order_detail.html`, `payment_test.html`, `templates/partials/shop-steps.html`, `static/css/shop.css`, `static/js/cart.js`.
-- Products come from `apps/core/products.py`; each product has a base `price` (Toman) and `unit` in `_PRODUCT_PRICES`. The final price is confirmed after the on-site measurement.
-- Cart lines keep only the slug, quantity and note in the session; price and title are read from the catalog at render time.
+- Products, sizes and prices come from the database models; the selectors are in `apps/core/products.py`. The final price is confirmed after the on-site measurement.
+- Cart lines are keyed by product and size (`slug:size-slug`) and keep only the slugs, quantity and note in the session; title, price and picture are read from the catalog at render time. `OrderItem` stores the size title and price snapshots.
 - Checkout creates an `Order` + `OrderItem` snapshots and a pending `Payment`, clears the cart and opens the gateway. A paid order moves to `paid`; admins move it to processing, shipped and delivered in `/admin/` (core → سفارش‌ها), where they can also set the tracking code.
 - Payment gateway: the default is the built-in test gateway (`PAYMENT_GATEWAY=test`) so the full flow works locally. For Zarinpal set `PAYMENT_GATEWAY=zarinpal`, `ZARINPAL_MERCHANT_ID` and optionally `ZARINPAL_SANDBOX=1`.
 - Guests can reopen their order from the same browser session; signed-in users also see it with the phone number they signed up with. Orders are listed in the user dashboard.

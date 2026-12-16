@@ -1021,3 +1021,8 @@
   .shop-aside { position: static; margin-top: 16px; }
   .shop-card, .sumcard, .order-banner { box-shadow: none; border-color: #d9dbe4; break-inside: avoid; }
 }
+
+/* ---------- Size info in cart, checkout and receipt ---------- */
+.cart-item__size strong { color: var(--navy); font-weight: 800; }
+.sumitem__info .sumitem__size { display: block; color: var(--navy); font-weight: 700; }
+.oitem__size b { color: var(--navy); font-weight: 800; }

@@ -113,11 +113,12 @@
               {% for item in items %}
               <li class="oitem">
                 <a class="oitem__media" href="{% url 'core:product' item.product_slug %}">
-                  <img src="{% static item.image %}" alt="{{ item.title }}" width="96" height="96" loading="lazy" decoding="async">
+                  <img src="{{ item.image_url }}" alt="{{ item.title }}" width="96" height="96" loading="lazy" decoding="async">
                 </a>
                 <div class="oitem__info">
                   <strong>{{ item.title }}</strong>
                   <small>{{ item.style }}{% if item.category_title %} · {{ item.category_title }}{% endif %}</small>
+                  {% if item.size_title %}<small class="oitem__size">سایز: <b>{{ item.size_title }}</b></small>{% endif %}
                   <small>{{ item.qty|fa_digits }} {{ item.unit }} × {{ item.unit_price|toman }}</small>
                   {% if item.note %}<em class="oitem__note">توضیح: {{ item.note }}</em>{% endif %}
                 </div>

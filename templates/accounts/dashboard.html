@@ -91,7 +91,7 @@
         {% for order in orders %}
         <li class="dash-order">
           <a class="dash-order__img" href="{{ order.url }}" aria-hidden="true" tabindex="-1">
-            <img src="{% static order.image %}" alt="" width="88" height="88" loading="lazy">
+            <img src="{{ order.image }}" alt="" width="88" height="88" loading="lazy">
           </a>
           <div class="dash-order__info">
             <b><a href="{{ order.url }}">{{ order.title }}</a></b>
