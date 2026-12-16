@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /orders/
+Disallow: /payment/
+Disallow: /dashboard/
 
 Sitemap: {{ SITE_URL }}/sitemap.xml

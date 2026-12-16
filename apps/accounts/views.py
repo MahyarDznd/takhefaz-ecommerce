@@ -218,28 +218,61 @@ class DashboardView(LoginRequiredMixin, View):
     template_name = "accounts/dashboard.html"
 
     def get(self, request):
-        profile, _ = Profile.objects.get_or_create(user=request.user)
+        from django.db.models import Q
 
-        # No order or ticket models yet. The page shows an empty state until they exist.
+        from apps.core.models import Order, SupportTicket
+        from apps.core.utils import jalali_date, to_persian_digits, toman_text
+
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        phone = request.user.username
+
+        my_orders = (
+            Order.objects.filter(Q(user=request.user) | Q(phone=phone))
+            .prefetch_related("items")
+            .order_by("-created_at")
+        )
+        order_count = my_orders.count()
         orders = []
-        steps = [
-            bool(profile.full_name.strip()),
-            bool(profile.email.strip()),
-        ]
+        for order in my_orders[:4]:
+            items = list(order.items.all())
+            first = items[0] if items else None
+            extra = max(0, len(items) - 1)
+            title = first.title if first else f"سفارش {order.code}"
+            if extra:
+                title = f"{title} و {to_persian_digits(extra)} قلم دیگر"
+            orders.append(
+                {
+                    "code": order.code,
+                    "url": reverse("core:order", args=[order.code]),
+                    "image": first.image if first else "img/og-image.jpg",
+                    "title": title,
+                    "date": jalali_date(order.created_at),
+                    "price": toman_text(order.total_amount),
+                    "status": order.get_status_display(),
+                    "tone": order.status_tone,
+                }
+            )
+
+        ticket_count = SupportTicket.objects.filter(
+            Q(user=request.user) | Q(phone=phone)
+        ).count()
+
+        steps = [bool(profile.full_name.strip()), bool(profile.email.strip())]
+        completion = int(sum(steps) / len(steps) * 100)
         return render(
             request,
             self.template_name,
             {
                 "active": "dashboard",
                 "profile": profile,
-                "phone": request.user.username,
+                "phone": phone,
                 "orders": orders,
-                "completion": int(sum(steps) / len(steps) * 100),
+                "completion": completion,
                 "stats": [
-                    {"value": "۰", "label": "سفارش ثبت شده", "icon": "i-bag", "tone": "blue"},
-                    {"value": "۰", "label": "تیکت پشتیبانی", "icon": "i-headset", "tone": "gold"},
+                    {"value": to_persian_digits(order_count), "label": "سفارش ثبت شده", "icon": "i-bag", "tone": "blue"},
+                    {"value": to_persian_digits(ticket_count), "label": "تیکت پشتیبانی", "icon": "i-headset", "tone": "gold"},
                     {"value": "فعال", "label": "حساب کاربری", "icon": "i-shield", "tone": "green", "dot": True},
-                    {"value": f"{int(sum(steps) / len(steps) * 100)}٪", "label": "تکمیل پروفایل", "icon": "i-user-edit", "tone": "violet"},
+                    {"value": f"{to_persian_digits(completion)}٪", "label": "تکمیل پروفایل", "icon": "i-user-edit", "tone": "violet"},
                 ],
             },
         )

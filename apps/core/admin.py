@@ -1,10 +1,20 @@
 from django.contrib import admin, messages
 from django.db.models import Count
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
-from .models import ConsultationRequest, Project, SupportTicket, TicketMessage
+from .models import (
+    ConsultationRequest,
+    Order,
+    OrderItem,
+    Payment,
+    Project,
+    SupportTicket,
+    TicketMessage,
+)
+from .utils import toman_text
 
 
 @admin.register(Project)
@@ -205,3 +215,176 @@ class SupportTicketAdmin(admin.ModelAdmin):
     def _set_status(self, request, queryset, status):
         count = queryset.update(status=status, updated_at=timezone.now())
         self.message_user(request, f"وضعیت {count} تیکت تغییر کرد.", messages.SUCCESS)
+
+
+# --- Orders and payments ------------------------------------------------------
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    can_delete = False
+    fields = ("title", "category_title", "style", "unit", "unit_price", "qty", "note", "line_total")
+    readonly_fields = fields
+    verbose_name = "قلم سفارش"
+    verbose_name_plural = "اقلام سفارش (از سبد خرید ثبت شده)"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+class PaymentInline(admin.TabularInline):
+    model = Payment
+    extra = 0
+    can_delete = False
+    ordering = ("-created_at",)
+    fields = ("code", "gateway", "amount", "status", "reference_id", "authority", "message", "created_at", "paid_at")
+    readonly_fields = fields
+    verbose_name = "پرداخت"
+    verbose_name_plural = "پرداخت‌های این سفارش"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "code", "full_name", "phone", "city", "total_display",
+        "status_chip", "paid_chip", "created_at",
+    )
+    list_filter = ("status", "shipping_method", "created_at")
+    search_fields = ("code", "full_name", "phone", "province", "city", "address", "tracking_code")
+    date_hierarchy = "created_at"
+    ordering = ("-created_at",)
+    list_select_related = ("user",)
+    list_per_page = 30
+    save_on_top = True
+    readonly_fields = (
+        "code", "user", "subtotal", "shipping_cost", "total_amount",
+        "paid_at", "created_at", "updated_at",
+    )
+    inlines = [OrderItemInline, PaymentInline]
+    actions = ["mark_processing", "mark_shipped", "mark_delivered", "mark_cancelled"]
+    fieldsets = (
+        ("سفارش", {
+            "fields": ("code", "user", "status", "paid_at"),
+            "description": "کد سفارش خودکار ساخته می‌شود. وضعیت را بعد از پرداخت، ساخت و ارسال به‌روز کنید.",
+        }),
+        ("گیرنده و نشانی", {
+            "fields": ("full_name", "phone", "province", "city", "address", "postal_code"),
+        }),
+        ("ارسال", {
+            "fields": ("shipping_method", "tracking_code", "shipping_cost"),
+            "description": "کد رهگیری باربری را بعد از ارسال اینجا بنویسید تا در صفحه سفارش مشتری دیده شود.",
+        }),
+        ("مبالغ", {
+            "fields": ("subtotal", "total_amount"),
+            "description": "مبالغ از سبد خرید و روش ارسال محاسبه شده‌اند.",
+        }),
+        ("توضیحات", {
+            "fields": ("note", "staff_note"),
+            "description": "«توضیحات سفارش» را مشتری نوشته است؛ «یادداشت داخلی» فقط برای تیم دیده می‌شود.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    @admin.display(description="مبلغ کل", ordering="total_amount")
+    def total_display(self, obj):
+        return toman_text(obj.total_amount)
+
+    @admin.display(description="وضعیت", ordering="status")
+    def status_chip(self, obj):
+        colors = {
+            Order.Status.PENDING_PAYMENT: "#b07400",
+            Order.Status.PAID: "#1f4fd1",
+            Order.Status.PROCESSING: "#6a55f5",
+            Order.Status.SHIPPED: "#0e7490",
+            Order.Status.DELIVERED: "#14683a",
+            Order.Status.CANCELLED: "#666",
+        }
+        color = colors.get(obj.status, "#333")
+        return format_html(
+            '<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+            'background:{};color:#fff;font-size:12px">{}</span>',
+            color, obj.get_status_display(),
+        )
+
+    @admin.display(description="پرداخت", ordering="paid_at")
+    def paid_chip(self, obj):
+        if obj.paid_at:
+            return mark_safe('<span style="color:#14683a;font-weight:700">پرداخت شده</span>')
+        return "—"
+
+    @admin.action(description="تغییر وضعیت به «در حال ساخت»")
+    def mark_processing(self, request, queryset):
+        self._set_status(request, queryset, Order.Status.PROCESSING)
+
+    @admin.action(description="تغییر وضعیت به «ارسال شده»")
+    def mark_shipped(self, request, queryset):
+        self._set_status(request, queryset, Order.Status.SHIPPED)
+
+    @admin.action(description="تغییر وضعیت به «تحویل شده»")
+    def mark_delivered(self, request, queryset):
+        self._set_status(request, queryset, Order.Status.DELIVERED)
+
+    @admin.action(description="لغو سفارش‌های انتخاب‌شده")
+    def mark_cancelled(self, request, queryset):
+        count = queryset.update(status=Order.Status.CANCELLED, updated_at=timezone.now())
+        self.message_user(request, f"{count} سفارش لغو شد.", messages.SUCCESS)
+
+    def _set_status(self, request, queryset, status):
+        count = queryset.update(status=status, updated_at=timezone.now())
+        self.message_user(request, f"وضعیت {count} سفارش تغییر کرد.", messages.SUCCESS)
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = (
+        "code", "order_link", "gateway", "amount_display", "status_chip",
+        "reference_id", "created_at", "paid_at",
+    )
+    list_filter = ("status", "gateway", "created_at")
+    search_fields = ("code", "order__code", "order__phone", "reference_id", "authority")
+    date_hierarchy = "created_at"
+    ordering = ("-created_at",)
+    list_select_related = ("order",)
+    list_per_page = 30
+    readonly_fields = (
+        "code", "order", "gateway", "amount", "status", "authority",
+        "reference_id", "message", "created_at", "paid_at", "verified_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="سفارش", ordering="order__code")
+    def order_link(self, obj):
+        url = reverse("admin:core_order_change", args=[obj.order_id])
+        return format_html('<a href="{}">{}</a>', url, obj.order.code)
+
+    @admin.display(description="مبلغ", ordering="amount")
+    def amount_display(self, obj):
+        return toman_text(obj.amount)
+
+    @admin.display(description="وضعیت", ordering="status")
+    def status_chip(self, obj):
+        colors = {
+            Payment.Status.PENDING: "#b07400",
+            Payment.Status.PAID: "#14683a",
+            Payment.Status.FAILED: "#b02234",
+            Payment.Status.CANCELED: "#666",
+            Payment.Status.REFUNDED: "#1f4fd1",
+        }
+        color = colors.get(obj.status, "#333")
+        return format_html(
+            '<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+            'background:{};color:#fff;font-size:12px">{}</span>',
+            color, obj.get_status_display(),
+        )

@@ -1,0 +1,15 @@
+{% comment %}Purchase steps: step = 1 (cart), 2 (checkout), 3 (payment and receipt).{% endcomment %}
+<ol class="shop-steps" aria-label="مراحل خرید">
+  <li class="shop-steps__item{% if step == 1 %} is-current{% elif step > 1 %} is-done{% endif %}">
+    <span class="shop-steps__num">۱</span>
+    <span class="shop-steps__label">سبد خرید</span>
+  </li>
+  <li class="shop-steps__item{% if step == 2 %} is-current{% elif step > 2 %} is-done{% endif %}">
+    <span class="shop-steps__num">۲</span>
+    <span class="shop-steps__label">اطلاعات و ارسال</span>
+  </li>
+  <li class="shop-steps__item{% if step == 3 %} is-current{% endif %}">
+    <span class="shop-steps__num">۳</span>
+    <span class="shop-steps__label">پرداخت و رسید</span>
+  </li>
+</ol>

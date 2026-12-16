@@ -1,0 +1,64 @@
+{% load static site_extras %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>پرداخت سفارش {{ order.code }} | {{ SITE_NAME }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#101216">
+  <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon.png' %}">
+  <link rel="preload" href="{% static 'fonts/Vazirmatn-FD-Regular.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/Vazirmatn-FD-Bold.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+</head>
+<body class="pay-body">
+  {% include "partials/icons.html" %}
+
+  <main class="paypage">
+    <div class="paycard">
+      <header class="paycard__head">
+        <a class="paycard__brand" href="{% url 'core:home' %}" aria-label="{{ SITE_NAME }} — صفحه اصلی">
+          <img src="{% static 'img/logo.png' %}" alt="{{ SITE_NAME }}" width="120" height="46">
+        </a>
+        <span class="paycard__lock">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>
+          پرداخت امن
+        </span>
+      </header>
+
+      <div class="paycard__gateway">
+        <span class="paycard__badge">{{ gateway_title }}</span>
+        <p class="paycard__merchant">پذیرنده: {{ SITE_NAME }}</p>
+        <p class="paycard__amount-label">مبلغ قابل پرداخت</p>
+        <strong class="paycard__amount">{{ payment.amount|toman }}</strong>
+
+        <dl class="paycard__meta">
+          <div><dt>شماره سفارش</dt><dd>{{ order.code }}</dd></div>
+          <div><dt>کد پرداخت</dt><dd>{{ payment.code }}</dd></div>
+          <div><dt>تعداد اقلام</dt><dd>{{ order.item_count|fa_digits }} عدد</dd></div>
+        </dl>
+      </div>
+
+      <p class="paycard__note">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span>این صفحه درگاه آزمایشی سایت است تا کل مسیر خرید قابل تست باشد. در حالت واقعی، به درگاه بانکی منتقل می‌شوید.</span>
+      </p>
+
+      <form class="paycard__actions" method="post" action="{% url 'core:payment_callback' payment.code %}">
+        {% csrf_token %}
+        <button class="btn btn--brass btn--lg" type="submit" name="result" value="success">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-credit-card"/></svg>
+          <span>پرداخت و تکمیل سفارش</span>
+        </button>
+        <button class="btn btn--outline" type="submit" name="result" value="cancel">انصراف از پرداخت</button>
+      </form>
+
+      <a class="paycard__back" href="{% url 'core:order' order.code %}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        بازگشت به سفارش
+      </a>
+    </div>
+  </main>
+</body>
+</html>

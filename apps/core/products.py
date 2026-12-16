@@ -205,6 +205,22 @@ _PRODUCT_DETAIL = {
     },
 }
 
+# Base price (Toman) and unit for each product. The final price is confirmed after
+# the on-site measurement; the cart and checkout use these values as the base.
+_PRODUCT_PRICES = {
+    "antler-waterfall": (980_000, "متر طول"),
+    "antler-bush": (1_150_000, "متر طول"),
+    "antler-lily": (1_250_000, "متر طول"),
+    "antler-tulip": (1_050_000, "متر طول"),
+    "accordion-parking": (2_900_000, "متر مربع"),
+    "window-wrought": (2_400_000, "متر مربع"),
+    "window-sliding": (2_100_000, "متر مربع"),
+    "window-classic": (1_650_000, "متر مربع"),
+    "door-cnc": (18_500_000, "عدد"),
+    "door-wrought": (16_900_000, "عدد"),
+    "door-plain": (13_800_000, "عدد"),
+}
+
 # After-sales services shown on every product page.
 AFTER_SALES = [
     {
@@ -235,12 +251,15 @@ for _category, _sub, _title, _style, _image, _slug in _PRODUCT_DATA:
     _counts[_category] = _counts.get(_category, 0) + 1
     _detail = _CATEGORY_DETAIL[_category]
     _own = _PRODUCT_DETAIL[_slug]
+    _price, _unit = _PRODUCT_PRICES[_slug]
     PRODUCTS.append(
         {
             "slug": _slug,
             "title": _title,
             "style": _style,
             "image": _image,
+            "price": _price,
+            "unit": _unit,
             "category": _category,
             "category_title": _CATEGORY_INDEX[_category]["title"],
             "category_description": _CATEGORY_INDEX[_category]["description"],

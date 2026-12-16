@@ -252,3 +252,192 @@ class TicketMessage(models.Model):
 
     def __str__(self):
         return f"{self.ticket.code} — {self.get_sender_display()}"
+
+
+# --- Orders and payments -----------------------------------------------------
+
+def _new_code(prefix: str) -> str:
+    return f"{prefix}-" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+
+
+class Order(models.Model):
+    """A placed order. Items and prices are copied from the cart at checkout."""
+
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "pending_payment", "در انتظار پرداخت"
+        PAID = "paid", "پرداخت شده"
+        PROCESSING = "processing", "در حال ساخت"
+        SHIPPED = "shipped", "ارسال شده"
+        DELIVERED = "delivered", "تحویل شده"
+        CANCELLED = "cancelled", "لغو شده"
+
+    STATUS_TONES = {
+        Status.PENDING_PAYMENT: "warn",
+        Status.PAID: "info",
+        Status.PROCESSING: "wait",
+        Status.SHIPPED: "wait",
+        Status.DELIVERED: "ok",
+        Status.CANCELLED: "muted",
+    }
+
+    code = models.CharField("کد سفارش", max_length=16, unique=True, editable=False, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="کاربر", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="orders",
+    )
+    full_name = models.CharField("نام گیرنده", max_length=120)
+    phone = models.CharField("شماره موبایل", max_length=15, db_index=True)
+    province = models.CharField("استان", max_length=60)
+    city = models.CharField("شهر", max_length=80)
+    address = models.TextField("نشانی کامل", max_length=400)
+    postal_code = models.CharField("کد پستی", max_length=10, blank=True)
+    shipping_method = models.CharField("روش ارسال", max_length=20)
+    shipping_cost = models.PositiveBigIntegerField("هزینه ارسال", default=0)
+    subtotal = models.PositiveBigIntegerField("جمع کالاها", default=0)
+    total_amount = models.PositiveBigIntegerField("مبلغ قابل پرداخت", default=0)
+    note = models.TextField("توضیحات سفارش", max_length=500, blank=True)
+    tracking_code = models.CharField("کد رهگیری ارسال", max_length=60, blank=True)
+    staff_note = models.TextField("یادداشت داخلی", blank=True)
+    status = models.CharField(
+        "وضعیت سفارش", max_length=20, choices=Status.choices,
+        default=Status.PENDING_PAYMENT, db_index=True,
+    )
+    paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "سفارش"
+        verbose_name_plural = "سفارش‌ها"
+        indexes = [models.Index(fields=["phone", "created_at"], name="order_phone_created_idx")]
+
+    def __str__(self):
+        return f"{self.code} — {self.full_name}"
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            code = _new_code("TF")
+            while Order.objects.filter(code=code).exists():
+                code = _new_code("TF")
+            self.code = code
+        super().save(*args, **kwargs)
+
+    @property
+    def status_tone(self) -> str:
+        return self.STATUS_TONES.get(self.status, "info")
+
+    @property
+    def shipping_title(self) -> str:
+        from .shop import get_shipping
+
+        method = get_shipping(self.shipping_method)
+        return method["title"] if method else self.shipping_method
+
+    @property
+    def item_count(self) -> int:
+        return sum(item.qty for item in self.items.all())
+
+    @property
+    def can_pay(self) -> bool:
+        return self.status == self.Status.PENDING_PAYMENT
+
+    @property
+    def is_paid(self) -> bool:
+        return bool(self.paid_at) and self.status not in (
+            self.Status.PENDING_PAYMENT, self.Status.CANCELLED,
+        )
+
+    def has_access(self, user, codes=()) -> bool:
+        """Staff see every order. Customers see their own, or one kept in their session."""
+        if user.is_authenticated and (user.is_staff or self.user_id == user.id):
+            return True
+        if self.code in codes:
+            return True
+        return bool(user.is_authenticated and self.phone == user.username)
+
+
+class OrderItem(models.Model):
+    """One cart line, copied into the order so later catalog edits never change it."""
+
+    order = models.ForeignKey(Order, verbose_name="سفارش", on_delete=models.CASCADE, related_name="items")
+    product_slug = models.CharField("شناسه محصول", max_length=60)
+    title = models.CharField("نام محصول", max_length=160)
+    category_title = models.CharField("دسته‌بندی", max_length=80, blank=True)
+    style = models.CharField("سبک", max_length=120, blank=True)
+    image = models.CharField("تصویر", max_length=200, blank=True)
+    unit = models.CharField("واحد", max_length=30, default="عدد")
+    unit_price = models.PositiveBigIntegerField("قیمت واحد", default=0)
+    qty = models.PositiveSmallIntegerField("تعداد", default=1)
+    note = models.CharField("توضیحات و اندازه", max_length=200, blank=True)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "قلم سفارش"
+        verbose_name_plural = "اقلام سفارش"
+
+    def __str__(self):
+        return f"{self.title} × {self.qty}"
+
+    @property
+    def line_total(self) -> int:
+        return self.unit_price * self.qty
+
+
+class Payment(models.Model):
+    """One payment attempt for an order. An order can have several attempts."""
+
+    class Gateway(models.TextChoices):
+        TEST = "test", "درگاه آزمایشی"
+        ZARINPAL = "zarinpal", "زرین‌پال"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار پرداخت"
+        PAID = "paid", "پرداخت موفق"
+        FAILED = "failed", "ناموفق"
+        CANCELED = "canceled", "لغو شده"
+        REFUNDED = "refunded", "مسترد شده"
+
+    STATUS_TONES = {
+        Status.PENDING: "warn",
+        Status.PAID: "ok",
+        Status.FAILED: "danger",
+        Status.CANCELED: "muted",
+        Status.REFUNDED: "info",
+    }
+
+    code = models.CharField("کد پرداخت", max_length=16, unique=True, editable=False, db_index=True)
+    order = models.ForeignKey(Order, verbose_name="سفارش", on_delete=models.CASCADE, related_name="payments")
+    gateway = models.CharField("درگاه", max_length=20, choices=Gateway.choices, default=Gateway.TEST)
+    amount = models.PositiveBigIntegerField("مبلغ", default=0)
+    status = models.CharField(
+        "وضعیت پرداخت", max_length=12, choices=Status.choices,
+        default=Status.PENDING, db_index=True,
+    )
+    authority = models.CharField("کد ارجاع درگاه", max_length=80, blank=True)
+    reference_id = models.CharField("شماره پیگیری پرداخت", max_length=80, blank=True)
+    message = models.CharField("پیام درگاه", max_length=255, blank=True)
+    created_at = models.DateTimeField("زمان ایجاد", auto_now_add=True)
+    paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
+    verified_at = models.DateTimeField("زمان تایید", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "پرداخت"
+        verbose_name_plural = "پرداخت‌ها"
+
+    def __str__(self):
+        return f"{self.code} — {self.get_status_display()}"
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            code = _new_code("PAY")
+            while Payment.objects.filter(code=code).exists():
+                code = _new_code("PAY")
+            self.code = code
+        super().save(*args, **kwargs)
+
+    @property
+    def status_tone(self) -> str:
+        return self.STATUS_TONES.get(self.status, "info")

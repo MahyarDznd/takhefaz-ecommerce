@@ -3,6 +3,7 @@ import re
 
 from django.conf import settings
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -11,9 +12,19 @@ from django.views import View
 from django.views.generic import TemplateView
 from datetime import timedelta
 
+from . import cart
 from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots, product_options
-from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
-from .models import ConsultationRequest, Project, SupportTicket, TicketMessage
+from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketReplyForm
+from .models import (
+    ConsultationRequest,
+    Order,
+    OrderItem,
+    Payment,
+    Project,
+    SupportTicket,
+    TicketMessage,
+)
+from .payments import GatewayError, gateway_for, get_gateway
 from .products import (
     AFTER_SALES,
     CATEGORY_SLUGS,
@@ -24,7 +35,9 @@ from .products import (
     products_for,
     related_products,
 )
+from .shop import get_shipping, shipping_methods
 from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
+from .utils import to_persian_digits, toman_text
 
 SUPPORT_SESSION_KEY = "support_tickets"
 MAX_TICKETS_PER_HOUR = 5
@@ -408,6 +421,458 @@ class TicketAttachmentView(View):
         )
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+# --- Cart --------------------------------------------------------------------
+
+ORDER_SESSION_KEY = "orders"
+
+
+def _wants_json(request):
+    return "application/json" in request.headers.get("Accept", "")
+
+
+def _safe_next(request, fallback):
+    """Back to the page that posted; same-site paths only."""
+    nxt = (request.POST.get("next") or "").strip()
+    if nxt.startswith("/") and not nxt.startswith("//"):
+        return nxt
+    return fallback
+
+
+def _cart_payload(session):
+    data = cart.summary(session)
+    return {
+        "ok": True,
+        "count": data["count"],
+        "lines": data["lines"],
+        "subtotal": data["subtotal"],
+        "subtotal_fa": toman_text(data["subtotal"]),
+    }
+
+
+def remember_order(request, order: Order) -> None:
+    """Keep the order code in the session so a guest can open it again."""
+    codes = [c for c in request.session.get(ORDER_SESSION_KEY, []) if c != order.code]
+    codes.insert(0, order.code)
+    request.session[ORDER_SESSION_KEY] = codes[:25]
+
+
+def find_order(request, code):
+    code = (code or "").strip().upper()
+    order = (
+        Order.objects.filter(code=code)
+        .select_related("user")
+        .prefetch_related("items", "payments")
+        .first()
+    )
+    if order is None:
+        return None
+    if not order.has_access(request.user, request.session.get(ORDER_SESSION_KEY, [])):
+        return None
+    return order
+
+
+class CartView(TemplateView):
+    template_name = "core/cart.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["cart"] = cart.summary(self.request.session)
+        ctx["suggested"] = PRODUCTS[:4]
+        return ctx
+
+
+class CartAddView(View):
+    """Adds a product to the session cart. JSON for fetch(), redirect for forms."""
+
+    def post(self, request):
+        slug = (request.POST.get("slug") or "").strip().lower()
+        product = get_product(slug)
+        wants_json = _wants_json(request)
+        if product is None:
+            if wants_json:
+                return JsonResponse({"ok": False, "error": "محصول پیدا نشد."}, status=404)
+            return redirect("core:products")
+
+        cart.add_item(
+            request.session,
+            slug,
+            qty=request.POST.get("qty") or 1,
+            note=(request.POST.get("note") or "").strip(),
+        )
+        if wants_json:
+            payload = _cart_payload(request.session)
+            payload["message"] = f"«{product['title']}» به سبد خرید اضافه شد."
+            return JsonResponse(payload)
+
+        nxt = _safe_next(request, reverse("core:product", args=[slug]))
+        joiner = "&" if "?" in nxt else "?"
+        return redirect(f"{nxt}{joiner}cart=added#buy")
+
+
+class CartItemView(View):
+    """Changes quantity, note or removes one cart line."""
+
+    def post(self, request):
+        slug = (request.POST.get("slug") or "").strip().lower()
+        action = (request.POST.get("action") or "save").strip().lower()
+        wants_json = _wants_json(request)
+        session = request.session
+
+        current = next((i for i in cart.summary(session)["items"] if i["slug"] == slug), None)
+        if current is None:
+            if wants_json:
+                return JsonResponse({"ok": False, "error": "این محصول در سبد خرید نیست."}, status=404)
+            return redirect("core:cart")
+
+        if action == "remove":
+            cart.remove_item(session, slug)
+            result = {"slug": slug, "removed": True}
+        elif action == "inc":
+            result = cart.update_item(session, slug, qty=current["qty"] + 1)
+        elif action == "dec":
+            result = cart.update_item(session, slug, qty=current["qty"] - 1)
+        elif action == "note":
+            result = cart.update_item(session, slug, note=request.POST.get("note") or "")
+        else:  # save / set
+            result = cart.update_item(
+                session,
+                slug,
+                qty=request.POST.get("qty") or current["qty"],
+                note=request.POST.get("note") if "note" in request.POST else None,
+            )
+
+        data = cart.summary(session)
+        item = next((i for i in data["items"] if i["slug"] == slug), None)
+        if wants_json:
+            payload = _cart_payload(session)
+            payload["removed"] = bool(result and result.get("removed"))
+            payload["item"] = None if item is None else {
+                "slug": item["slug"],
+                "qty": item["qty"],
+                "note": item["note"],
+                "line_total": item["line_total"],
+                "line_total_fa": toman_text(item["line_total"]),
+                "unit_price_fa": toman_text(item["unit_price"]),
+            }
+            return JsonResponse(payload)
+        return redirect("core:cart")
+
+
+class CartClearView(View):
+    def post(self, request):
+        cart.clear(request.session)
+        if _wants_json(request):
+            return JsonResponse(_cart_payload(request.session))
+        return redirect("core:cart")
+
+
+# --- Checkout and orders ------------------------------------------------------
+
+
+def _shipping_ui(selected):
+    """Shipping options with display costs, plus the selected one."""
+    methods = []
+    selected_method = None
+    for method in shipping_methods():
+        row = {**method, "cost_fa": toman_text(method["cost"]) if method["cost"] else "رایگان"}
+        methods.append(row)
+        if method["value"] == selected:
+            selected_method = row
+    return methods, selected_method or methods[0]
+
+
+class CheckoutView(View):
+    """Order form: recipient, address, shipping method, then a payment record."""
+
+    template_name = "core/checkout.html"
+
+    def _initial(self, request):
+        phone = account_phone(request)
+        if not phone:
+            return {}
+        profile = getattr(request.user, "profile", None)
+        return {"phone": phone, "full_name": (getattr(profile, "full_name", "") or "").strip()}
+
+    def _context(self, request, form=None, cart_data=None, selected=None):
+        cart_data = cart_data or cart.summary(request.session)
+        form = form or CheckoutForm(initial=self._initial(request))
+        if selected is None:
+            selected = form["shipping"].value() or "freight"
+        methods, selected_method = _shipping_ui(selected)
+        if get_shipping(selected) is None:
+            selected_method = methods[0]
+            selected = selected_method["value"]
+        return {
+            "form": form,
+            "cart": cart_data,
+            "shipping_methods": methods,
+            "selected_shipping": selected,
+            "selected_shipping_method": selected_method,
+            "checkout_total": cart_data["subtotal"] + selected_method["cost"],
+            "phone_prefill": account_phone(request),
+        }
+
+    def get(self, request):
+        cart_data = cart.summary(request.session)
+        if not cart_data["items"]:
+            return redirect("core:cart")
+        selected = request.GET.get("shipping") or "freight"
+        if get_shipping(selected) is None:
+            selected = "freight"
+        return render(request, self.template_name, self._context(request, cart_data=cart_data, selected=selected))
+
+    def post(self, request):
+        cart_data = cart.summary(request.session)
+        if not cart_data["items"]:
+            return redirect("core:cart")
+
+        form = CheckoutForm(request.POST)
+        if "website" in form.errors:  # bot: store nothing
+            return redirect("core:home")
+        if not form.is_valid():
+            selected = form["shipping"].value() or "freight"
+            return render(
+                request,
+                self.template_name,
+                self._context(request, form=form, cart_data=cart_data, selected=selected),
+            )
+
+        d = form.cleaned_data
+        method = get_shipping(d["shipping"])
+        subtotal = cart_data["subtotal"]
+        shipping_cost = method["cost"]
+        with transaction.atomic():
+            order = Order.objects.create(
+                user=request.user if request.user.is_authenticated else None,
+                full_name=d["full_name"],
+                phone=d["phone"],
+                province=d["province"],
+                city=d["city"],
+                address=d["address"],
+                postal_code=d["postal_code"],
+                shipping_method=method["value"],
+                shipping_cost=shipping_cost,
+                subtotal=subtotal,
+                total_amount=subtotal + shipping_cost,
+                note=d["note"],
+                status=Order.Status.PENDING_PAYMENT,
+            )
+            OrderItem.objects.bulk_create(
+                [
+                    OrderItem(
+                        order=order,
+                        product_slug=item["slug"],
+                        title=item["title"],
+                        category_title=item["category_title"],
+                        style=item["style"],
+                        image=item["image"],
+                        unit=item["unit"],
+                        unit_price=item["unit_price"],
+                        qty=item["qty"],
+                        note=item["note"],
+                    )
+                    for item in cart_data["items"]
+                ]
+            )
+            gateway = get_gateway()
+            payment = Payment.objects.create(
+                order=order, gateway=gateway.key, amount=order.total_amount,
+            )
+
+        remember_order(request, order)
+        cart.clear(request.session)
+        return redirect("core:payment_start", code=payment.code)
+
+
+class OrderDetailView(View):
+    """Order receipt: status, items, totals and payment attempts."""
+
+    template_name = "core/order_detail.html"
+
+    def get(self, request, code):
+        order = find_order(request, code)
+        if order is None:
+            raise Http404("order not found")
+        remember_order(request, order)
+
+        status = order.status
+        steps = [
+            {"title": "ثبت سفارش", "icon": "i-receipt", "done": True},
+            {"title": "پرداخت", "icon": "i-credit-card",
+             "done": bool(order.paid_at) and status != Order.Status.CANCELLED},
+            {"title": "آماده‌سازی", "icon": "i-wrench",
+             "done": status in (Order.Status.PROCESSING, Order.Status.SHIPPED, Order.Status.DELIVERED)},
+            {"title": "ارسال", "icon": "i-truck",
+             "done": status in (Order.Status.SHIPPED, Order.Status.DELIVERED)},
+            {"title": "تحویل", "icon": "i-check-circle", "done": status == Order.Status.DELIVERED},
+        ]
+        if status != Order.Status.CANCELLED:
+            for step in steps:
+                if not step["done"]:
+                    step["current"] = True
+                    break
+
+        return render(
+            request,
+            self.template_name,
+            {
+                "order": order,
+                "items": order.items.all(),
+                "payments": order.payments.all(),
+                "steps": steps,
+                "shipping": get_shipping(order.shipping_method),
+                "just_paid": request.GET.get("paid") == "1",
+                "pay_failed": request.GET.get("pay") == "failed",
+                "pay_canceled": request.GET.get("pay") == "canceled",
+            },
+        )
+
+
+class OrderPayView(View):
+    """Starts a new payment attempt for an unpaid order."""
+
+    def post(self, request, code):
+        order = find_order(request, code)
+        if order is None:
+            raise Http404("order not found")
+        if not order.can_pay:
+            return redirect("core:order", code=order.code)
+
+        with transaction.atomic():
+            Payment.objects.filter(order=order, status=Payment.Status.PENDING).update(
+                status=Payment.Status.CANCELED, message="پرداخت جدید جایگزین شد."
+            )
+            gateway = get_gateway()
+            payment = Payment.objects.create(
+                order=order, gateway=gateway.key, amount=order.total_amount,
+            )
+        return redirect("core:payment_start", code=payment.code)
+
+
+class PaymentStartView(View):
+    """Opens the payment gateway: the built-in test page or Zarinpal."""
+
+    def get(self, request, code):
+        payment = (
+            Payment.objects.filter(code=(code or "").strip().upper())
+            .select_related("order")
+            .first()
+        )
+        if payment is None or not payment.order.has_access(
+            request.user, request.session.get(ORDER_SESSION_KEY, [])
+        ):
+            raise Http404("payment not found")
+        order = payment.order
+        remember_order(request, order)
+
+        if order.status != Order.Status.PENDING_PAYMENT:
+            suffix = "?paid=1" if order.is_paid else ""
+            return redirect(f"{reverse('core:order', args=[order.code])}{suffix}")
+        if payment.status == Payment.Status.PAID:
+            return redirect(f"{reverse('core:order', args=[order.code])}?paid=1")
+        if payment.status != Payment.Status.PENDING:
+            return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
+
+        gateway = gateway_for(payment)
+        if payment.gateway == Payment.Gateway.TEST:
+            return render(
+                request,
+                "core/payment_test.html",
+                {"payment": payment, "order": order, "gateway_title": gateway.title},
+            )
+
+        callback_url = request.build_absolute_uri(
+            reverse("core:payment_callback", args=[payment.code])
+        )
+        try:
+            redirect_url = gateway.start(payment, callback_url)
+        except GatewayError as exc:
+            payment.status = Payment.Status.FAILED
+            payment.message = str(exc)[:255]
+            payment.save(update_fields=["status", "message"])
+            return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
+        return redirect(redirect_url)
+
+
+class PaymentCallbackView(View):
+    """Gateway return URL: verifies the payment and settles the order once."""
+
+    def get(self, request, code):
+        return self._handle(request, code)
+
+    def post(self, request, code):
+        return self._handle(request, code)
+
+    def _handle(self, request, code):
+        payment = (
+            Payment.objects.filter(code=(code or "").strip().upper())
+            .select_related("order")
+            .first()
+        )
+        if payment is None or not payment.order.has_access(
+            request.user, request.session.get(ORDER_SESSION_KEY, [])
+        ):
+            raise Http404("payment not found")
+        order = payment.order
+
+        if payment.status == Payment.Status.PAID:
+            return redirect(f"{reverse('core:order', args=[order.code])}?paid=1")
+        if payment.status != Payment.Status.PENDING:
+            return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
+        if order.status != Order.Status.PENDING_PAYMENT:
+            return redirect("core:order", code=order.code)
+
+        params = request.POST if request.method == "POST" else request.GET
+        callback_url = request.build_absolute_uri(
+            reverse("core:payment_callback", args=[payment.code])
+        )
+        gateway = gateway_for(payment)
+        try:
+            ok, reference, message = gateway.verify(payment, callback_url, params)
+        except GatewayError as exc:
+            ok, reference, message = False, "", str(exc)
+
+        result = (params.get("result") or "").strip().lower()
+        gateway_status = (params.get("Status") or "").strip().upper()
+        canceled = (result == "cancel" or gateway_status == "NOK") and not ok
+        now = timezone.now()
+
+        with transaction.atomic():
+            locked = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
+            if locked.status != Payment.Status.PENDING:
+                if locked.status == Payment.Status.PAID:
+                    return redirect(f"{reverse('core:order', args=[order.code])}?paid=1")
+                return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
+
+            locked.message = (message or "")[:255]
+            if ok:
+                locked.status = Payment.Status.PAID
+                locked.reference_id = (reference or "")[:80]
+                locked.paid_at = now
+                locked.verified_at = now
+                locked.save(update_fields=["status", "reference_id", "paid_at", "verified_at", "message"])
+
+                locked_order = locked.order
+                if locked_order.status == Order.Status.PENDING_PAYMENT:
+                    locked_order.status = Order.Status.PAID
+                    locked_order.paid_at = now
+                    locked_order.save(update_fields=["status", "paid_at", "updated_at"])
+                Payment.objects.filter(
+                    order=locked_order, status=Payment.Status.PENDING
+                ).exclude(pk=locked.pk).update(
+                    status=Payment.Status.CANCELED, message="پرداخت دیگری برای این سفارش انجام شد."
+                )
+                return redirect(f"{reverse('core:order', args=[locked_order.code])}?paid=1")
+
+            locked.status = (
+                Payment.Status.CANCELED if canceled else Payment.Status.FAILED
+            )
+            locked.verified_at = now
+            locked.save(update_fields=["status", "message", "verified_at"])
+            suffix = "?pay=canceled" if canceled else "?pay=failed"
+            return redirect(f"{reverse('core:order', args=[locked.order.code])}{suffix}")
 
 
 def error_404(request, exception):

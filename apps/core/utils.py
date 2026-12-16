@@ -10,6 +10,16 @@ def to_persian_digits(value) -> str:
     return str(value).translate(_PERSIAN_DIGITS)
 
 
+def toman_text(value) -> str:
+    """Toman amount with Persian digits and thousands separator: ۹۸۰٬۰۰۰ تومان."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return ""
+    text = f"{number:,}".replace(",", "٬")
+    return f"{to_persian_digits(text)} تومان"
+
+
 def gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
     """Convert a Gregorian date to the Jalali (Solar Hijri) calendar."""
     g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]

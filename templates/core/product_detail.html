@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static site_extras %}
 
 {% block title %}{{ product.title }} | {{ SITE_NAME }}{% endblock %}
 {% block meta_description %}{{ product.summary }} ساخت سفارشی، نصب و خدمات پس از فروش {{ SITE_NAME }}.{% endblock %}
@@ -130,8 +130,45 @@
           {% endfor %}
         </ul>
 
+        <div class="pdp-buy" id="buy">
+          <div class="pdp-price">
+            <span class="pdp-price__label">قیمت پایه</span>
+            <strong class="pdp-price__value">{{ product.price|toman }}</strong>
+            <span class="pdp-price__unit">هر {{ product.unit }}</span>
+          </div>
+
+          <form class="pdp-add" method="post" action="{% url 'core:cart_add' %}">
+            {% csrf_token %}
+            <input type="hidden" name="slug" value="{{ product.slug }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <div class="qty" data-buy-qty>
+              <button class="qty__btn" type="button" data-qty-step="-1" aria-label="کاهش تعداد">−</button>
+              <input class="qty__input" type="text" name="qty" value="۱" inputmode="numeric" autocomplete="off" aria-label="تعداد">
+              <button class="qty__btn" type="button" data-qty-step="1" aria-label="افزایش تعداد">+</button>
+            </div>
+            <button class="btn btn--brass btn--lg" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
+              افزودن به سبد خرید
+            </button>
+          </form>
+
+          {% if request.GET.cart == "added" %}
+          <p class="pdp-added" role="status">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span>محصول به سبد خرید اضافه شد.</span>
+            <a href="{% url 'core:cart' %}">مشاهده سبد خرید</a>
+            <a href="{% url 'core:checkout' %}">ثبت سفارش</a>
+          </p>
+          {% endif %}
+
+          <p class="pdp-buy__note">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
+            <span>قیمت نهایی پس از اندازه‌گیری و تایید طرح اعلام می‌شود؛ اندازه دلخواه را در سبد خرید بنویسید.</span>
+          </p>
+        </div>
+
         <div class="pdp-cta">
-          <a class="btn btn--brass btn--lg" href="tel:{{ CONTACT.mobile }}">
+          <a class="btn btn--outline btn--lg" href="tel:{{ CONTACT.mobile }}">
             <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
             تماس و سفارش
           </a>
@@ -399,4 +436,5 @@
 
 {% block extra_js %}
   <script src="{% static 'js/product-detail.js' %}" defer></script>
+  <script src="{% static 'js/cart.js' %}" defer></script>
 {% endblock %}

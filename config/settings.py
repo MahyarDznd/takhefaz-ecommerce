@@ -45,6 +45,11 @@ CONTACT = {
 SUPPORT_MAX_ATTACHMENT_MB = int(os.environ.get("SUPPORT_MAX_ATTACHMENT_MB", "5"))
 SUPPORT_SMS_ENABLED = os.environ.get("SUPPORT_SMS_ENABLED", "1") == "1"
 
+# Online payments. "test" shows the built-in test gateway; "zarinpal" calls the real API.
+PAYMENT_GATEWAY = os.environ.get("PAYMENT_GATEWAY", "test").strip().lower()
+ZARINPAL_MERCHANT_ID = os.environ.get("ZARINPAL_MERCHANT_ID", "")
+ZARINPAL_SANDBOX = os.environ.get("ZARINPAL_SANDBOX", "0") == "1"
+
 # URL of the catalog PDF (e.g. "/static/files/takhefaz-catalog.pdf"). Empty = the button asks for a catalog via the form.
 CATALOG_URL = os.environ.get("CATALOG_URL", "")
 

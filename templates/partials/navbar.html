@@ -1,4 +1,4 @@
-{% load static %}
+{% load static site_extras %}
 <header class="site-header" data-header>
   <div class="container site-header__bar">
 
@@ -114,8 +114,9 @@
       </a>
       {% endif %}
 
-      <a class="icon-btn cart-btn" href="#cart" aria-label="سبد خرید">
+      <a class="icon-btn cart-btn{% if request.resolver_match.view_name == 'core:cart' %} is-active{% endif %}" href="{% url 'core:cart' %}" aria-label="سبد خرید{% if cart_count %}، {{ cart_count }} قلم{% endif %}"{% if request.resolver_match.view_name == 'core:cart' %} aria-current="page"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
+        <span class="cart-btn__badge" data-cart-badge{% if not cart_count %} hidden{% endif %}>{{ cart_count|fa_digits }}</span>
       </a>
     </div>
   </div>

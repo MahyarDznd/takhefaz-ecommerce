@@ -4,6 +4,7 @@ from django import forms
 from django.conf import settings
 
 from .models import SupportTicket
+from .shop import PROVINCES, shipping_methods
 from .support import category_fields, REQUEST_TYPES
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -121,3 +122,65 @@ class TicketReplyForm(forms.Form):
         max_length=2000, strip=True,
         error_messages={"required": "متن پیام را بنویسید."},
     )
+
+
+class CheckoutForm(forms.Form):
+    """Recipient, address and shipping for a new order."""
+
+    full_name = forms.CharField(
+        max_length=120, min_length=3, strip=True,
+        error_messages={"required": "نام و نام خانوادگی گیرنده را وارد کنید.",
+                        "min_length": "نام گیرنده را کامل‌تر وارد کنید."},
+    )
+    phone = forms.CharField(
+        max_length=20,
+        error_messages={"required": "شماره موبایل گیرنده را وارد کنید."},
+    )
+    province = forms.ChoiceField(
+        choices=[("", "استان را انتخاب کنید")] + [(p, p) for p in PROVINCES],
+        error_messages={"required": "استان را انتخاب کنید.", "invalid_choice": "استان را از فهرست انتخاب کنید."},
+    )
+    city = forms.CharField(
+        max_length=80, strip=True,
+        error_messages={"required": "نام شهر را وارد کنید."},
+    )
+    address = forms.CharField(
+        max_length=400, min_length=10, strip=True,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        error_messages={"required": "نشانی کامل را بنویسید.",
+                        "min_length": "نشانی را کامل‌تر وارد کنید."},
+    )
+    postal_code = forms.CharField(max_length=12, required=False)
+    shipping = forms.ChoiceField(
+        error_messages={"required": "روش ارسال را انتخاب کنید.",
+                        "invalid_choice": "روش ارسال را از گزینه‌ها انتخاب کنید."},
+    )
+    note = forms.CharField(
+        max_length=500, required=False, strip=True,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    website = forms.CharField(required=False)  # honeypot
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        methods = shipping_methods()
+        self.fields["shipping"].choices = [(m["value"], m["title"]) for m in methods]
+        self.fields["shipping"].initial = methods[0]["value"]
+
+    def clean_phone(self):
+        phone = _clean_phone(self.cleaned_data["phone"])
+        if not _MOBILE.match(phone):
+            raise forms.ValidationError("شماره موبایل معتبر نیست (مثال: ۰۹۱۲۱۲۳۴۵۶۷).")
+        return phone
+
+    def clean_postal_code(self):
+        code = (self.cleaned_data.get("postal_code") or "").translate(_DIGITS)
+        code = re.sub(r"[\s\-]", "", code)
+        if code and not re.fullmatch(r"\d{10}", code):
+            raise forms.ValidationError("کد پستی باید ۱۰ رقم باشد.")
+        return code
+
+    def clean_website(self):
+        if self.cleaned_data.get("website"):
+            raise forms.ValidationError("spam")
+        return ""

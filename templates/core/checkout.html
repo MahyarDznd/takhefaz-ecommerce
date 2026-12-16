@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}ثبت سفارش | {{ SITE_NAME }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="shop shop--checkout">
+
+  <section class="shop-hero">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li><a href="{% url 'core:cart' %}">سبد خرید</a></li>
+          <li aria-current="page">ثبت سفارش</li>
+        </ol>
+      </nav>
+      <div class="shop-hero__row">
+        <div>
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-receipt"/></svg>ثبت سفارش</span>
+          <h1 class="shop-hero__title">اطلاعات سفارش و ارسال</h1>
+          <p class="shop-hero__lead">اطلاعات گیرنده و روش ارسال را وارد کنید؛ بعد از ثبت، به صفحه پرداخت امن منتقل می‌شوید.</p>
+        </div>
+        {% include "partials/shop-steps.html" with step=2 %}
+      </div>
+    </div>
+  </section>
+
+  <section class="shop-body">
+    <div class="container">
+
+      {% if not phone_prefill %}
+      <p class="shop-note">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
+        <span>حساب کاربری دارید؟ <a href="{% url 'accounts:login' %}?next={% url 'core:checkout' %}">وارد شوید</a> تا سفارش در داشبورد شما ثبت شود. ثبت سفارش بدون حساب هم ممکن است.</span>
+      </p>
+      {% endif %}
+
+      <form class="shop-grid shop-form" method="post" action="{% url 'core:checkout' %}" novalidate data-checkout-form>
+        {% csrf_token %}
+        <div class="shop-hp" aria-hidden="true">
+          <label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="checkout-main">
+
+          {% if form.non_field_errors %}
+          <div class="shop-alert" role="alert">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+            <span>{{ form.non_field_errors.0 }}</span>
+          </div>
+          {% endif %}
+
+          <section class="shop-card" aria-labelledby="co-recipient-title">
+            <header class="shop-card__head">
+              <span class="shop-card__ico"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+              <div>
+                <h2 id="co-recipient-title">اطلاعات گیرنده</h2>
+                <p>نام و شماره تماس کسی که سفارش را تحویل می‌گیرد.</p>
+              </div>
+            </header>
+
+            <div class="shop-fields">
+              <div class="sfield{% if form.full_name.errors %} is-invalid{% endif %}">
+                <label for="co-name">نام و نام خانوادگی</label>
+                <div class="sfield__box">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>
+                  <input id="co-name" type="text" name="full_name" maxlength="120" autocomplete="name"
+                         placeholder="مثلاً علی رضایی" value="{{ form.full_name.value|default_if_none:'' }}" required>
+                </div>
+                {% if form.full_name.errors %}<p class="sfield__err">{{ form.full_name.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div class="sfield{% if form.phone.errors %} is-invalid{% endif %}">
+                <label for="co-phone">شماره موبایل</label>
+                <div class="sfield__box">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+                  <input id="co-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr"
+                         placeholder="۰۹۱۲۱۲۳۴۵۶۷" value="{{ form.phone.value|default_if_none:'' }}" required>
+                </div>
+                {% if form.phone.errors %}<p class="sfield__err">{{ form.phone.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div class="sfield{% if form.province.errors %} is-invalid{% endif %}">
+                <label for="co-province">استان</label>
+                <div class="sfield__box sfield__box--select">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+                  <select id="co-province" name="province" required>
+                    {% for value, label in form.province.field.choices %}
+                    <option value="{{ value }}"{% if form.province.value == value %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <svg class="icon icon--sm sfield__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </div>
+                {% if form.province.errors %}<p class="sfield__err">{{ form.province.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div class="sfield{% if form.city.errors %} is-invalid{% endif %}">
+                <label for="co-city">شهر</label>
+                <div class="sfield__box">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-home"/></svg>
+                  <input id="co-city" type="text" name="city" maxlength="80" autocomplete="address-level2"
+                         placeholder="مثلاً ساری" value="{{ form.city.value|default_if_none:'' }}" required>
+                </div>
+                {% if form.city.errors %}<p class="sfield__err">{{ form.city.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div class="sfield sfield--full{% if form.address.errors %} is-invalid{% endif %}">
+                <label for="co-address">نشانی کامل</label>
+                <div class="sfield__box sfield__box--area">
+                  <textarea id="co-address" name="address" rows="3" maxlength="400" autocomplete="street-address"
+                            placeholder="خیابان، کوچه، پلاک و واحد" required>{{ form.address.value|default_if_none:'' }}</textarea>
+                </div>
+                {% if form.address.errors %}<p class="sfield__err">{{ form.address.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div class="sfield{% if form.postal_code.errors %} is-invalid{% endif %}">
+                <label for="co-postal">کد پستی <small>(اختیاری)</small></label>
+                <div class="sfield__box">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-mail"/></svg>
+                  <input id="co-postal" type="text" name="postal_code" inputmode="numeric" maxlength="12" autocomplete="postal-code" dir="ltr"
+                         placeholder="۱۰ رقم" value="{{ form.postal_code.value|default_if_none:'' }}">
+                </div>
+                {% if form.postal_code.errors %}<p class="sfield__err">{{ form.postal_code.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+          </section>
+
+          <section class="shop-card" aria-labelledby="co-ship-title">
+            <header class="shop-card__head">
+              <span class="shop-card__ico"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg></span>
+              <div>
+                <h2 id="co-ship-title">روش ارسال</h2>
+                <p>نحوه تحویل سفارش را انتخاب کنید؛ هزینه در خلاصه سفارش حساب می‌شود.</p>
+              </div>
+            </header>
+
+            <div class="ship-options" role="radiogroup" aria-label="روش ارسال">
+              {% for m in shipping_methods %}
+              <label class="ship-opt{% if selected_shipping == m.value %} is-selected{% endif %}" data-ship-option>
+                <input type="radio" name="shipping" value="{{ m.value }}" data-ship-input
+                       data-cost="{{ m.cost }}" data-cost-fa="{{ m.cost_fa }}"
+                       {% if selected_shipping == m.value %}checked{% endif %} required>
+                <span class="ship-opt__radio" aria-hidden="true"></span>
+                <span class="ship-opt__ico"><svg class="icon" aria-hidden="true"><use href="#{{ m.icon }}"/></svg></span>
+                <span class="ship-opt__text">
+                  <strong>{{ m.title }}</strong>
+                  <small>{{ m.desc }}</small>
+                </span>
+                <span class="ship-opt__cost">{{ m.cost_fa }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            {% if form.shipping.errors %}<p class="sfield__err">{{ form.shipping.errors.0 }}</p>{% endif %}
+          </section>
+
+          <section class="shop-card" aria-labelledby="co-note-title">
+            <header class="shop-card__head">
+              <span class="shop-card__ico"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
+              <div>
+                <h2 id="co-note-title">توضیحات سفارش</h2>
+                <p>اختیاری؛ اگر نکته‌ای برای ساخت، بسته‌بندی یا تحویل دارید بنویسید.</p>
+              </div>
+            </header>
+
+            <div class="sfield{% if form.note.errors %} is-invalid{% endif %}">
+              <label class="sr-only" for="co-note">توضیحات سفارش</label>
+              <div class="sfield__box sfield__box--area">
+                <textarea id="co-note" name="note" rows="3" maxlength="500" placeholder="مثلاً ساعت تحویل یا نکته اجرایی...">{{ form.note.value|default_if_none:'' }}</textarea>
+              </div>
+              {% if form.note.errors %}<p class="sfield__err">{{ form.note.errors.0 }}</p>{% endif %}
+            </div>
+          </section>
+        </div>
+
+        <aside class="shop-aside" aria-label="خلاصه سفارش">
+          <div class="sumcard">
+            <h2 class="sumcard__title">خلاصه سفارش</h2>
+            <ul class="sumitems">
+              {% for item in cart.items %}
+              <li class="sumitem">
+                <span class="sumitem__media">
+                  <img src="{% static item.image %}" alt="" width="64" height="64" loading="lazy" decoding="async">
+                  <span class="sumitem__qty">{{ item.qty|fa_digits }}</span>
+                </span>
+                <span class="sumitem__info">
+                  <strong>{{ item.title }}</strong>
+                  <small>{{ item.qty|fa_digits }} {{ item.unit }} × {{ item.unit_price|toman }}</small>
+                  {% if item.note %}<em>{{ item.note }}</em>{% endif %}
+                </span>
+                <span class="sumitem__price">{{ item.line_total|toman }}</span>
+              </li>
+              {% endfor %}
+            </ul>
+
+            <dl class="sumcard__rows">
+              <div>
+                <dt>جمع کالاها</dt>
+                <dd>{{ cart.subtotal|toman }}</dd>
+              </div>
+              <div>
+                <dt>هزینه ارسال</dt>
+                <dd data-checkout-ship>{{ selected_shipping_method.cost_fa }}</dd>
+              </div>
+            </dl>
+            <div class="sumcard__total">
+              <span>مبلغ قابل پرداخت</span>
+              <strong data-checkout-total data-subtotal="{{ cart.subtotal }}">{{ checkout_total|toman }}</strong>
+            </div>
+
+            <button class="btn btn--brass btn--lg sumcard__cta" type="submit">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-credit-card"/></svg>
+              <span>ثبت سفارش و پرداخت</span>
+            </button>
+            <a class="sumcard__edit" href="{% url 'core:cart' %}">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+              بازگشت به سبد خرید و ویرایش
+            </a>
+
+            <ul class="sumcard__trust">
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>پرداخت از طریق درگاه امن بانکی</li>
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>تأیید اندازه و قیمت نهایی پیش از ساخت</li>
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>پیگیری سفارش با کد سفارش و پشتیبانی</li>
+            </ul>
+          </div>
+        </aside>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/cart.js' %}" defer></script>
+{% endblock %}

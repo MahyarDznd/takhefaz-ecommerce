@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.urls import reverse
 
+from . import cart as cart_service
 from .catalog import CATEGORIES
 
 NAV_LINKS = [
@@ -26,7 +27,10 @@ def mobile_nav(request):
 
 
 def site(request):
-    """Data every template needs: brand, navigation, categories."""
+    """Data every template needs: brand, navigation, categories, cart count."""
+    cart_count = 0
+    if hasattr(request, "session"):
+        cart_count = cart_service.summary(request.session)["count"]
     return {
         "SITE_NAME": settings.SITE_NAME,
         "SITE_NAME_EN": settings.SITE_NAME_EN,
@@ -37,4 +41,5 @@ def site(request):
         "CATALOG_URL": settings.CATALOG_URL,
         "LICENSES": settings.LICENSES,
         "mobile_nav": mobile_nav(request),
+        "cart_count": cart_count,
     }

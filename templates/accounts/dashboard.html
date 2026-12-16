@@ -13,7 +13,7 @@
     <div class="dash-head__tools">
       <a class="tool-btn" href="#orders" aria-label="سفارش‌ها">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>
-        <span class="tool-btn__badge">۰</span>
+        <span class="tool-btn__badge">{{ stats.0.value }}</span>
       </a>
       <a class="tool-btn" href="#support" aria-label="پشتیبانی">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-headset"/></svg>
@@ -90,13 +90,15 @@
       <ul class="dash-orders__list">
         {% for order in orders %}
         <li class="dash-order">
-          <img class="dash-order__img" src="{% static order.image %}" alt="" width="88" height="88" loading="lazy">
+          <a class="dash-order__img" href="{{ order.url }}" aria-hidden="true" tabindex="-1">
+            <img src="{% static order.image %}" alt="" width="88" height="88" loading="lazy">
+          </a>
           <div class="dash-order__info">
-            <b>{{ order.title }}</b>
-            <small>{{ order.date }}</small>
+            <b><a href="{{ order.url }}">{{ order.title }}</a></b>
+            <small>{{ order.date }} · سفارش <span dir="ltr">{{ order.code }}</span></small>
           </div>
           <span class="dash-order__price">{{ order.price }}</span>
-          <span class="dash-order__state is-done"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>{{ order.status }}</span>
+          <span class="dash-order__state is-{{ order.tone }}">{{ order.status }}</span>
         </li>
         {% endfor %}
       </ul>

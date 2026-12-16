@@ -1,6 +1,6 @@
 from django import template
 
-from ..utils import jalali_date, to_persian_digits
+from ..utils import jalali_date, to_persian_digits, toman_text
 
 register = template.Library()
 
@@ -20,3 +20,9 @@ def jalali_time(value):
 @register.filter
 def fa_digits(value):
     return to_persian_digits(value)
+
+
+@register.filter
+def toman(value):
+    """Toman amount: {{ product.price|toman }} -> ۹۸۰٬۰۰۰ تومان."""
+    return toman_text(value)

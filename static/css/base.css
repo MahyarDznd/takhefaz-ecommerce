@@ -113,3 +113,20 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   color: var(--ink); transition: background-color .2s;
 }
 .icon-btn:hover { background: #f1efeb; }
+
+/* Quantity stepper (product page and cart) */
+.qty {
+  display: inline-flex; align-items: center; flex: none; height: 46px;
+  border: 1.5px solid #dfe1ee; border-radius: 12px; background: #fff; overflow: hidden;
+}
+.qty__btn {
+  display: grid; place-items: center; width: 40px; height: 100%;
+  background: #f7f8fc; color: var(--navy); font-size: 1.15rem; font-weight: 700; line-height: 1;
+  transition: background-color .18s;
+}
+.qty__btn:hover { background: var(--navy-soft); }
+.qty__btn:active { background: #dfe3fb; }
+.qty__input {
+  width: 46px; height: 100%; border: 0; outline: 0; background: #fff; text-align: center;
+  font-size: .95rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums;
+}

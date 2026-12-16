@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}سبد خرید | {{ SITE_NAME }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="shop" data-cart-page>
+
+  <section class="shop-hero">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li><a href="{% url 'core:products' %}">محصولات</a></li>
+          <li aria-current="page">سبد خرید</li>
+        </ol>
+      </nav>
+      <div class="shop-hero__row">
+        <div>
+          <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-cart"/></svg>سبد خرید</span>
+          <h1 class="shop-hero__title">سبد خرید شما</h1>
+          <p class="shop-hero__lead">محصولات انتخابی را بررسی کنید، تعداد و اندازه هر قلم را بنویسید و بعد سفارش را ثبت کنید.</p>
+        </div>
+        {% include "partials/shop-steps.html" with step=1 %}
+      </div>
+    </div>
+  </section>
+
+  <section class="shop-body">
+    <div class="container">
+
+      {% if cart.items %}
+      <div class="shop-grid">
+
+        <div class="cart-main">
+          <div class="shop-card cart-card">
+            <div class="cart-head">
+              <h2 class="cart-head__title">
+                اقلام سبد خرید
+                <span class="cart-head__count" data-cart-lines-label>{{ cart.lines|fa_digits }} قلم</span>
+              </h2>
+              <form class="cart-clear" method="post" action="{% url 'core:cart_clear' %}" data-cart-clear data-confirm="سبد خرید خالی شود؟">
+                {% csrf_token %}
+                <button class="cart-clear__btn" type="submit">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+                  <span>خالی کردن سبد</span>
+                </button>
+              </form>
+            </div>
+
+            <ul class="cart-list">
+              {% for item in cart.items %}
+              <li class="cart-item" data-cart-row="{{ item.slug }}" data-qty="{{ item.qty }}">
+                <a class="cart-item__media" href="{% url 'core:product' item.slug %}">
+                  <img src="{% static item.image %}" alt="{{ item.title }}" width="160" height="160" loading="lazy" decoding="async">
+                </a>
+
+                <div class="cart-item__body">
+                  <div class="cart-item__top">
+                    <div class="cart-item__info">
+                      <span class="cart-item__tag">{{ item.category_title }}</span>
+                      <h3 class="cart-item__title"><a href="{% url 'core:product' item.slug %}">{{ item.title }}</a></h3>
+                      <p class="cart-item__meta">
+                        {{ item.style }}
+                        <span class="cart-item__sep" aria-hidden="true">·</span>
+                        هر {{ item.unit }}: <strong>{{ item.unit_price|toman }}</strong>
+                      </p>
+                    </div>
+                    <button class="cart-item__remove" type="submit" form="cart-remove-{{ item.slug }}" aria-label="حذف {{ item.title }}">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+                      <span>حذف</span>
+                    </button>
+                  </div>
+
+                  <div class="cart-item__controls">
+                    <div class="qty">
+                      <button class="qty__btn" type="submit" form="cart-item-{{ item.slug }}" name="action" value="dec" aria-label="کاهش تعداد {{ item.title }}">−</button>
+                      <input class="qty__input" type="text" name="qty" value="{{ item.qty|fa_digits }}" inputmode="numeric" autocomplete="off" form="cart-item-{{ item.slug }}" aria-label="تعداد {{ item.title }}">
+                      <button class="qty__btn" type="submit" form="cart-item-{{ item.slug }}" name="action" value="inc" aria-label="افزایش تعداد {{ item.title }}">+</button>
+                    </div>
+
+                    <label class="cart-item__notewrap">
+                      <span class="sr-only">اندازه یا توضیح برای {{ item.title }}</span>
+                      <input class="cart-item__note" type="text" name="note" value="{{ item.note }}" maxlength="200"
+                             placeholder="اندازه یا توضیح (اختیاری)؛ مثلاً طول ۱۲ متر" form="cart-item-{{ item.slug }}">
+                    </label>
+
+                    <strong class="cart-item__total">{{ item.line_total|toman }}</strong>
+                  </div>
+                </div>
+
+                <form id="cart-item-{{ item.slug }}" method="post" action="{% url 'core:cart_item' %}" class="cart-item__form" data-cart-form>
+                  {% csrf_token %}
+                  <input type="hidden" name="slug" value="{{ item.slug }}">
+                  <noscript><button class="cart-item__save" type="submit" name="action" value="save">به‌روزرسانی</button></noscript>
+                </form>
+
+                <form id="cart-remove-{{ item.slug }}" method="post" action="{% url 'core:cart_item' %}" data-cart-remove>
+                  {% csrf_token %}
+                  <input type="hidden" name="slug" value="{{ item.slug }}">
+                  <input type="hidden" name="action" value="remove">
+                </form>
+              </li>
+              {% endfor %}
+            </ul>
+
+            <p class="cart-hint">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>
+              <span>قیمت‌ها پایه هستند؛ اندازه دقیق و قیمت نهایی پس از تماس کارشناس و اندازه‌گیری در محل تأیید می‌شود. اندازه دلخواه هر قلم را در کادر کنار تعداد بنویسید.</span>
+            </p>
+          </div>
+        </div>
+
+        <aside class="shop-aside" aria-label="خلاصه سفارش">
+          <div class="sumcard">
+            <h2 class="sumcard__title">خلاصه سفارش</h2>
+            <dl class="sumcard__rows">
+              <div>
+                <dt>تعداد اقلام</dt>
+                <dd><span data-cart-count>{{ cart.count|fa_digits }}</span> عدد</dd>
+              </div>
+              <div>
+                <dt>جمع کالاها</dt>
+                <dd data-cart-subtotal>{{ cart.subtotal|toman }}</dd>
+              </div>
+              <div>
+                <dt>هزینه ارسال</dt>
+                <dd class="sumcard__muted">در مرحله ثبت سفارش</dd>
+              </div>
+            </dl>
+            <div class="sumcard__total">
+              <span>مبلغ قابل پرداخت</span>
+              <strong data-cart-total>{{ cart.subtotal|toman }}</strong>
+            </div>
+            <a class="btn btn--brass btn--lg sumcard__cta" href="{% url 'core:checkout' %}">
+              <span>ادامه و ثبت سفارش</span>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            </a>
+            <a class="btn btn--outline sumcard__back" href="{% url 'core:products' %}">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+              <span>افزودن محصول دیگر</span>
+            </a>
+            <ul class="sumcard__trust">
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"/></svg>ضمانت کیفیت ساخت و رنگ کوره‌ای</li>
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-credit-card"/></svg>پرداخت امن از طریق درگاه بانکی</li>
+              <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>پشتیبانی و مشاوره تا تحویل سفارش</li>
+            </ul>
+          </div>
+        </aside>
+
+      </div>
+      {% else %}
+
+      <div class="shop-card cart-empty">
+        <span class="cart-empty__ico"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-cart"/></svg></span>
+        <h2>سبد خرید شما خالی است</h2>
+        <p>از فهرست محصولات، طرح مورد نظر را انتخاب کنید و با دکمه «افزودن به سبد خرید» به اینجا اضافه کنید.</p>
+        <a class="btn btn--brass btn--lg" href="{% url 'core:products' %}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-store"/></svg>
+          <span>مشاهده محصولات</span>
+        </a>
+      </div>
+
+      <div class="cart-suggest">
+        <h2 class="cart-suggest__title">پیشنهاد برای شروع</h2>
+        <ul class="cart-suggest__grid">
+          {% for p in suggested %}
+          <li>
+            <a class="cart-scard" href="{% url 'core:product' p.slug %}">
+              <span class="cart-scard__media">
+                <img src="{% static p.image %}" alt="{{ p.title }}" width="320" height="320" loading="lazy" decoding="async">
+              </span>
+              <span class="cart-scard__name">{{ p.title }}</span>
+              <span class="cart-scard__price">{{ p.price|toman }} <small>/ {{ p.unit }}</small></span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% endif %}
+
+      <p class="cart-toast" data-cart-toast role="status" aria-live="polite" hidden></p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/cart.js' %}" defer></script>
+{% endblock %}
