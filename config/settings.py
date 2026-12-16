@@ -68,8 +68,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
-    # Third party (catalog API in apps/core/api.py)
+    # Third party (REST API in apps/core/api.py and apps/accounts/api.py)
     "rest_framework",
+    "rest_framework.authtoken",
     # Local apps
     "apps.core",
     "apps.accounts",
@@ -151,5 +152,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- Django REST framework --------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": [
+        "rest_framework.parsers.JSONParser",
+        "rest_framework.parsers.FormParser",
+        "rest_framework.parsers.MultiPartParser",
+    ],
+    # Token keys are issued by /api/v1/auth/verify/ and sent as: Authorization: Token <key>
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.ApiTokenAuthentication"],
 }

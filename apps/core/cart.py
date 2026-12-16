@@ -137,6 +137,65 @@ def clear(session):
         session.modified = True
 
 
+class DbCartStore:
+    """Adapter that lets the functions above work on a ``Cart`` database row.
+
+    It has the same small interface as a Django session (get, in, item set/del,
+    modified). Call ``save()`` after a change to write the row back.
+    """
+
+    def __init__(self, cart):
+        self.cart = cart
+        self.modified = False
+
+    def get(self, key, default=None):
+        data = self.cart.data if isinstance(self.cart.data, dict) else {}
+        return data.get(key, default)
+
+    def __contains__(self, key):
+        data = self.cart.data if isinstance(self.cart.data, dict) else {}
+        return key in data
+
+    def __setitem__(self, key, value):
+        data = dict(self.cart.data) if isinstance(self.cart.data, dict) else {}
+        data[key] = value
+        self.cart.data = data
+        self.modified = True
+
+    def __delitem__(self, key):
+        data = dict(self.cart.data) if isinstance(self.cart.data, dict) else {}
+        data.pop(key, None)
+        self.cart.data = data
+        self.modified = True
+
+    def save(self):
+        if self.modified:
+            self.cart.save(update_fields=["data", "updated_at"])
+            self.modified = False
+
+
+def merge_sessions(target, source):
+    """Move every line of one cart into another (quantities add up)."""
+    incoming = _raw(source)
+    if not incoming:
+        clear(source)
+        return
+    data = dict(_raw(target))
+    for key, entry in incoming.items():
+        if not isinstance(entry, dict):
+            continue
+        qty = _clean_qty(entry.get("qty"), 1)
+        note = (entry.get("note") or "")[:MAX_NOTE]
+        current = data.get(key)
+        if isinstance(current, dict):
+            current_qty = _to_int(current.get("qty"), 0) or 0
+            data[key] = {"qty": _clean_qty(current_qty + qty, 1), "note": current.get("note") or note}
+        else:
+            data[key] = {"qty": _clean_qty(qty, 1), "note": note}
+    _save(target, data)
+    clear(source)
+
+
 def summary(session):
     """Cart lines resolved with the catalog, plus count, line count and subtotal."""
     data = _raw(session)

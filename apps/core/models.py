@@ -411,6 +411,41 @@ class TicketMessage(models.Model):
         return f"{self.ticket.code} — {self.get_sender_display()}"
 
 
+# --- Carts (API) --------------------------------------------------------------
+
+
+class Cart(models.Model):
+    """Server-side cart for the app API. The website keeps its cart in the session.
+
+    Guests identify their cart with the secret ``token``; signed-in users have
+    one cart (unique per user) that the token header can be merged into.
+    """
+
+    token = models.CharField("توکن سبد", max_length=64, unique=True, editable=False, db_index=True)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, verbose_name="کاربر", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="cart",
+    )
+    data = models.JSONField("اقلام", default=dict, blank=True)
+    created_at = models.DateTimeField("زمان ساخت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        verbose_name = "سبد خرید"
+        verbose_name_plural = "سبدهای خرید"
+
+    def __str__(self):
+        return self.token[:12]
+
+    def save(self, *args, **kwargs):
+        if not self.token:
+            token = secrets.token_urlsafe(24)
+            while Cart.objects.filter(token=token).exists():
+                token = secrets.token_urlsafe(24)
+            self.token = token
+        super().save(*args, **kwargs)
+
+
 # --- Orders and payments -----------------------------------------------------
 
 def _new_code(prefix: str) -> str:
@@ -438,6 +473,7 @@ class Order(models.Model):
     }
 
     code = models.CharField("کد سفارش", max_length=16, unique=True, editable=False, db_index=True)
+    access_token = models.CharField("توکن دسترسی سفارش", max_length=64, blank=True, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="کاربر", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="orders",
@@ -478,6 +514,11 @@ class Order(models.Model):
             while Order.objects.filter(code=code).exists():
                 code = _new_code("TF")
             self.code = code
+        if not self.access_token:
+            token = secrets.token_urlsafe(24)
+            while Order.objects.filter(access_token=token).exists():
+                token = secrets.token_urlsafe(24)
+            self.access_token = token
         super().save(*args, **kwargs)
 
     @property

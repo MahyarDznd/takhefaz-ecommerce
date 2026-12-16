@@ -8,6 +8,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from .models import (
+    Cart,
     Category,
     ConsultationRequest,
     Order,
@@ -345,6 +346,29 @@ class OrderAdmin(admin.ModelAdmin):
     def _set_status(self, request, queryset, status):
         count = queryset.update(status=status, updated_at=timezone.now())
         self.message_user(request, f"وضعیت {count} سفارش تغییر کرد.", messages.SUCCESS)
+
+
+@admin.register(Cart)
+class CartAdmin(admin.ModelAdmin):
+    """Carts of the app API. Read-only here; they change from the app only."""
+
+    list_display = ("token_short", "user", "lines_count", "updated_at", "created_at")
+    search_fields = ("token", "user__username")
+    list_select_related = ("user",)
+    readonly_fields = ("token", "user", "data", "created_at", "updated_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="توکن")
+    def token_short(self, obj):
+        return obj.token[:12]
+
+    @admin.display(description="تعداد اقلام")
+    def lines_count(self, obj):
+        data = obj.data if isinstance(obj.data, dict) else {}
+        lines = data.get("cart") if isinstance(data.get("cart"), dict) else {}
+        return len(lines)
 
 
 @admin.register(Payment)

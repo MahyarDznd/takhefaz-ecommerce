@@ -1,5 +1,3 @@
-import secrets
-
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -11,6 +9,7 @@ from django.views import View
 
 from .forms import LoginForm, LoginOTPForm, ProfileForm, RegisterForm, VerifyForm
 from .models import OTPCode, Profile
+from .services import OTPError, verify_otp
 
 
 def _next_url(request, fallback="accounts:dashboard"):
@@ -172,32 +171,16 @@ class VerifyView(View):
         phone, purpose = ctx["phone"], ctx["purpose"]
 
         if form.is_valid():
-            otp = OTPCode.objects.filter(phone=phone, purpose=purpose, is_used=False).first()
-            if otp is None or otp.is_expired:
-                form.add_error("code", "کد منقضی شده است. کد جدید بگیرید.")
-            elif otp.attempts >= settings.OTP_MAX_ATTEMPTS:
-                form.add_error("code", "تعداد تلاش‌ها زیاد شد. کد جدید بگیرید.")
-            elif not secrets.compare_digest(otp.code, form.cleaned_data["code"]):
-                otp.attempts += 1
-                otp.save(update_fields=["attempts"])
-                left = settings.OTP_MAX_ATTEMPTS - otp.attempts
-                form.add_error("code", f"کد وارد شده درست نیست. {left} تلاش دیگر باقی مانده است.")
+            try:
+                user = verify_otp(phone, purpose, form.cleaned_data["code"])
+            except OTPError as exc:
+                form.add_error("code", str(exc))
             else:
-                otp.is_used = True
-                otp.save(update_fields=["is_used"])
-                user = User.objects.filter(username=phone).first()
-                if user is None:
-                    form.add_error("code", "حسابی با این شماره پیدا نشد. دوباره ثبت‌نام کنید.")
-                else:
-                    if not user.is_active:
-                        user.is_active = True
-                        user.save(update_fields=["is_active"])
-                    Profile.objects.get_or_create(user=user)
-                    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-                    nxt = request.session.pop("otp_next", None)
-                    request.session.pop("otp_phone", None)
-                    request.session.pop("otp_purpose", None)
-                    return redirect(nxt or _next_url(request))
+                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+                nxt = request.session.pop("otp_next", None)
+                request.session.pop("otp_phone", None)
+                request.session.pop("otp_purpose", None)
+                return redirect(nxt or _next_url(request))
 
         ctx["form"] = form
         return render(request, self.template_name, ctx)

@@ -18,13 +18,18 @@ from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketRepl
 from .models import (
     ConsultationRequest,
     Order,
-    OrderItem,
     Payment,
     Project,
     SupportTicket,
     TicketMessage,
 )
-from .payments import GatewayError, gateway_for, get_gateway
+from .orders import (
+    create_order_from_cart,
+    create_payment,
+    settle_payment,
+    start_gateway_payment,
+)
+from .payments import GatewayError, gateway_for
 from .products import (
     AFTER_SALES,
     DEFAULT_PAGE_SIZE,
@@ -37,6 +42,7 @@ from .products import (
     normalize_query,
     product_count,
     product_options,
+    products_for,
     related_products,
     search_products,
 )
@@ -705,48 +711,12 @@ class CheckoutView(View):
             )
 
         d = form.cleaned_data
-        method = get_shipping(d["shipping"])
-        subtotal = cart_data["subtotal"]
-        shipping_cost = method["cost"]
-        with transaction.atomic():
-            order = Order.objects.create(
-                user=request.user if request.user.is_authenticated else None,
-                full_name=d["full_name"],
-                phone=d["phone"],
-                province=d["province"],
-                city=d["city"],
-                address=d["address"],
-                postal_code=d["postal_code"],
-                shipping_method=method["value"],
-                shipping_cost=shipping_cost,
-                subtotal=subtotal,
-                total_amount=subtotal + shipping_cost,
-                note=d["note"],
-                status=Order.Status.PENDING_PAYMENT,
-            )
-            OrderItem.objects.bulk_create(
-                [
-                    OrderItem(
-                        order=order,
-                        product_slug=item["slug"],
-                        title=item["title"],
-                        category_title=item["category_title"],
-                        style=item["style"],
-                        size_title=item["size_title"],
-                        image=item["image"],
-                        unit=item["unit"],
-                        unit_price=item["unit_price"],
-                        qty=item["qty"],
-                        note=item["note"],
-                    )
-                    for item in cart_data["items"]
-                ]
-            )
-            gateway = get_gateway()
-            payment = Payment.objects.create(
-                order=order, gateway=gateway.key, amount=order.total_amount,
-            )
-
+        order, payment = create_order_from_cart(
+            request.user if request.user.is_authenticated else None,
+            cart_data["items"],
+            cart_data["subtotal"],
+            d,
+        )
         remember_order(request, order)
         cart.clear(request.session)
         return redirect("core:payment_start", code=payment.code)
@@ -806,14 +776,7 @@ class OrderPayView(View):
         if not order.can_pay:
             return redirect("core:order", code=order.code)
 
-        with transaction.atomic():
-            Payment.objects.filter(order=order, status=Payment.Status.PENDING).update(
-                status=Payment.Status.CANCELED, message="پرداخت جدید جایگزین شد."
-            )
-            gateway = get_gateway()
-            payment = Payment.objects.create(
-                order=order, gateway=gateway.key, amount=order.total_amount,
-            )
+        payment = create_payment(order)
         return redirect("core:payment_start", code=payment.code)
 
 
@@ -853,11 +816,8 @@ class PaymentStartView(View):
             reverse("core:payment_callback", args=[payment.code])
         )
         try:
-            redirect_url = gateway.start(payment, callback_url)
-        except GatewayError as exc:
-            payment.status = Payment.Status.FAILED
-            payment.message = str(exc)[:255]
-            payment.save(update_fields=["status", "message"])
+            redirect_url = start_gateway_payment(payment, callback_url)
+        except GatewayError:
             return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
         return redirect(redirect_url)
 
@@ -894,51 +854,11 @@ class PaymentCallbackView(View):
         callback_url = request.build_absolute_uri(
             reverse("core:payment_callback", args=[payment.code])
         )
-        gateway = gateway_for(payment)
-        try:
-            ok, reference, message = gateway.verify(payment, callback_url, params)
-        except GatewayError as exc:
-            ok, reference, message = False, "", str(exc)
-
-        result = (params.get("result") or "").strip().lower()
-        gateway_status = (params.get("Status") or "").strip().upper()
-        canceled = (result == "cancel" or gateway_status == "NOK") and not ok
-        now = timezone.now()
-
-        with transaction.atomic():
-            locked = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
-            if locked.status != Payment.Status.PENDING:
-                if locked.status == Payment.Status.PAID:
-                    return redirect(f"{reverse('core:order', args=[order.code])}?paid=1")
-                return redirect(f"{reverse('core:order', args=[order.code])}?pay=failed")
-
-            locked.message = (message or "")[:255]
-            if ok:
-                locked.status = Payment.Status.PAID
-                locked.reference_id = (reference or "")[:80]
-                locked.paid_at = now
-                locked.verified_at = now
-                locked.save(update_fields=["status", "reference_id", "paid_at", "verified_at", "message"])
-
-                locked_order = locked.order
-                if locked_order.status == Order.Status.PENDING_PAYMENT:
-                    locked_order.status = Order.Status.PAID
-                    locked_order.paid_at = now
-                    locked_order.save(update_fields=["status", "paid_at", "updated_at"])
-                Payment.objects.filter(
-                    order=locked_order, status=Payment.Status.PENDING
-                ).exclude(pk=locked.pk).update(
-                    status=Payment.Status.CANCELED, message="پرداخت دیگری برای این سفارش انجام شد."
-                )
-                return redirect(f"{reverse('core:order', args=[locked_order.code])}?paid=1")
-
-            locked.status = (
-                Payment.Status.CANCELED if canceled else Payment.Status.FAILED
-            )
-            locked.verified_at = now
-            locked.save(update_fields=["status", "message", "verified_at"])
-            suffix = "?pay=canceled" if canceled else "?pay=failed"
-            return redirect(f"{reverse('core:order', args=[locked.order.code])}{suffix}")
+        outcome = settle_payment(payment, params, callback_url)
+        if outcome in ("paid", "already_paid"):
+            return redirect(f"{reverse('core:order', args=[order.code])}?paid=1")
+        suffix = "?pay=canceled" if outcome == "canceled" else "?pay=failed"
+        return redirect(f"{reverse('core:order', args=[order.code])}{suffix}")
 
 
 def error_404(request, exception):

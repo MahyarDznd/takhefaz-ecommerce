@@ -36,6 +36,40 @@ class Profile(models.Model):
         return name[0] if name else "?"
 
 
+class Address(models.Model):
+    """A saved delivery address for an account (checkout and the app API)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="کاربر", on_delete=models.CASCADE, related_name="addresses"
+    )
+    title = models.CharField("عنوان آدرس", max_length=40, blank=True, help_text="مثلاً خانه یا محل کار")
+    full_name = models.CharField("نام گیرنده", max_length=120)
+    phone = models.CharField("شماره موبایل", max_length=15)
+    province = models.CharField("استان", max_length=60)
+    city = models.CharField("شهر", max_length=80)
+    address = models.TextField("نشانی کامل", max_length=400)
+    postal_code = models.CharField("کد پستی", max_length=10, blank=True)
+    is_default = models.BooleanField("آدرس پیش‌فرض", default=False)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["-is_default", "-updated_at"]
+        verbose_name = "آدرس"
+        verbose_name_plural = "آدرس‌ها"
+
+    def __str__(self):
+        return f"{self.title or self.city} — {self.full_name}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.is_default:
+            Address.objects.filter(user_id=self.user_id, is_default=True).exclude(pk=self.pk).update(is_default=False)
+        elif not Address.objects.filter(user_id=self.user_id, is_default=True).exists():
+            Address.objects.filter(pk=self.pk).update(is_default=True)
+            self.is_default = True
+
+
 class OTPCode(models.Model):
     """A one-time code sent by SMS for login or registration."""
 
