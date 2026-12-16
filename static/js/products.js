@@ -50,4 +50,10 @@
       if (wide.matches) e.preventDefault();
     });
   }
+
+  /* The sort select submits the form as soon as a new order is chosen. */
+  document.querySelectorAll("[data-sort-form]").forEach((form) => {
+    const select = form.querySelector("[data-sort-select]");
+    if (select) select.addEventListener("change", () => form.submit());
+  });
 })();

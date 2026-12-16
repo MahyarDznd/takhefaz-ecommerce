@@ -68,7 +68,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
-    # Third party (API layer comes in the backend phase)
+    # Third party (catalog API in apps/core/api.py)
     "rest_framework",
     # Local apps
     "apps.core",

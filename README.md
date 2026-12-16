@@ -54,10 +54,21 @@ static/        css, js, img, fonts
 - The dashboard shows the latest orders (`Order` model) and the order/ticket counts of the signed-in user.
 
 ## Products and sizes
-- URLs: `/products/` (category and sub-category filters with `?cat=` and `?sub=`), `/products/<slug>/` (detail; `?size=<size-slug>` selects a default size and `?size=custom` opens the custom-size panel).
+- URLs: `/products/` (search with `?q=`, category and sub-category filters with `?cat=` and `?sub=`, sort with `?sort=`, pages with `?page=`), `/products/<slug>/` (detail; `?size=<size-slug>` selects a default size and `?size=custom` opens the custom-size panel).
 - Data: `Category`, `Product`, `ProductSize` and `ProductImage` models in `apps/core/models.py`; selectors in `apps/core/products.py`; the initial catalog is seeded by migration `0007_seed_products` (11 products, 33 default sizes). Product pictures are copied to `MEDIA_ROOT/products/` so the admin can replace them.
 - Admin: `/admin/` → هسته سایت → محصولات and دسته‌بندی محصولات. The product page has inline editors for default sizes (title, slug, price, unit, description, specs, default flag, active, badge, order) and gallery images. The category holds shared text: usage, features, description blocks, common specs and suitable uses. Multi-line fields use one item per line: specs as `label | value`, features as `icon | title | text`, description blocks as `title | text`.
 - Detail page: default sizes are radio cards. Choosing one updates the price, unit, selected-size fact, size note and the specs table without a reload and updates `?size=`. The «سایز شخصی» card shows the custom-size panel with call and support-ticket buttons and hides the add-to-cart button. An unknown or inactive size falls back to the default size; `custom` cannot be added to the cart.
+- Products page: search box in the header searches the catalog, the sort select (پیشنهاد ما، جدیدترین، ارزان‌ترین، گران‌ترین، نام) submits on change, and the list shows 9 products per page with pagination that keeps the search, category and sort. Empty results show a «حذف جستجو» link. The search box in the header shows live suggestions (products and categories) from the API while typing; arrow keys move, Enter opens the active item.
+- The navbar mega menu, mobile drawer and consultation product list read categories and products from the database (`category_list()` and `product_options()` in `apps/core/products.py`), not from `catalog.py`.
+
+## Catalog API (v1)
+- Base URL: `/api/v1/` — read-only JSON, no login needed. Code: `apps/core/api.py`, `apps/core/serializers.py`, `apps/core/api_urls.py`. All selectors live in `apps/core/products.py` and are shared with the web pages.
+- `GET /api/v1/categories/` — active categories with `count`, `url`, image and `subs` (sub-categories with `slug`, `title`, `icon`, `count`, `url`).
+- `GET /api/v1/products/` — list with filters: `q` (search on title, style, summary, intro, sub-category and category text; Arabic ي/ك count as ی/ک), `cat` (category slug), `sub` (sub-category slug), `sort` (`default`, `newest`, `cheapest`, `expensive`, `name`), `page`, `page_size` (default 9, max 48). Response: `count`, `page`, `page_size`, `total_pages`, `next`, `previous`, `results` (product cards with `price` and `unit` of the default size). Invalid `sort`, `cat`, `sub` return 400 with `errors`.
+- `GET /api/v1/products/<slug>/` — full product: `gallery`, `sizes` (each with `slug`, `title`, `price`, `unit`, `description`, `specs`, `badge`, `is_default`), `default_size`, `has_sizes`, `specs`, `features`, `description` blocks, `extra_paragraphs`, `suitable`, `intro`, `usage`, `design` and `related` (4 products). Unknown or inactive slug returns 404.
+- `GET /api/v1/search/suggest/?q=...&limit=6` — navbar autocomplete: `query`, `products` (product cards, limit 1 to 10), `categories` (up to 4).
+- Images and page links in responses are site-relative (`/media/...`, `/static/...`, `/products/?...`); join them with the API origin on the client.
+- Files: `static/js/search.js` (suggestions, debounce, keyboard, cache), sort auto-submit in `static/js/products.js`, styles in `static/css/navbar.css` and `static/css/products.css`.
 
 ## Cart, checkout and payments
 - URLs: `/cart/` (items, quantity, note, remove), `/checkout/` (recipient, address, shipping), `/orders/<code>/` (receipt, status steps, payment history), `/payment/<code>/` (gateway page), `/payment/<code>/callback/` (gateway return).

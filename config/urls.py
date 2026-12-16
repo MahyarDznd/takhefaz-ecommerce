@@ -8,6 +8,7 @@ handler500 = "apps.core.views.error_500"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/v1/", include("apps.core.api_urls")),
     path("", include("apps.accounts.urls")),
     path("", include("apps.core.urls")),
 ]

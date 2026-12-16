@@ -91,10 +91,11 @@
     </nav>
 
     <div class="header-actions">
-      <form class="search" role="search" action="#" method="get">
+      <form class="search" role="search" action="{% url 'core:products' %}" method="get" data-search data-suggest-url="{% url 'api:suggest' %}">
         <label class="sr-only" for="site-search">جستجوی محصولات</label>
         <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="site-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off">
+        <input id="site-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off" value="{% if request.resolver_match.view_name == 'core:products' %}{{ request.GET.q|default:'' }}{% endif %}" data-search-input role="combobox" aria-autocomplete="list" aria-controls="site-search-suggest" aria-expanded="false">
+        <div class="search__suggest" id="site-search-suggest" data-search-suggest role="listbox" aria-label="پیشنهادهای جستجو" hidden></div>
       </form>
 
       <a class="btn btn--brass btn--catalog" href="#catalog" aria-label="دانلود کاتالوگ">
@@ -132,10 +133,11 @@
     </div>
 
     <div class="drawer__scroll">
-      <form class="search search--drawer" role="search" action="#" method="get">
+      <form class="search search--drawer" role="search" action="{% url 'core:products' %}" method="get" data-search data-suggest-url="{% url 'api:suggest' %}">
         <label class="sr-only" for="drawer-search">جستجوی محصولات</label>
         <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="drawer-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off">
+        <input id="drawer-search" class="search__input" type="search" name="q" placeholder="جستجوی محصولات…" autocomplete="off" value="{% if request.resolver_match.view_name == 'core:products' %}{{ request.GET.q|default:'' }}{% endif %}" data-search-input role="combobox" aria-autocomplete="list" aria-controls="drawer-search-suggest" aria-expanded="false">
+        <div class="search__suggest" id="drawer-search-suggest" data-search-suggest role="listbox" aria-label="پیشنهادهای جستجو" hidden></div>
       </form>
 
       <p class="drawer__title">دسته‌بندی محصولات</p>

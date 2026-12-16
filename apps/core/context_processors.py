@@ -2,7 +2,7 @@ from django.conf import settings
 from django.urls import reverse
 
 from . import cart as cart_service
-from .catalog import CATEGORIES
+from .products import category_list
 
 NAV_LINKS = [
     {"title": "صفحه اصلی", "url_name": "core:home"},
@@ -35,7 +35,7 @@ def site(request):
         "SITE_NAME": settings.SITE_NAME,
         "SITE_NAME_EN": settings.SITE_NAME_EN,
         "SITE_URL": settings.SITE_URL.rstrip("/"),
-        "nav_categories": CATEGORIES,
+        "nav_categories": category_list(),
         "nav_links": NAV_LINKS,
         "CONTACT": settings.CONTACT,
         "CATALOG_URL": settings.CATALOG_URL,

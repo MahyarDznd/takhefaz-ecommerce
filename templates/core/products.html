@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static site_extras %}
 
-{% block title %}{% if active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}محصولات{% endif %} | {{ SITE_NAME }}{% endblock %}
+{% block title %}{% if query %}جستجو: {{ query }}{% elif active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}محصولات{% endif %} | {{ SITE_NAME }}{% endblock %}
 {% block meta_description %}فهرست محصولات {{ SITE_NAME }}؛ حفاظ روی دیوار، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی با تصویر، سبک طراحی و مشاوره رایگان قبل از خرید.{% endblock %}
 {% block og_title %}{% if active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}محصولات{% endif %} — {{ SITE_NAME }}{% endblock %}
 {% block og_description %}همه محصولات حفاظ و درب فلزی با تصویر و سبک طراحی؛ دسته‌بندی را انتخاب کنید.{% endblock %}
-{% block robots %}{% if active_category %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
+{% block robots %}{% if active_category or query %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">
@@ -146,18 +146,33 @@
         <header class="presult__head">
           <div>
             <h1 class="presult__title" id="shop-title">
-              {% if active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}همه محصولات{% endif %}
+              {% if query %}نتایج جستجو برای «{{ query }}»{% elif active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}همه محصولات{% endif %}
             </h1>
             <p class="presult__count">
-              {% if active_sub %}دسته {{ active_category.title }} — {% endif %}{{ products|length }} محصول نمایش داده می‌شود.
+              {% if active_sub %}دسته {{ active_category.title }} — {% endif %}
+              {{ result_count|fa_digits }} محصول یافت شد{% if page_obj.paginator.num_pages > 1 %} — صفحه {{ page_obj.number|fa_digits }} از {{ page_obj.paginator.num_pages|fa_digits }}{% endif %}.
             </p>
           </div>
-          {% if active_category %}
-          <a class="link-more" href="{% url 'core:products' %}#products">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
-            نمایش همه محصولات
-          </a>
-          {% endif %}
+          <div class="presult__tools">
+            <form class="psort" method="get" action="{% url 'core:products' %}#products" data-sort-form>
+              {% if active_category %}<input type="hidden" name="cat" value="{{ active_category.slug }}">{% endif %}
+              {% if active_sub %}<input type="hidden" name="sub" value="{{ active_sub.slug }}">{% endif %}
+              {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+              <label class="psort__label" for="sort">ترتیب نمایش:</label>
+              <select class="psort__select" id="sort" name="sort" data-sort-select>
+                {% for opt in sort_options %}
+                <option value="{{ opt.value }}"{% if opt.value == sort %} selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+              <noscript><button class="btn btn--outline btn--sm" type="submit">اعمال</button></noscript>
+            </form>
+            {% if query or active_category %}
+            <a class="link-more" href="{% url 'core:products' %}#products">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+              {% if query %}حذف جستجو{% else %}نمایش همه محصولات{% endif %}
+            </a>
+            {% endif %}
+          </div>
         </header>
 
         <ul class="pgrid">
@@ -180,9 +195,56 @@
             </a>
           </li>
           {% empty %}
-          <li class="pempty">برای این دسته محصولی ثبت نشده است.</li>
+          <li class="pempty">
+            {% if query %}
+            محصولی با عبارت «{{ query }}» پیدا نشد.
+            <a class="pempty__clear" href="{% url 'core:products' %}{% if active_category %}?cat={{ active_category.slug }}{% endif %}#products">حذف جستجو</a>
+            {% else %}
+            برای این دسته محصولی ثبت نشده است.
+            {% endif %}
+          </li>
           {% endfor %}
         </ul>
+
+        {% if page_obj.has_other_pages %}
+        <nav class="ppager" aria-label="صفحه‌بندی محصولات">
+          {% if page_obj.has_previous %}
+          <a class="ppager__btn" href="{% querystring page=page_obj.previous_page_number %}#products" rel="prev">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>قبلی</span>
+          </a>
+          {% else %}
+          <span class="ppager__btn is-disabled" aria-disabled="true">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            <span>قبلی</span>
+          </span>
+          {% endif %}
+
+          <ul class="ppager__list">
+            {% for num in page_range %}
+            {% if num == page_obj.paginator.ELLIPSIS %}
+            <li><span class="ppager__gap" aria-hidden="true">…</span></li>
+            {% elif num == page_obj.number %}
+            <li><span class="ppager__num is-active" aria-current="page">{{ num|fa_digits }}</span></li>
+            {% else %}
+            <li><a class="ppager__num" href="{% querystring page=num %}#products" aria-label="صفحه {{ num|fa_digits }}">{{ num|fa_digits }}</a></li>
+            {% endif %}
+            {% endfor %}
+          </ul>
+
+          {% if page_obj.has_next %}
+          <a class="ppager__btn" href="{% querystring page=page_obj.next_page_number %}#products" rel="next">
+            <span>بعدی</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+          </a>
+          {% else %}
+          <span class="ppager__btn is-disabled" aria-disabled="true">
+            <span>بعدی</span>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+          </span>
+          {% endif %}
+        </nav>
+        {% endif %}
       </div>
 
     </div>

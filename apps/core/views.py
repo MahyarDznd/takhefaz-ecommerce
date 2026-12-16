@@ -13,7 +13,7 @@ from django.views.generic import TemplateView
 from datetime import timedelta
 
 from . import cart
-from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots, product_options
+from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots
 from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketReplyForm
 from .models import (
     ConsultationRequest,
@@ -27,13 +27,18 @@ from .models import (
 from .payments import GatewayError, gateway_for, get_gateway
 from .products import (
     AFTER_SALES,
+    DEFAULT_PAGE_SIZE,
+    PRODUCT_SORTS,
+    SORT_VALUES,
     category_list,
     default_size,
     get_product,
     get_size,
+    normalize_query,
     product_count,
-    products_for,
+    product_options,
     related_products,
+    search_products,
 )
 from .shop import get_shipping, shipping_methods
 from .support import FAQ_GROUPS, REQUEST_TYPES, category_fields, notify_support_sms, pre_sale_message
@@ -94,14 +99,19 @@ class ProjectsView(TemplateView):
 
 
 class ProductsView(TemplateView):
-    """Product listing. The category comes from ?cat= and must be a known slug."""
+    """Product listing: search, category/sub-category filters, sort and pages."""
 
     template_name = "core/products.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        slug = (self.request.GET.get("cat") or "").strip().lower()[:40]
-        sub = (self.request.GET.get("sub") or "").strip().lower()[:40]
+        params = self.request.GET
+        query = normalize_query(params.get("q"))
+        slug = (params.get("cat") or "").strip().lower()[:40]
+        sub = (params.get("sub") or "").strip().lower()[:40]
+        sort = (params.get("sort") or "default").strip().lower()
+        if sort not in SORT_VALUES:
+            sort = "default"
 
         categories = category_list()
         active = next((c for c in categories if c["slug"] == slug), None)
@@ -113,15 +123,25 @@ class ProductsView(TemplateView):
         )
         if sub and active_sub is None:
             raise Http404("sub-category not found")
+
+        results = search_products(query=query, category_slug=slug, sub_slug=sub, sort=sort)
+        paginator = Paginator(results, DEFAULT_PAGE_SIZE)
+        page_obj = paginator.get_page(params.get("page"))
         ctx.update(
             {
                 "categories": categories,
                 "active_category": active,
                 "active_sub": active_sub,
-                "products": products_for(slug, sub),
+                "products": page_obj.object_list,
+                "page_obj": page_obj,
+                "page_range": paginator.get_elided_page_range(page_obj.number),
+                "result_count": paginator.count,
                 "total_count": product_count(),
+                "query": query,
+                "sort": sort,
+                "sort_options": PRODUCT_SORTS,
                 "product_options": product_options(),
-                "consult_sent": self.request.GET.get("consult") == "ok",
+                "consult_sent": params.get("consult") == "ok",
             }
         )
         return ctx

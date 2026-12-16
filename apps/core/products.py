@@ -7,7 +7,10 @@ plain dicts so templates and the cart stay simple. Only active categories,
 products and sizes are returned to the site.
 """
 
-from .models import Category, Product
+from django.db.models import OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models.functions import Coalesce, NullIf
+
+from .models import Category, Product, ProductSize
 
 # After-sales services shown on every product page.
 AFTER_SALES = [
@@ -99,7 +102,7 @@ def _size_dict(size) -> dict:
 def _product_dict(product, sizes=None) -> dict:
     category = product.category
     if sizes is None:
-        sizes = [_size_dict(s) for s in product.sizes.filter(is_active=True)]
+        sizes = [_size_dict(s) for s in product.sizes.all()]
     default = next((s for s in sizes if s["is_default"]), sizes[0] if sizes else None)
     for size in sizes:
         size["is_default"] = default is not None and size["slug"] == default["slug"]
@@ -124,6 +127,8 @@ def _product_dict(product, sizes=None) -> dict:
         "image": product.image.url if product.image else "",
         "price": int(product.price or 0),
         "unit": (product.unit or "عدد").strip() or "عدد",
+        "display_price": int((default["price"] if default else 0) or product.price or 0),
+        "display_unit": (default["unit"] if default else "") or ((product.unit or "عدد").strip() or "عدد"),
         "category": category.slug,
         "category_title": category.title,
         "category_description": category.description,
@@ -152,7 +157,10 @@ def _active_products():
     return (
         Product.objects.filter(is_active=True, category__is_active=True)
         .select_related("category")
-        .prefetch_related("sizes", "images")
+        .prefetch_related(
+            Prefetch("sizes", queryset=ProductSize.objects.filter(is_active=True)),
+            "images",
+        )
     )
 
 
@@ -205,18 +213,99 @@ def category_list():
     return out
 
 
-def products_for(category_slug="", sub_slug=""):
-    """All active products, the products of one category, or of one sub-category."""
+# --- Listing: search, filter, sort ------------------------------------------
+
+# Page size shared by the products page and the API.
+DEFAULT_PAGE_SIZE = 9
+MAX_PAGE_SIZE = 48
+
+# Sort choices for the products page and the API (?sort=...).
+PRODUCT_SORTS = [
+    {"value": "default", "label": "پیشنهاد ما"},
+    {"value": "newest", "label": "جدیدترین"},
+    {"value": "cheapest", "label": "ارزان‌ترین"},
+    {"value": "expensive", "label": "گران‌ترین"},
+    {"value": "name", "label": "به ترتیب نام"},
+]
+SORT_VALUES = {item["value"] for item in PRODUCT_SORTS}
+
+_SORT_ORDER = {
+    "default": ("sort_order", "id"),
+    "newest": ("-created_at", "-id"),
+    "cheapest": ("sort_price", "sort_order", "id"),
+    "expensive": ("-sort_price", "sort_order", "id"),
+    "name": ("title", "id"),
+}
+
+
+def normalize_query(query) -> str:
+    """Trim and collapse spaces in a search term."""
+    return " ".join(str(query or "").split())[:100]
+
+
+def _search_filter(queryset, query):
+    """Every word of the query must match one of the product text fields.
+    Arabic yeh/kaf are treated like their Persian forms."""
+    for term in normalize_query(query).split(" ")[:6]:
+        variants = {term, term.replace("ي", "ی").replace("ك", "ک")}
+        match = Q()
+        for word in variants:
+            match |= (
+                Q(title__icontains=word)
+                | Q(style__icontains=word)
+                | Q(summary__icontains=word)
+                | Q(intro__icontains=word)
+                | Q(sub_title__icontains=word)
+                | Q(category__title__icontains=word)
+                | Q(category__description__icontains=word)
+            )
+        queryset = queryset.filter(match)
+    return queryset
+
+
+def search_products(query="", category_slug="", sub_slug="", sort="default"):
+    """Active products for the listing: search, category filters and sort."""
     category_slug = (category_slug or "").strip().lower()
     sub_slug = (sub_slug or "").strip().lower()
-    out = []
-    for product in _active_products():
-        if category_slug and product.category.slug != category_slug:
-            continue
-        if sub_slug and (product.sub_slug or "").strip().lower() != sub_slug:
-            continue
-        out.append(_product_dict(product))
-    return out
+    sort = (sort or "").strip().lower()
+    if sort not in SORT_VALUES:
+        sort = "default"
+
+    qs = _active_products()
+    if category_slug:
+        qs = qs.filter(category__slug=category_slug)
+    if sub_slug:
+        qs = qs.filter(sub_slug__iexact=sub_slug)
+    if sort in ("cheapest", "expensive"):
+        # Sort by the price the card shows: the default size, else the base price.
+        size_price = Subquery(
+            ProductSize.objects.filter(product=OuterRef("pk"), is_active=True)
+            .order_by("-is_default", "sort_order", "id")
+            .values("price")[:1]
+        )
+        qs = qs.annotate(
+            sort_price=Coalesce(NullIf(size_price, Value(0)), "price", Value(0))
+        )
+    qs = _search_filter(qs, query)
+    return [_product_dict(product) for product in qs.order_by(*_SORT_ORDER[sort])]
+
+
+def products_for(category_slug="", sub_slug=""):
+    """All active products, the products of one category, or of one sub-category."""
+    return search_products(category_slug=category_slug, sub_slug=sub_slug)
+
+
+def product_options():
+    """Flat list of names from the live catalog (used by the consultation form)."""
+    names = []
+    for category in category_list():
+        for title in [category["title"], *(sub["title"] for sub in category["subs"])]:
+            if title and title not in names:
+                names.append(title)
+    for title in _active_products().values_list("title", flat=True):
+        if title not in names:
+            names.append(title)
+    return names
 
 
 def product_count() -> int:
@@ -232,6 +321,31 @@ def get_product(slug):
         _active_products().filter(slug=slug).first()
     )
     return _product_dict(product) if product else None
+
+
+def search_suggestions(query, limit=6):
+    """Quick search for the navbar autocomplete: products and matching categories."""
+    query = normalize_query(query)
+    if not query:
+        return {"query": "", "products": [], "categories": []}
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        limit = 6
+    limit = max(1, min(limit, 10))
+
+    products = search_products(query=query)[:limit]
+
+    terms = {query.lower(), query.lower().replace("ي", "ی").replace("ك", "ک")}
+    categories = []
+    for category in category_list():
+        haystack = " ".join(
+            [category["title"], category["short"], category["description"],
+             *(sub["title"] for sub in category["subs"])]
+        ).lower()
+        if any(term in haystack for term in terms):
+            categories.append(category)
+    return {"query": query, "products": products, "categories": categories[:4]}
 
 
 def default_size(product):
