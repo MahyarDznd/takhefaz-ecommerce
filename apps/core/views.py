@@ -2,6 +2,7 @@ import os
 import re
 
 from django.conf import settings
+from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -10,9 +11,9 @@ from django.views import View
 from django.views.generic import TemplateView
 from datetime import timedelta
 
-from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, PROJECTS, STATS, best_sellers, hero_hotspots, product_options
+from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots, product_options
 from .forms import ConsultationForm, SupportTicketForm, TicketReplyForm
-from .models import ConsultationRequest, SupportTicket, TicketMessage
+from .models import ConsultationRequest, Project, SupportTicket, TicketMessage
 from .products import (
     AFTER_SALES,
     CATEGORY_SLUGS,
@@ -44,13 +45,38 @@ class HomeView(TemplateView):
         ctx["hero_hotspots"] = hero_hotspots()
         ctx["categories"] = CATEGORIES
         ctx["best_sellers"] = best_sellers()
-        ctx["projects"] = PROJECTS
+        ctx["projects"] = Project.objects.filter(is_active=True)
         ctx["product_options"] = product_options()
         ctx["stats"] = STATS
         ctx["perks"] = PERKS
         ctx["partners"] = PARTNERS
         ctx["blog_posts"] = BLOG_POSTS
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        return ctx
+
+
+class ProjectsView(TemplateView):
+    """Projects page: active projects from the admin, paginated."""
+
+    template_name = "core/projects.html"
+    PAGE_SIZE = 9
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        qs = Project.objects.filter(is_active=True)
+        paginator = Paginator(qs, self.PAGE_SIZE)
+        page_obj = paginator.get_page(self.request.GET.get("page"))
+        ctx.update(
+            {
+                "page_obj": page_obj,
+                "projects": page_obj.object_list,
+                "total_count": paginator.count,
+                "location_count": qs.exclude(location="").values("location").distinct().count(),
+                "year_count": qs.exclude(year="").values("year").distinct().count(),
+                "product_options": product_options(),
+                "consult_sent": self.request.GET.get("consult") == "ok",
+            }
+        )
         return ctx
 
 
@@ -114,7 +140,6 @@ class AboutView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["stats"] = STATS
-        ctx["projects"] = PROJECTS
         return ctx
 
 

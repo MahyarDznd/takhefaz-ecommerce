@@ -1,4 +1,5 @@
 {% load static %}
+{% if projects %}
 <section class="proj" id="projects" aria-labelledby="proj-title">
   <div class="container">
     <header class="sec-head sec-head--row">
@@ -6,6 +7,7 @@
         <h2 class="sec-head__title" id="proj-title">نمونه پروژه‌های نصب‌شده</h2>
         <p class="sec-head__lead">بخشی از کارهایی که در سراسر کشور ساخته و نصب کرده‌ایم.</p>
       </div>
+      <a class="link-more" href="{% url 'core:projects' %}">مشاهده همه پروژه‌ها<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
     </header>
 
     <div class="carousel" data-carousel data-interval="5000" role="region" aria-roledescription="کاروسل" aria-label="نمونه پروژه‌های نصب‌شده">
@@ -15,13 +17,13 @@
           <li class="carousel__slide">
             <article class="jcard">
               <div class="jcard__media">
-                <img src="{% static p.image %}" alt="{{ p.title }}" width="720" height="540" loading="lazy" decoding="async" draggable="false">
-                <span class="jcard__id">{{ p.id }}</span>
+                <img src="{{ p.image.url }}" alt="{{ p.title }}" width="720" height="540" loading="lazy" decoding="async" draggable="false">
+                <span class="jcard__id">{{ p.code }}</span>
               </div>
               <div class="jcard__body">
                 <h3 class="jcard__title">{{ p.title }}</h3>
                 <dl class="jcard__meta">
-                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-tag"/></svg>شناسه پروژه</dt><dd dir="ltr">{{ p.id }}</dd></div>
+                  <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-tag"/></svg>شناسه پروژه</dt><dd dir="ltr">{{ p.code }}</dd></div>
                   <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>کارفرما</dt><dd>{{ p.client }}</dd></div>
                   <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>سال ساخت</dt><dd>{{ p.year }}</dd></div>
                   <div><dt><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>موقعیت</dt><dd>{{ p.location }}</dd></div>
@@ -38,3 +40,4 @@
     </div>
   </div>
 </section>
+{% endif %}

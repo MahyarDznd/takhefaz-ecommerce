@@ -31,6 +31,75 @@ class ConsultationRequest(models.Model):
         return f"{self.full_name} — {self.product}"
 
 
+# --- Projects ----------------------------------------------------------------
+
+PROJECT_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+
+
+def project_image_path(instance, filename: str) -> str:
+    """Random file name, so an upload never overwrites another one."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webp"
+    return f"projects/{secrets.token_hex(8)}.{ext}"
+
+
+class Project(models.Model):
+    """An installed project. Shown on the landing carousel and the projects page."""
+
+    title = models.CharField("عنوان پروژه", max_length=160)
+    category = models.CharField(
+        "دسته‌بندی", max_length=80, blank=True,
+        help_text="مثلاً درب ویلایی یا حفاظ روی دیوار؛ روی کارت به صورت برچسب نمایش داده می‌شود.",
+    )
+    client = models.CharField("کارفرما", max_length=120, blank=True)
+    location = models.CharField("موقعیت", max_length=120)
+    year = models.CharField("سال ساخت", max_length=20)
+    code = models.CharField(
+        "شناسه پروژه", max_length=30, blank=True,
+        help_text="مثلاً P-101؛ اگر خالی بماند خودکار ساخته می‌شود.",
+    )
+    image = models.ImageField(
+        "تصویر پروژه", upload_to=project_image_path,
+        validators=[FileExtensionValidator(PROJECT_IMAGE_EXTENSIONS)],
+    )
+    badge = models.CharField(
+        "برچسب روی تصویر", max_length=40, blank=True,
+        help_text="مثلاً «پروژه اجراشده» یا «پروژه شاخص»؛ خالی بگذارید تا برچسبی نمایش داده نشود.",
+    )
+    highlights = models.TextField(
+        "ویژگی‌ها", blank=True,
+        help_text="هر خط یک ویژگی؛ روی کارت با علامت تیک نمایش داده می‌شود.",
+    )
+    description = models.TextField(
+        "توضیحات پروژه",
+        help_text="متن بخش «توضیحات پروژه» در کارت پروژه.",
+    )
+    is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "-created_at"]
+        verbose_name = "پروژه"
+        verbose_name_plural = "پروژه‌ها"
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.code and self.pk is None:
+            super().save(*args, **kwargs)
+            self.code = f"P-{100 + self.pk}"
+            super().save(update_fields=["code"])
+            return
+        super().save(*args, **kwargs)
+
+    @property
+    def highlight_list(self):
+        """The highlights as a list: one item per non-empty line."""
+        return [line.strip() for line in self.highlights.splitlines() if line.strip()]
+
+
 # --- Support tickets ---------------------------------------------------------
 
 # Codes avoid look-alike characters (0/O, 1/I) so people can read them on the phone.

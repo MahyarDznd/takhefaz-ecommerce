@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}پروژه‌های اجراشده | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}نمونه پروژه‌های اجراشده {{ SITE_NAME }}؛ درب ویلایی، درب آکاردئونی، حفاظ روی دیوار و حفاظ پنجره با توضیحات کامل هر پروژه، کارفرما، موقعیت و سال ساخت.{% endblock %}
+{% block og_title %}پروژه‌های اجراشده — {{ SITE_NAME }}{% endblock %}
+{% block og_description %}بخشی از پروژه‌های ساخته و نصب‌شده در سراسر کشور با تصویر و توضیحات هر پروژه.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/projects.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="projects-page">
+
+  <!-- ================= Page header ================= -->
+  <section class="pjhero" aria-labelledby="pjhero-title">
+    <span class="pjhero__glow" aria-hidden="true"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">خانه</a></li>
+          <li><span aria-current="page">پروژه‌ها</span></li>
+        </ol>
+      </nav>
+
+      <div class="pjhero__row">
+        <div class="pjhero__text">
+          <span class="kicker">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-award"/></svg>
+            نمونه کارهای اجراشده
+          </span>
+          <h1 class="pjhero__title" id="pjhero-title">پروژه‌های اجراشده {{ SITE_NAME }}</h1>
+          <p class="pjhero__lead">
+            هر پروژه با اندازه و سلیقه کارفرما ساخته شده است. تصویر، ویژگی‌ها و توضیحات هر پروژه را ببینید
+            و اگر طرح مشابهی برای ساختمان خود می‌خواهید، با ما تماس بگیرید.
+          </p>
+
+          <ul class="pjhero__stats">
+            <li class="pjstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+              <span><strong>{{ total_count }}</strong><small>پروژه در این صفحه</small></span>
+            </li>
+            <li class="pjstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+              <span><strong>{{ location_count }}</strong><small>شهر و منطقه</small></span>
+            </li>
+            <li class="pjstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>
+              <span><strong>{{ year_count }}</strong><small>سال اجرا</small></span>
+            </li>
+          </ul>
+        </div>
+
+        <a class="pjhero__cta btn btn--brass" href="#contact">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+          مشاوره رایگان
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Projects grid ================= -->
+  <section class="pjlist" id="projects" aria-labelledby="pjlist-title">
+    <div class="container">
+      <header class="pjlist__head">
+        <div>
+          <h2 class="pjlist__title" id="pjlist-title">فهرست پروژه‌ها</h2>
+          <p class="pjlist__count">
+            {% if page_obj.paginator.num_pages > 1 %}
+              صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }} — {{ total_count }} پروژه
+            {% else %}
+              {{ total_count }} پروژه اجراشده
+            {% endif %}
+          </p>
+        </div>
+        <a class="link-more" href="{% url 'core:products' %}">
+          مشاهده محصولات
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </header>
+
+      <ul class="pjgrid">
+        {% for p in projects %}
+        <li class="pjgrid__item">
+          <article class="bcard pjcard">
+            <div class="bcard__media">
+              <img src="{{ p.image.url }}" alt="{{ p.title }}" width="640" height="400" loading="lazy" decoding="async">
+              {% if p.badge %}
+              <span class="bcard__badge">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ p.badge }}
+              </span>
+              {% endif %}
+            </div>
+
+            <div class="bcard__body">
+              {% if p.category %}<span class="bcard__cat">{{ p.category }}</span>{% endif %}
+              <h3 class="bcard__title">{{ p.title }}</h3>
+
+              <ul class="pjcard__meta">
+                {% if p.location %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span>{{ p.location }}</span></li>{% endif %}
+                {% if p.year %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg><span>سال {{ p.year }}</span></li>{% endif %}
+                {% if p.client %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg><span>{{ p.client }}</span></li>{% endif %}
+              </ul>
+
+              {% if p.highlight_list %}
+              <ul class="bcard__points pjcard__points">
+                {% for point in p.highlight_list %}
+                <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg><span>{{ point }}</span></li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+
+              <div class="pjdesc">
+                <h4 class="pjdesc__title">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"/></svg>
+                  توضیحات پروژه
+                </h4>
+                <p class="pjdesc__text">{{ p.description }}</p>
+              </div>
+
+              <div class="bcard__foot pjcard__foot">
+                <span class="pjcard__code">
+                  <small>شناسه پروژه</small>
+                  <bdi dir="ltr">{{ p.code }}</bdi>
+                </span>
+                <a class="btn btn--brass btn--sm" href="#contact" data-product="{{ p.title }}">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+                  مشاوره و قیمت
+                </a>
+              </div>
+            </div>
+          </article>
+        </li>
+        {% empty %}
+        <li class="pjempty">
+          <span class="pjempty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-award"/></svg></span>
+          <strong>هنوز پروژه‌ای ثبت نشده است.</strong>
+          <p>به‌زودی نمونه‌کارهای جدید در این بخش نمایش داده می‌شود.</p>
+          <a class="btn btn--outline btn--sm" href="{% url 'core:home' %}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            بازگشت به صفحه اصلی
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pager" aria-label="صفحه‌بندی پروژه‌ها">
+        {% if page_obj.has_next %}
+        <a class="pager__btn" href="?page={{ page_obj.next_page_number }}#projects" rel="next" aria-label="صفحه بعدی">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          <span>بعدی</span>
+        </a>
+        {% else %}
+        <span class="pager__btn is-disabled" aria-hidden="true">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          <span>بعدی</span>
+        </span>
+        {% endif %}
+
+        <ol class="pager__nums">
+          {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+            <li><span class="pager__num is-active" aria-current="page">{{ num }}</span></li>
+            {% else %}
+            <li><a class="pager__num" href="?page={{ num }}#projects">{{ num }}</a></li>
+            {% endif %}
+          {% endfor %}
+        </ol>
+
+        {% if page_obj.has_previous %}
+        <a class="pager__btn" href="?page={{ page_obj.previous_page_number }}#projects" rel="prev" aria-label="صفحه قبلی">
+          <span>قبلی</span>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </a>
+        {% else %}
+        <span class="pager__btn is-disabled" aria-hidden="true">
+          <span>قبلی</span>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </span>
+        {% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </section>
+
+  {% include "partials/consult-compact.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/sections.js' %}" defer></script>
+{% endblock %}

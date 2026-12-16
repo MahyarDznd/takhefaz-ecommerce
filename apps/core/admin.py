@@ -4,7 +4,60 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
-from .models import ConsultationRequest, SupportTicket, TicketMessage
+from .models import ConsultationRequest, Project, SupportTicket, TicketMessage
+
+
+@admin.register(Project)
+class ProjectAdmin(admin.ModelAdmin):
+    list_display = ("thumb", "title", "category", "location", "year", "code", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active", "category", "created_at")
+    search_fields = ("title", "category", "client", "location", "year", "code", "description")
+    list_per_page = 30
+    save_on_top = True
+    readonly_fields = ("image_preview", "created_at", "updated_at")
+    fieldsets = (
+        ("اطلاعات پروژه", {
+            "fields": ("title", "category", "code", "client", "location", "year"),
+            "description": "اطلاعات پایه پروژه. شناسه را خالی بگذارید تا خودکار ساخته شود.",
+        }),
+        ("تصویر و برچسب", {
+            "fields": ("image", "image_preview", "badge"),
+            "description": "تصویر افقی با نسبت حدود ۱۶ به ۱۰ بهترین نتیجه را می‌دهد. "
+                           "برچسب روی گوشه تصویر نمایش داده می‌شود.",
+        }),
+        ("متن کارت", {
+            "fields": ("highlights", "description"),
+            "description": "ویژگی‌ها به صورت فهرست تیک‌دار و توضیحات پروژه در کادر مخصوص زیر آن نمایش داده می‌شود.",
+        }),
+        ("نمایش", {
+            "fields": ("is_active", "sort_order"),
+            "description": "پروژه‌های غیرفعال در صفحه پروژه‌ها و صفحه اصلی نمایش داده نمی‌شوند.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    @admin.display(description="تصویر")
+    def thumb(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:76px;height:48px;object-fit:cover;border-radius:8px">',
+            obj.image.url,
+        )
+
+    @admin.display(description="پیش‌نمایش تصویر")
+    def image_preview(self, obj):
+        if not obj.image:
+            return "بعد از ذخیره نمایش داده می‌شود."
+        return format_html(
+            '<img src="{}" alt="" style="max-width:360px;height:auto;border-radius:14px;'
+            'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
+            obj.image.url,
+        )
 
 
 @admin.register(ConsultationRequest)

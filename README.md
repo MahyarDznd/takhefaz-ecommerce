@@ -33,8 +33,10 @@ static/        css, js, img, fonts
 - Best sellers: `BEST_SELLERS` in `catalog.py` (sample data)
 - Consultation form: `partials/consult.html` -> POST `/consultation/` -> model `ConsultationRequest` (see /admin/)
   Store phone / social links: `CONTACT` in settings (env: CONTACT_PHONE, CONTACT_MOBILE, CONTACT_WHATSAPP, CONTACT_TELEGRAM, CONTACT_INSTAGRAM, CONTACT_HOURS)
-- Installed projects carousel: `PROJECTS` in `catalog.py` (sample data), logic in `js/sections.js` (5s = `INTERVAL`)
-- Images in `static/img/products/` and `static/img/projects/` are placeholder crops of the hero image: replace with real photos.
+- Installed projects: `Project` model in `apps/core/models.py`, managed in `/admin/` (core → پروژه‌ها). Shows on the landing carousel (`partials/projects.html`, logic in `js/sections.js`) and on `/projects/` (`templates/core/projects.html`, `static/css/projects.css`).
+- Project images upload to `MEDIA_ROOT/projects/`; migration `0004_seed_projects` copies the six sample images from `static/img/projects/` into media.
+- Images in `static/img/products/` are placeholder crops of the hero image: replace with real photos.
+- Projects page cards reuse the landing card style (`.bcard`) plus the «توضیحات پروژه» block (`.pjdesc`); on phones the grid stays two cards per row.
 - Palette: `--brass #f0b429` and `--navy #323695` in `css/base.css` (`--accent` = navy).
 
 ## Auth pages (login / register)

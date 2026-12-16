@@ -91,17 +91,6 @@ BEST_SELLERS = [
      "points": ["باز و بسته شدن آسان", "مناسب بالکن و پنجره‌های بزرگ"]},
 ]
 
-# Installed projects carousel (placeholders: swap images/text for real projects).
-PROJECTS = [
-    {"id": "P-101", "title": "درب CNC و حفاظ دیوار ویلا", "client": "آقای احمدی", "year": "۱۴۰۴", "location": "مازندران – نوشهر", "image": "img/projects/p1.webp"},
-    {"id": "P-102", "title": "حفاظ شاخ گوزنی آبشاری", "client": "آقای رضایی", "year": "۱۴۰۴", "location": "تهران – لواسان", "image": "img/projects/p2.webp"},
-    {"id": "P-103", "title": "درب فرفورژه دو لنگه", "client": "خانم موسوی", "year": "۱۴۰۳", "location": "گیلان – رشت", "image": "img/projects/p3.webp"},
-    {"id": "P-104", "title": "حفاظ پنجره و بالکن", "client": "آقای کریمی", "year": "۱۴۰۳", "location": "مازندران – عباس‌آباد", "image": "img/projects/p4.webp"},
-    {"id": "P-105", "title": "درب آکاردئونی پارکینگ", "client": "آقای نوری", "year": "۱۴۰۴", "location": "اصفهان – نجف‌آباد", "image": "img/projects/p5.webp"},
-    {"id": "P-106", "title": "درب ورودی ویلایی سفارشی", "client": "خانم صادقی", "year": "۱۴۰۴", "location": "البرز – کرج", "image": "img/projects/p6.webp"},
-]
-
-
 # Sample numbers — replace with the real figures.
 STATS = [
     {"value": 12, "label": "سال تجربه", "icon": "i-award"},
