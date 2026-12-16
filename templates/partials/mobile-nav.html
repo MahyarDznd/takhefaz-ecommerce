@@ -1,0 +1,31 @@
+{% comment %}
+Bottom bar for phones only (hidden from 768px up): consultation, products, call.
+On pages that already have the consultation form, JS scrolls to it; other pages
+open the contact page form.
+{% endcomment %}
+<nav class="mnav" aria-label="دسترسی سریع" data-mobile-nav>
+  <ul class="mnav__list">
+    <li class="mnav__item">
+      <a class="mnav__link mnav__link--consult{% if mobile_nav.consult_active %} is-active{% endif %}"
+         href="{{ mobile_nav.consult_url }}" data-mobile-consult
+         {% if mobile_nav.consult_active %}aria-current="page"{% endif %}>
+        <span class="mnav__ico"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span>
+        <span class="mnav__label">مشاوره</span>
+      </a>
+    </li>
+    <li class="mnav__item">
+      <a class="mnav__link{% if mobile_nav.products_active %} is-active{% endif %}"
+         href="{{ mobile_nav.products_url }}"
+         {% if mobile_nav.products_active %}aria-current="page"{% endif %}>
+        <span class="mnav__ico"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg></span>
+        <span class="mnav__label">محصولات</span>
+      </a>
+    </li>
+    <li class="mnav__item">
+      <a class="mnav__link" href="{{ mobile_nav.call_url }}" aria-label="تماس تلفنی با {{ CONTACT.mobile_display }}">
+        <span class="mnav__ico"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+        <span class="mnav__label">تماس</span>
+      </a>
+    </li>
+  </ul>
+</nav>

@@ -1,0 +1,97 @@
+/* ==========================================================================
+   Mobile bottom bar (phones only): مشاوره، محصولات، تماس
+   Floating frosted capsule above the safe area; hidden from 768px up.
+   ========================================================================== */
+
+.mnav { display: none; }
+
+@media (max-width: 767px) {
+  .mnav {
+    display: block; position: fixed; z-index: 100;
+    inset-inline: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+  }
+
+  .mnav__list {
+    pointer-events: auto;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch;
+    padding: 6px; border-radius: 28px;
+    background: rgba(248, 249, 254, .93);
+    border: 1px solid rgba(50, 54, 149, .14);
+    box-shadow:
+      0 16px 38px rgba(16, 18, 22, .24),
+      0 3px 8px rgba(16, 18, 22, .08),
+      inset 0 1px 0 rgba(255, 255, 255, .85);
+    -webkit-backdrop-filter: blur(16px) saturate(1.35);
+    backdrop-filter: blur(16px) saturate(1.35);
+  }
+
+  .mnav__item { min-width: 0; display: flex; }
+  .mnav__item + .mnav__item { box-shadow: inset 1px 0 0 rgba(50, 54, 149, .08); }
+  [dir="rtl"] .mnav__item + .mnav__item { box-shadow: inset -1px 0 0 rgba(50, 54, 149, .08); }
+
+  .mnav__link {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    flex: 1; min-width: 0; height: 56px; padding: 4px 6px; border-radius: 22px;
+    color: var(--ink-3); font-weight: 700; font-size: .74rem; line-height: 1.4;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+    transition: background-color .2s var(--ease), color .2s, scale .15s var(--ease);
+  }
+  .mnav__link:active { scale: .94; }
+
+  .mnav__ico {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 12px;
+    background: var(--navy-soft); color: var(--navy);
+    transition: background-color .2s var(--ease), color .2s, box-shadow .2s;
+  }
+  .mnav__ico .icon { width: 19px; height: 19px; stroke-width: 1.9; }
+  .mnav__label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Primary action: consultation */
+  .mnav__link--consult .mnav__ico {
+    background: var(--brass); color: var(--ink);
+    box-shadow: 0 4px 10px rgba(240, 180, 41, .38);
+  }
+  .mnav__link--consult { color: var(--ink); }
+
+  /* Current page */
+  .mnav__link.is-active { background: var(--navy-soft); color: var(--navy); }
+  .mnav__link.is-active .mnav__ico { background: var(--navy); color: #fff; box-shadow: 0 4px 10px rgba(50, 54, 149, .3); }
+
+  .mnav__link:focus-visible { outline: 3px solid var(--brass); outline-offset: -2px; border-radius: 22px; }
+
+  /* Keep the last content (footer credit) scrollable above the floating bar */
+  .footer__bottom { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Keep the consultation form clear of the header when scrolled to from the bar */
+  #consult-form, #contact { scroll-margin-top: calc(var(--header-h) + 32px); }
+
+  /* Brief ring when the consultation target is reached from the bar */
+  .is-targeted { animation: mnav-target .9s var(--ease); }
+}
+
+@keyframes mnav-target {
+  0% { box-shadow: 0 0 0 0 rgba(240, 180, 41, .55); }
+  100% { box-shadow: 0 0 0 14px rgba(240, 180, 41, 0); }
+}
+
+/* Very narrow phones: tighten the capsule */
+@media (max-width: 340px) {
+  .mnav { inset-inline: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .mnav__list { padding: 5px; border-radius: 24px; }
+  .mnav__link { height: 52px; font-size: .7rem; border-radius: 19px; }
+  .mnav__ico { width: 29px; height: 29px; border-radius: 10px; }
+  .mnav__ico .icon { width: 17px; height: 17px; }
+}
+
+/* Landscape phones: shorter bar so it does not cover the page */
+@media (max-width: 767px) and (max-height: 460px) {
+  .mnav { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .mnav__link { height: 44px; flex-direction: row; gap: 7px; }
+  .mnav__ico { width: 28px; height: 28px; border-radius: 10px; }
+  .footer__bottom { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mnav__link, .mnav__ico { transition: none; }
+}

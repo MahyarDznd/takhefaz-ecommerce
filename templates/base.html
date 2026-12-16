@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
   <link rel="stylesheet" href="{% static 'css/footer.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mobile-nav.css' %}">
   {% block extra_css %}{% endblock %}
 
   <script type="application/ld+json">
@@ -54,8 +55,10 @@
   </main>
 
   {% include "partials/footer.html" %}
+  {% include "partials/mobile-nav.html" %}
 
   <script src="{% static 'js/navbar.js' %}" defer></script>
+  <script src="{% static 'js/mobile-nav.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>
