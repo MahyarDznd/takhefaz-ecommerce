@@ -1,15 +1,24 @@
+import uuid
+
 from django import forms
 from django.contrib import admin, messages
+from django.core.files.storage import default_storage
 from django.db.models import Count, Q
+from django.http import JsonResponse
 from django.templatetags.static import static
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from PIL import Image, UnidentifiedImageError
 
 from .models import (
+    Article,
+    ArticleFAQ,
+    BlogCategory,
     Cart,
     Category,
+    Comment,
     ConsultationRequest,
     Order,
     OrderItem,
@@ -19,6 +28,7 @@ from .models import (
     ProductSize,
     Project,
     SupportTicket,
+    Tag,
     TicketMessage,
 )
 from .utils import toman_text
@@ -816,3 +826,260 @@ class ProductAdmin(admin.ModelAdmin):
     def make_inactive(self, request, queryset):
         count = queryset.update(is_active=False, updated_at=timezone.now())
         self.message_user(request, f"{count} محصول غیرفعال شد.", messages.SUCCESS)
+
+
+# --- Blog ---------------------------------------------------------------------
+
+
+class RichTextWidget(forms.Textarea):
+    """Textarea that the admin blog editor script turns into a rich text box."""
+
+    def __init__(self, attrs=None):
+        base = {
+            "class": "blog-rich-text vLargeTextField",
+            "rows": 24,
+            "data-rich-editor": "1",
+            "dir": "rtl",
+        }
+        if attrs:
+            base.update(attrs)
+        super().__init__(base)
+
+
+class ArticleAdminForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        fields = "__all__"
+        widgets = {"content": RichTextWidget()}
+
+    class Media:
+        css = {"all": ["admin/css/blog-editor.css"]}
+        js = ["admin/js/blog-editor.js"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["content"].widget.attrs["data-upload-url"] = reverse(
+            "admin:core_article_editor_upload"
+        )
+
+
+@admin.register(BlogCategory)
+class BlogCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "parent", "is_active", "articles_count")
+    list_editable = ("is_active",)
+    list_filter = ("is_active",)
+    search_fields = ("name", "slug")
+    save_on_top = True
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
+
+    @admin.display(description="تعداد مقاله", ordering="_articles_count")
+    def articles_count(self, obj):
+        return obj._articles_count
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "articles_count")
+    search_fields = ("name", "slug")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
+
+    @admin.display(description="تعداد مقاله", ordering="_articles_count")
+    def articles_count(self, obj):
+        return obj._articles_count
+
+
+class ArticleFAQInline(admin.StackedInline):
+    model = ArticleFAQ
+    extra = 0
+    fields = ("question", "answer", "order")
+    verbose_name = "پرسش متداول"
+    verbose_name_plural = "پرسش‌های متداول (در صفحه مقاله و اسکیمای سئو نمایش داده می‌شوند)"
+
+
+@admin.register(Article)
+class ArticleAdmin(admin.ModelAdmin):
+    form = ArticleAdminForm
+    list_display = (
+        "thumb", "title", "author_name", "status_chip", "art_type",
+        "is_published", "published_at", "view",
+    )
+    list_editable = ("is_published",)
+    list_filter = ("is_published", "status", "art_type", "categories")
+    search_fields = ("title", "slug", "summary", "content", "author__username")
+    date_hierarchy = "published_at"
+    ordering = ("-published_at", "-created_at")
+    list_per_page = 20
+    save_on_top = True
+    list_select_related = ("author",)
+    readonly_fields = ("banner_preview", "image_preview", "view", "created_at", "updated_at")
+    inlines = [ArticleFAQInline]
+    filter_horizontal = ("categories", "tags")
+    actions = ["make_published", "make_unpublished"]
+    fieldsets = (
+        ("اطلاعات اصلی", {
+            "fields": (
+                "title", "slug", "author",
+                ("art_type", "status"),
+                ("reading_time", "is_published", "published_at"),
+            ),
+            "description": "نام در نشانی را خالی بگذارید تا خودکار از روی عنوان ساخته شود. "
+                           "با فعال کردن «منتشر شده» مقاله در سایت نمایش داده می‌شود.",
+        }),
+        ("دسته‌بندی و برچسب", {
+            "fields": ("categories", "tags"),
+        }),
+        ("خلاصه و متن", {
+            "fields": ("summary", "short_description", "content"),
+            "description": "خلاصه در کارت مقاله و تگ توضیحات سئو استفاده می‌شود. "
+                           "برای ساخت خودکار فهرست مطالب، تیترهای اصلی متن را با H2 بنویسید.",
+        }),
+        ("تصاویر", {
+            "fields": ("art_banner", "banner_preview", "image", "image_preview", "image_alt"),
+            "description": "تصویر کاور در بالای صفحه مقاله و تصویر کارت در فهرست مقالات و صفحه اصلی نمایش داده می‌شود.",
+        }),
+        ("سئو", {
+            "fields": ("meta_title", "meta_description", "meta_keywords", "canonical_url"),
+            "classes": ("collapse",),
+            "description": "اگر خالی بمانند، عنوان و خلاصه مقاله به صورت خودکار استفاده می‌شوند.",
+        }),
+        ("آمار و زمان‌ها", {
+            "fields": ("view", "created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def get_urls(self):
+        custom = [
+            path(
+                "editor-upload/",
+                self.admin_site.admin_view(self.editor_upload),
+                name="core_article_editor_upload",
+            ),
+        ]
+        return custom + super().get_urls()
+
+    def get_changeform_initial_data(self, request):
+        data = super().get_changeform_initial_data(request)
+        data.setdefault("author", request.user.pk)
+        data.setdefault("reading_time", "5")
+        return data
+
+    def editor_upload(self, request):
+        """Uploads one picture from the content editor and returns its URL."""
+        if request.method != "POST":
+            return JsonResponse({"ok": False, "error": "درخواست نامعتبر است."}, status=405)
+        file = request.FILES.get("image")
+        if not file:
+            return JsonResponse({"ok": False, "error": "تصویری انتخاب نشده است."}, status=400)
+        if file.size > 5 * 1024 * 1024:
+            return JsonResponse({"ok": False, "error": "حجم تصویر بیشتر از ۵ مگابایت است."}, status=400)
+        ext = file.name.rsplit(".", 1)[-1].lower() if "." in file.name else ""
+        if ext not in ("jpg", "jpeg", "png", "webp"):
+            return JsonResponse({"ok": False, "error": "فقط تصویر JPG، PNG یا WebP مجاز است."}, status=400)
+        try:
+            image = Image.open(file)
+            image.verify()
+            file.seek(0)
+        except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
+            return JsonResponse({"ok": False, "error": "فایل تصویر معتبر نیست."}, status=400)
+        name = default_storage.save(f"blog/content/{uuid.uuid4().hex[:12]}.{ext}", file)
+        return JsonResponse({"ok": True, "url": default_storage.url(name)})
+
+    @admin.display(description="تصویر")
+    def thumb(self, obj):
+        return format_html(
+            '<img src="{}" alt="" style="width:78px;height:48px;object-fit:cover;border-radius:8px">',
+            obj.card_image_url,
+        )
+
+    @admin.display(description="نویسنده", ordering="author__username")
+    def author_name(self, obj):
+        return obj.author_display
+
+    @admin.display(description="وضعیت نمایش", ordering="status")
+    def status_chip(self, obj):
+        colors = {
+            Article.Status.NORMAL: "#6b7280",
+            Article.Status.TRENDING: "#323695",
+            Article.Status.TOP: "#b07400",
+            Article.Status.BEST: "#14683a",
+        }
+        color = colors.get(obj.status, "#333")
+        return format_html(
+            '<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+            'background:{};color:#fff;font-size:12px">{}</span>',
+            color, obj.get_status_display(),
+        )
+
+    @admin.display(description="پیش‌نمایش کاور")
+    def banner_preview(self, obj):
+        if not obj.art_banner:
+            return "بعد از ذخیره نمایش داده می‌شود."
+        return format_html(
+            '<img src="{}" alt="" style="max-width:360px;height:auto;border-radius:14px;'
+            'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
+            obj.art_banner.url,
+        )
+
+    @admin.display(description="پیش‌نمایش تصویر کارت")
+    def image_preview(self, obj):
+        if not obj.image:
+            return "بعد از ذخیره نمایش داده می‌شود."
+        return format_html(
+            '<img src="{}" alt="" style="max-width:300px;height:auto;border-radius:14px;'
+            'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
+            obj.image.url,
+        )
+
+    @admin.action(description="انتشار مقالات انتخاب‌شده")
+    def make_published(self, request, queryset):
+        now = timezone.now()
+        count = 0
+        for article in queryset:
+            fields = {"is_published": True}
+            if not article.published_at:
+                fields["published_at"] = now
+            Article.objects.filter(pk=article.pk).update(**fields)
+            count += 1
+        self.message_user(request, f"{count} مقاله منتشر شد.", messages.SUCCESS)
+
+    @admin.action(description="پیش‌نویس کردن مقالات انتخاب‌شده")
+    def make_unpublished(self, request, queryset):
+        count = queryset.update(is_published=False, updated_at=timezone.now())
+        self.message_user(request, f"{count} مقاله از انتشار خارج شد.", messages.SUCCESS)
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ("name", "email", "post_link", "short_body", "active", "created_at")
+    list_editable = ("active",)
+    list_filter = ("active", "created_at")
+    search_fields = ("name", "email", "body", "post__title")
+    date_hierarchy = "created_at"
+    list_select_related = ("post",)
+    list_per_page = 30
+    actions = ["approve", "reject"]
+
+    @admin.display(description="مقاله", ordering="post__title")
+    def post_link(self, obj):
+        url = reverse("admin:core_article_change", args=[obj.post_id])
+        return format_html('<a href="{}">{}</a>', url, obj.post.title)
+
+    @admin.display(description="متن دیدگاه")
+    def short_body(self, obj):
+        text = obj.body or ""
+        return text if len(text) <= 70 else text[:70] + "…"
+
+    @admin.action(description="تایید دیدگاه‌های انتخاب‌شده")
+    def approve(self, request, queryset):
+        count = queryset.update(active=True)
+        self.message_user(request, f"{count} دیدگاه تایید شد.", messages.SUCCESS)
+
+    @admin.action(description="لغو تایید دیدگاه‌های انتخاب‌شده")
+    def reject(self, request, queryset):
+        count = queryset.update(active=False)
+        self.message_user(request, f"{count} دیدگاه از نمایش خارج شد.", messages.SUCCESS)

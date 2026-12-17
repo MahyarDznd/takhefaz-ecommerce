@@ -13,7 +13,8 @@ from django.views.generic import TemplateView
 from datetime import timedelta
 
 from . import cart
-from .catalog import BLOG_POSTS, CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots
+from .blog import home_articles
+from .catalog import CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots
 from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketReplyForm
 from .models import (
     ConsultationRequest,
@@ -74,7 +75,7 @@ class HomeView(TemplateView):
         ctx["stats"] = STATS
         ctx["perks"] = PERKS
         ctx["partners"] = PARTNERS
-        ctx["blog_posts"] = BLOG_POSTS
+        ctx["blog_posts"] = home_articles(4)
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
         return ctx
 

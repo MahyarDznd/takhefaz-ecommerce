@@ -8,6 +8,7 @@ NAV_LINKS = [
     {"title": "صفحه اصلی", "url_name": "core:home"},
     {"title": "پروژه‌ها", "url_name": "core:projects"},
     {"title": "محصولات", "url_name": "core:products"},
+    {"title": "مقالات", "url_name": "core:blog"},
     {"title": "درباره ما", "url_name": "core:about"},
     {"title": "تماس با ما", "url_name": "core:contact"},
 ]
@@ -23,6 +24,7 @@ def mobile_nav(request):
         "call_url": f"tel:{settings.CONTACT['mobile']}",
         "consult_active": view_name == "core:contact",
         "products_active": view_name in ("core:products", "core:product"),
+        "blog_active": view_name in ("core:blog", "core:blog_detail"),
     }
 
 

@@ -7,16 +7,16 @@
   <meta name="description" content="{% block meta_description %}{{ SITE_NAME }}؛ طراحی، ساخت و نصب حفاظ روی دیوار (شاخ گوزنی)، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی با کیفیت بالا و ارسال به سراسر کشور.{% endblock %}">
   <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large{% endblock %}">
   <meta name="theme-color" content="#101216">
-  <link rel="canonical" href="{{ SITE_URL }}{% block canonical_path %}{{ request.path }}{% endblock %}">
+  <link rel="canonical" href="{% block canonical_url %}{{ SITE_URL }}{{ request.path }}{% endblock %}">
 
   {# Open Graph / Twitter #}
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:locale" content="fa_IR">
   <meta property="og:site_name" content="{{ SITE_NAME }}">
   <meta property="og:title" content="{% block og_title %}{{ SITE_NAME }} | حفاظ و درب فلزی حیاط{% endblock %}">
   <meta property="og:description" content="{% block og_description %}طراحی، ساخت و نصب حفاظ و درب فلزی مطابق اندازه ساختمان شما.{% endblock %}">
   <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
-  <meta property="og:image" content="{{ SITE_URL }}{% static 'img/og-image.jpg' %}">
+  {% block og_image %}<meta property="og:image" content="{{ SITE_URL }}{% static 'img/og-image.jpg' %}">{% endblock %}
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon.png' %}">

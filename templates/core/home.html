@@ -34,7 +34,7 @@
   {% include "partials/stats.html" %}
   {% include "partials/catalog.html" %}
   {% include "partials/partners.html" %}
-  {% include "partials/blog.html" %}
+  {% if blog_posts %}{% include "partials/blog.html" %}{% endif %}
 {% endblock %}
 
 {% block extra_js %}

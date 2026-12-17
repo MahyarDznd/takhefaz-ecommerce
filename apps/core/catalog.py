@@ -118,15 +118,6 @@ PARTNERS = [
     {"name": "شرکت کاوش ساخت", "logo": ""},
 ]
 
-# Sample posts — replace with a Post model later (url should point to the post page).
-BLOG_POSTS = [
-    {"title": "راهنمای انتخاب حفاظ روی دیوار؛ شاخ گوزنی یا میل‌گرد؟", "excerpt": "تفاوت طرح‌های آبشاری، بوته‌ای، لیلیوم و لاله‌ای و اینکه کدام برای دیوار حیاط شما مناسب‌تر است.", "category": "حفاظ روی دیوار", "date": "۱۴۰۵/۰۹/۱۸", "read": "۶ دقیقه", "image": "img/categories/wall-guard.webp", "url": "#blog"},
-    {"title": "درب آکاردئونی یا کرکره؟ کدام برای پارکینگ بهتر است", "excerpt": "مقایسه فضای مورد نیاز، امنیت و هزینه نگهداری دو گزینه رایج برای ورودی پارکینگ.", "category": "درب آکاردئونی", "date": "۱۴۰۵/۰۹/۰۵", "read": "۵ دقیقه", "image": "img/categories/accordion-door.webp", "url": "#blog"},
-    {"title": "تفاوت درب ویلایی CNC، فرفورژه و ساده چیست؟", "excerpt": "سه سبک رایج درب حیاط را از نظر ظاهر، استحکام و تناسب با نمای ساختمان بررسی می‌کنیم.", "category": "درب ویلایی", "date": "۱۴۰۵/۰۸/۲۲", "read": "۷ دقیقه", "image": "img/categories/villa-door.webp", "url": "#blog"},
-    {"title": "اندازه‌گیری درست حفاظ پنجره؛ چند نکته که باید بدانید", "excerpt": "قبل از سفارش حفاظ پنجره، این نکات اندازه‌گیری را رعایت کنید تا نصب بدون مشکل انجام شود.", "category": "حفاظ جلو پنجره", "date": "۱۴۰۵/۰۸/۰۸", "read": "۴ دقیقه", "image": "img/categories/window-guard.webp", "url": "#blog"},
-]
-
-
 def categories_by_slug():
     return {c["slug"]: c for c in CATEGORIES}
 

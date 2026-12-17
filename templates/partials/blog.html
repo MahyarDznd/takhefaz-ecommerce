@@ -1,4 +1,4 @@
-{% load static %}
+{% load static site_extras %}
 <section class="blog" id="blog" aria-labelledby="blog-title">
   <div class="container">
     <header class="sec-head sec-head--row">
@@ -6,7 +6,7 @@
         <h2 class="sec-head__title" id="blog-title">مقالات و راهنمای خرید</h2>
         <p class="sec-head__lead">نکته‌های کاربردی برای انتخاب، اندازه‌گیری و نگهداری حفاظ و درب فلزی.</p>
       </div>
-      <a class="btn btn--outline" href="#blog">
+      <a class="btn btn--outline" href="{% url 'core:blog' %}">
         همه مقالات
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
       </a>
@@ -16,18 +16,19 @@
       {% for post in blog_posts %}
       <li class="blog__item">
         <article class="post">
-          <a class="post__media" href="{{ post.url }}" tabindex="-1" aria-hidden="true">
-            <img src="{% static post.image %}" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <span class="post__cat">{{ post.category }}</span>
+          <a class="post__media" href="{{ post.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            <img src="{{ post.card_image_url }}" alt="" width="640" height="400" loading="lazy" decoding="async">
+            {% if post.primary_category %}<span class="post__cat">{{ post.primary_category.name }}</span>{% endif %}
+            {% if post.status_label %}<span class="post__badge">{{ post.status_label }}</span>{% endif %}
           </a>
           <div class="post__body">
             <p class="post__meta">
-              <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>{{ post.date }}</span>
-              <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ post.read }}</span>
+              <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>{{ post.effective_date|jalali }}</span>
+              <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ post.reading_time|default:"5"|fa_digits }} دقیقه</span>
             </p>
-            <h3 class="post__title"><a href="{{ post.url }}">{{ post.title }}</a></h3>
-            <p class="post__excerpt">{{ post.excerpt }}</p>
-            <a class="post__more" href="{{ post.url }}" aria-label="ادامه مطلب: {{ post.title }}">
+            <h3 class="post__title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+            <p class="post__excerpt">{{ post.short_description|default:post.summary|truncatechars:130 }}</p>
+            <a class="post__more" href="{{ post.get_absolute_url }}" aria-label="ادامه مطلب: {{ post.title }}">
               ادامه مطلب
               <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
             </a>

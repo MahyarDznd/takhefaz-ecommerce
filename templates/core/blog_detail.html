@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}{{ article.meta_title|default:article.title }} | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}{{ article.meta_description|default:article.summary|truncatechars:160 }}{% endblock %}
+{% block robots %}{% if article.is_published %}index, follow, max-image-preview:large{% else %}noindex, nofollow{% endif %}{% endblock %}
+{% block canonical_url %}{% if article.canonical_url %}{{ article.canonical_url }}{% else %}{{ share_url }}{% endif %}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.meta_title|default:article.title }}{% endblock %}
+{% block og_description %}{{ article.meta_description|default:article.summary|truncatechars:160 }}{% endblock %}
+{% block og_image %}
+  <meta property="og:image" content="{{ SITE_URL }}{{ article.banner_image_url }}">
+  <meta property="og:image:alt" content="{{ article.image_alt|default:article.title }}">
+  <meta name="twitter:image" content="{{ SITE_URL }}{{ article.banner_image_url }}">
+{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/projects.css' %}">
+  <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% endblock %}
+
+{% block jsonld %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "{{ article.title|escapejs }}",
+    "description": "{{ article.meta_description|default:article.summary|escapejs }}",
+    "image": ["{{ SITE_URL }}{{ article.banner_image_url }}"],
+    "datePublished": "{% if article.published_at %}{{ article.published_at|date:'c' }}{% else %}{{ article.created_at|date:'c' }}{% endif %}",
+    "dateModified": "{{ article.updated_at|date:'c' }}",
+    "inLanguage": "fa-IR",
+    "author": {"@type": "Person", "name": "{{ article.author_display|escapejs }}"},
+    "publisher": {
+      "@type": "Organization",
+      "name": "{{ SITE_NAME|escapejs }}",
+      "logo": {"@type": "ImageObject", "url": "{{ SITE_URL }}{% static 'img/logo.png' %}"}
+    },
+    "mainEntityOfPage": {"@type": "WebPage", "@id": "{{ share_url|escapejs }}"}
+    {% if article.primary_category %}, "articleSection": "{{ article.primary_category.name|escapejs }}"{% endif %}
+    {% if faqs %},
+    "mainEntity": [
+      {% for f in faqs %}
+      {"@type": "Question", "name": "{{ f.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ f.answer|escapejs }}"}}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+    {% endif %}
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "خانه", "item": "{{ SITE_URL }}/"},
+      {"@type": "ListItem", "position": 2, "name": "مقالات", "item": "{{ SITE_URL }}{% url 'core:blog' %}"},
+      {"@type": "ListItem", "position": 3, "name": "{{ article.title|escapejs }}", "item": "{{ share_url|escapejs }}"}
+    ]
+  }
+  </script>
+  {% if faqs %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {% for f in faqs %}
+      {"@type": "Question", "name": "{{ f.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ f.answer|escapejs }}"}}{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+  </script>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="bdpage">
+
+  <!-- ================= Article header ================= -->
+  <header class="bdhero">
+    <span class="bdhero__glow" aria-hidden="true"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">خانه</a></li>
+          <li><a href="{% url 'core:blog' %}">مقالات</a></li>
+          {% if article.primary_category %}
+          <li><a href="{% url 'core:blog' %}?cat={{ article.primary_category.slug|urlencode }}#articles">{{ article.primary_category.name }}</a></li>
+          {% endif %}
+          <li><span aria-current="page">{{ article.title|truncatechars:42 }}</span></li>
+        </ol>
+      </nav>
+
+      <div class="bdhero__inner">
+        <div class="bdhero__kicker">
+          {% if article.primary_category %}
+          <span class="kicker">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-tag"/></svg>
+            {{ article.primary_category.name }}
+          </span>
+          {% endif %}
+          {% if article.status_label %}
+          <span class="bdstatus bdstatus--{{ article.status_tone }}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-star"/></svg>
+            {{ article.status_label }}
+          </span>
+          {% endif %}
+        </div>
+
+        <h1 class="bdhero__title">{{ article.title }}</h1>
+        {% if article.summary %}<p class="bdhero__lead">{{ article.summary }}</p>{% endif %}
+      </div>
+
+      <div class="bdcover">
+        <figure class="bdcover__frame">
+          <img src="{{ article.banner_image_url }}" alt="{{ article.image_alt|default:article.title }}" width="1170" height="562" fetchpriority="high" decoding="async">
+          <figcaption class="bdcover__meta">
+            <span class="bdcover__author">
+              <span class="bdcover__avatar" aria-hidden="true">{{ article.author_initial }}</span>
+              {{ article.author_display }}
+            </span>
+            <span class="bdcover__chip">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>
+              {{ article.effective_date|jalali }}
+            </span>
+            <span class="bdcover__chip">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+              {{ article.reading_time|default:"5"|fa_digits }} دقیقه مطالعه
+            </span>
+            <span class="bdcover__chip">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-eye"/></svg>
+              {{ article.view|fa_digits }} بازدید
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Content + sidebar ================= -->
+  <div class="bdmain">
+    <div class="container">
+      <div class="bdgrid">
+
+        <article class="bdarticle">
+          {% if toc_items %}
+          <details class="bd-toc" open>
+            <summary>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"/></svg>
+              <span>فهرست مطالب</span>
+              <svg class="icon icon--sm bd-toc__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </summary>
+            <ol>
+              {% for item in toc_items %}
+              <li><a href="#{{ item.id }}">{{ item.title }}</a></li>
+              {% endfor %}
+            </ol>
+          </details>
+          {% endif %}
+
+          <div class="bdcontent">
+            {{ content_html|safe }}
+          </div>
+
+          <div class="bdmeta">
+            <div class="bd-tags">
+              {% with tags=article.tags.all %}
+              {% if tags %}
+              <span class="bd-tags__label">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-tag"/></svg>
+                برچسب‌ها:
+              </span>
+              {% for t in tags %}
+              <a href="{% url 'core:blog' %}?tag={{ t.slug|urlencode }}#articles">{{ t.name }}</a>
+              {% endfor %}
+              {% endif %}
+              {% endwith %}
+            </div>
+
+            <div class="bd-share">
+              <span class="bd-share__label">اشتراک‌گذاری:</span>
+              <a class="bd-share__btn" href="https://t.me/share/url?url={{ share_url|urlencode }}&amp;text={{ share_title|urlencode }}" target="_blank" rel="noopener nofollow" aria-label="اشتراک در تلگرام">
+                <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>
+                تلگرام
+              </a>
+              <a class="bd-share__btn" href="https://wa.me/?text={{ share_title|urlencode }}%20{{ share_url|urlencode }}" target="_blank" rel="noopener nofollow" aria-label="اشتراک در واتساپ">
+                <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+                واتساپ
+              </a>
+              <button class="bd-share__btn" type="button" data-copy-url="{{ share_url }}" aria-label="کپی لینک مقاله">
+                <svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>
+                <span data-copy-label>کپی لینک</span>
+              </button>
+            </div>
+          </div>
+
+          {% if faqs %}
+          <section class="bdblock" aria-labelledby="faq-title">
+            <h2 class="bdblock__title" id="faq-title">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chat"/></svg>
+              پرسش‌های متداول
+              <span class="bdblock__count">{{ faqs|length|fa_digits }}</span>
+            </h2>
+            <div class="bd-faqs">
+              {% for f in faqs %}
+              <details class="bdfaq"{% if forloop.first %} open{% endif %}>
+                <summary>
+                  <span>{{ f.question }}</span>
+                  <svg class="icon icon--sm bdfaq__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </summary>
+                <div class="bdfaq__a">{{ f.answer|linebreaksbr }}</div>
+              </details>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
+
+          <section class="bdblock" id="comments" aria-labelledby="comments-title">
+            <h2 class="bdblock__title" id="comments-title">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chat"/></svg>
+              دیدگاه‌ها
+              <span class="bdblock__count">{{ comment_count|fa_digits }}</span>
+            </h2>
+
+            {% if comment_sent %}
+            <div class="bdc__notice bdc__notice--ok" role="status">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <span>دیدگاه شما ثبت شد و پس از تایید مدیر نمایش داده می‌شود. ممنون از همراهی شما!</span>
+            </div>
+            {% elif comment_error %}
+            <div class="bdc__notice bdc__notice--err" role="alert">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+              <span>لطفاً خطاهای فرم را برطرف کنید و دوباره ارسال کنید.</span>
+            </div>
+            {% endif %}
+
+            {% if comments %}
+            <div class="bdc">
+              {% for c in comments %}
+              <div class="bdc__item">
+                <span class="bdc__avatar" aria-hidden="true">{{ c.name|slice:":1" }}</span>
+                <div class="bdc__body">
+                  <div class="bdc__head">
+                    <span class="bdc__name">{{ c.name }}</span>
+                    <span class="bdc__date">
+                      <svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-calendar"/></svg>
+                      {{ c.created_at|jalali }}
+                    </span>
+                  </div>
+                  <p class="bdc__text">{{ c.body|linebreaksbr }}</p>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="bdc__empty">هنوز دیدگاهی ثبت نشده است. اولین نفر باشید و دیدگاه خود را بنویسید.</p>
+            {% endif %}
+
+            <form class="bdcform" method="post" action="{{ article.get_absolute_url }}#comments" novalidate>
+              {% csrf_token %}
+              <h3 class="bdcform__title">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user-edit"/></svg>
+                ثبت دیدگاه
+              </h3>
+              <p class="bdcform__note">ایمیل شما منتشر نمی‌شود. دیدگاه پس از تایید مدیر در همین صفحه نمایش داده می‌شود.</p>
+
+              <div class="bdcform__grid">
+                <div class="bdfield{% if comment_form.name.errors %} has-error{% endif %}">
+                  <label for="{{ comment_form.name.id_for_label }}">نام شما</label>
+                  <input id="{{ comment_form.name.id_for_label }}" name="name" type="text" value="{{ comment_form.name.value|default:'' }}" placeholder="مثلاً علی رضایی" maxlength="150" autocomplete="name" required>
+                  {% if comment_form.name.errors %}<p class="bdfield__err">{{ comment_form.name.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="bdfield{% if comment_form.email.errors %} has-error{% endif %}">
+                  <label for="{{ comment_form.email.id_for_label }}">ایمیل</label>
+                  <input id="{{ comment_form.email.id_for_label }}" name="email" type="email" value="{{ comment_form.email.value|default:'' }}" placeholder="name@example.com" maxlength="254" autocomplete="email" dir="ltr" required>
+                  {% if comment_form.email.errors %}<p class="bdfield__err">{{ comment_form.email.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="bdfield bdcform__full{% if comment_form.body.errors %} has-error{% endif %}">
+                  <label for="{{ comment_form.body.id_for_label }}">متن دیدگاه</label>
+                  <textarea id="{{ comment_form.body.id_for_label }}" name="body" rows="5" maxlength="2000" placeholder="دیدگاه خود را بنویسید…" required>{{ comment_form.body.value|default:'' }}</textarea>
+                  {% if comment_form.body.errors %}<p class="bdfield__err">{{ comment_form.body.errors.0 }}</p>{% endif %}
+                </div>
+              </div>
+
+              <div class="bdhp" aria-hidden="true">
+                <label>وب‌سایت<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+              </div>
+
+              <div class="bdcform__submit">
+                <button class="btn btn--brass" type="submit">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-send"/></svg>
+                  ارسال دیدگاه
+                </button>
+                <span class="bdcform__hint">نشانی ایمیل شما نزد ما محفوظ می‌ماند.</span>
+              </div>
+            </form>
+          </section>
+
+          {% if related_articles %}
+          <section class="bdrelated" aria-labelledby="related-title">
+            <div class="bdrelated__head">
+              <h2 class="bdrelated__title" id="related-title">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+                مقالات مرتبط
+              </h2>
+              <a class="link-more" href="{% url 'core:blog' %}">
+                همه مقالات
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+              </a>
+            </div>
+            <ul class="blgrid blgrid--related">
+              {% for post in related_articles %}
+              <li class="blgrid__item">
+                {% include "partials/blog-card.html" with post=post %}
+              </li>
+              {% endfor %}
+            </ul>
+          </section>
+          {% endif %}
+        </article>
+
+        <aside class="bdside" aria-label="ستون کناری">
+          <div class="bdside__inner">
+
+            <div class="bdcta">
+              <span class="bdcta__icon">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>
+              </span>
+              <h2 class="bdcta__title">مشاوره رایگان تک‌حفاظ</h2>
+              <p class="bdcta__text">اندازه و طرح مورد نظرتان را بگویید تا کارشناس ما بهترین گزینه و قیمت را پیشنهاد دهد.</p>
+              <a class="bdcta__phone" href="tel:{{ CONTACT.mobile }}">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+                <span>
+                  <small>تماس مستقیم با کارشناس</small>
+                  <strong dir="ltr">{{ CONTACT.mobile_display }}</strong>
+                </span>
+              </a>
+              <a class="btn btn--brass" href="{% url 'core:contact' %}#consult-form">
+                درخواست مشاوره
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+              </a>
+            </div>
+
+            {% if popular_articles %}
+            <section class="bdside__box" aria-labelledby="popular-title">
+              <h2 class="bdside__title" id="popular-title">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-flame"/></svg>
+                مقالات پربازدید
+              </h2>
+              <div class="bdpop">
+                {% for p in popular_articles %}
+                <a class="bdpop__item" href="{{ p.get_absolute_url }}">
+                  <span class="bdpop__thumb">
+                    <img src="{{ p.card_image_url }}" alt="" width="136" height="100" loading="lazy" decoding="async">
+                  </span>
+                  <span class="bdpop__text">
+                    <span class="bdpop__name">{{ p.title }}</span>
+                    <span class="bdpop__meta">
+                      <span><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>{{ p.effective_date|jalali }}</span>
+                      <span><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>{{ p.view|fa_digits }}</span>
+                    </span>
+                  </span>
+                </a>
+                {% endfor %}
+              </div>
+            </section>
+            {% endif %}
+
+            {% if categories %}
+            <section class="bdside__box" aria-labelledby="cats-title">
+              <h2 class="bdside__title" id="cats-title">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+                دسته‌بندی مقالات
+              </h2>
+              <nav class="bdcats" aria-label="دسته‌بندی مقالات">
+                {% for c in categories %}
+                <a href="{% url 'core:blog' %}?cat={{ c.slug|urlencode }}#articles">
+                  {{ c.name }}
+                  <span>{{ c.count|fa_digits }}</span>
+                </a>
+                {% endfor %}
+              </nav>
+            </section>
+            {% endif %}
+
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/blog.js' %}" defer></script>
+{% endblock %}

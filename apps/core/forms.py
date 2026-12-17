@@ -124,6 +124,37 @@ class TicketReplyForm(forms.Form):
     )
 
 
+class BlogCommentForm(forms.Form):
+    """Reader comment on an article. Comments are saved inactive until approved."""
+
+    name = forms.CharField(
+        max_length=150, min_length=2, strip=True,
+        error_messages={"required": "نام خود را وارد کنید.", "min_length": "نام را کامل‌تر وارد کنید."},
+    )
+    email = forms.EmailField(
+        max_length=254,
+        error_messages={"required": "ایمیل را وارد کنید.", "invalid": "ایمیل معتبر نیست."},
+    )
+    body = forms.CharField(
+        max_length=2000, min_length=5, strip=True,
+        widget=forms.Textarea(attrs={"rows": 5, "maxlength": 2000, "placeholder": "دیدگاه خود را بنویسید…"}),
+        error_messages={
+            "required": "متن دیدگاه را بنویسید.",
+            "min_length": "دیدگاه را کامل‌تر بنویسید.",
+            "max_length": "دیدگاه حداکثر ۲۰۰۰ کاراکتر است.",
+        },
+    )
+    website = forms.CharField(required=False)  # honeypot
+
+    def clean_name(self):
+        return self.cleaned_data["name"].strip()
+
+    def clean_website(self):
+        if self.cleaned_data.get("website"):
+            raise forms.ValidationError("spam")
+        return ""
+
+
 class CheckoutForm(forms.Form):
     """Recipient, address and shipping for a new order."""
 

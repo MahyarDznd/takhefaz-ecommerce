@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% load static site_extras %}
+
+{% block title %}مقالات و راهنمای خرید حفاظ و درب فلزی | {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}مجله {{ SITE_NAME }}؛ راهنمای انتخاب و خرید حفاظ شاخ گوزنی، درب آکاردئونی، حفاظ پنجره و درب ویلایی، نکات اندازه‌گیری و نصب و مقایسه طرح‌ها.{% endblock %}
+{% block og_title %}مقالات و راهنمای خرید — {{ SITE_NAME }}{% endblock %}
+{% block og_description %}راهنمای انتخاب، اندازه‌گیری و نگهداری حفاظ و درب فلزی حیاط و ویلا.{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/projects.css' %}">
+  <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="blog-page">
+
+  <!-- ================= Page header ================= -->
+  <section class="blhero" aria-labelledby="blhero-title">
+    <span class="blhero__glow" aria-hidden="true"></span>
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">خانه</a></li>
+          <li><span aria-current="page">مقالات</span></li>
+        </ol>
+      </nav>
+
+      <div class="blhero__row">
+        <div class="blhero__text">
+          <span class="kicker">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+            مجله تک‌حفاظ
+          </span>
+          <h1 class="blhero__title" id="blhero-title">مقالات و راهنمای خرید حفاظ و درب فلزی</h1>
+          <p class="blhero__lead">
+            از انتخاب طرح شاخ گوزنی تا اندازه‌گیری پنجره و مقایسه درب آکاردئونی و کرکره؛
+            هر چیزی که برای انتخاب درست حفاظ و درب حیاط باید بدانید، ساده و کاربردی نوشته‌ایم.
+          </p>
+
+          <ul class="blhero__stats">
+            <li class="blstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+              <span><strong>{{ total_count|fa_digits }}</strong><small>مقاله منتشرشده</small></span>
+            </li>
+            <li class="blstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
+              <span><strong>{{ categories|length|fa_digits }}</strong><small>دسته‌بندی</small></span>
+            </li>
+            <li class="blstat">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+              <span><strong>هفتگی</strong><small>به‌روزرسانی مقالات</small></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <form class="blsearch" role="search" action="{% url 'core:blog' %}" method="get">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr-only" for="blog-search">جستجو در مقالات</label>
+        <input id="blog-search" type="search" name="q" value="{{ query }}" placeholder="جستجو در مقالات… مثلاً قیمت شاخ گوزنی" autocomplete="off">
+        <button class="btn btn--brass" type="submit">جستجو</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= Filters + list ================= -->
+  <section class="blbody" id="articles" aria-labelledby="bllist-title">
+    <div class="container">
+
+      <div class="blfilters">
+        <nav class="blchips" aria-label="فیلتر دسته‌بندی مقالات">
+          <a class="blchip{% if not active_category and not active_tag %} is-active{% endif %}" href="{% url 'core:blog' %}{% if query %}?q={{ query|urlencode }}{% endif %}#articles">
+            همه مقالات <span>{{ total_count|fa_digits }}</span>
+          </a>
+          {% for c in categories %}
+          <a class="blchip{% if active_category and active_category.pk == c.pk %} is-active{% endif %}" href="{% url 'core:blog' %}?cat={{ c.slug|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}#articles">
+            {{ c.name }} <span>{{ c.count|fa_digits }}</span>
+          </a>
+          {% endfor %}
+        </nav>
+
+        {% if tags %}
+        <div class="bltags-row">
+          <span>برچسب‌ها:</span>
+          {% for t in tags %}
+          <a class="bltag-link{% if active_tag and active_tag.pk == t.pk %} is-active{% endif %}" href="{% url 'core:blog' %}?tag={{ t.slug|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}#articles">{{ t.name }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <header class="bllist__head">
+        <div>
+          <h2 class="bllist__title" id="bllist-title">
+            {% if query %}نتایج جستجو برای «{{ query }}»
+            {% elif active_category %}{{ active_category.name }}
+            {% elif active_tag %}برچسب «{{ active_tag.name }}»
+            {% else %}تازه‌ترین مقالات{% endif %}
+          </h2>
+          <p class="bllist__count">
+            {{ result_count|fa_digits }} مقاله
+            {% if page_obj.paginator.num_pages > 1 %}— صفحه {{ page_obj.number|fa_digits }} از {{ page_obj.paginator.num_pages|fa_digits }}{% endif %}
+          </p>
+        </div>
+
+        {% if query or active_category or active_tag %}
+        <div class="bllist__actions">
+          {% if active_category %}
+          <span class="bl-active">
+            دسته: {{ active_category.name }}
+            <a href="{% url 'core:blog' %}{% if query %}?q={{ query|urlencode }}{% endif %}#articles" aria-label="حذف فیلتر دسته‌بندی">
+              <svg class="icon" width="11" height="11" aria-hidden="true"><use href="#i-close"/></svg>
+            </a>
+          </span>
+          {% endif %}
+          {% if active_tag %}
+          <span class="bl-active">
+            برچسب: {{ active_tag.name }}
+            <a href="{% url 'core:blog' %}{% if query %}?q={{ query|urlencode }}{% endif %}#articles" aria-label="حذف فیلتر برچسب">
+              <svg class="icon" width="11" height="11" aria-hidden="true"><use href="#i-close"/></svg>
+            </a>
+          </span>
+          {% endif %}
+          {% if query %}
+          <span class="bl-active">
+            جستجو: {{ query|truncatechars:26 }}
+            <a href="{% url 'core:blog' %}{% if active_category %}?cat={{ active_category.slug|urlencode }}{% endif %}#articles" aria-label="پاک کردن جستجو">
+              <svg class="icon" width="11" height="11" aria-hidden="true"><use href="#i-close"/></svg>
+            </a>
+          </span>
+          {% endif %}
+          <a class="link-more" href="{% url 'core:blog' %}#articles">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-close"/></svg>
+            حذف همه فیلترها
+          </a>
+        </div>
+        {% endif %}
+      </header>
+
+      {% if articles %}
+      <ul class="blgrid">
+        {% for post in articles %}
+        <li class="blgrid__item">
+          {% include "partials/blog-card.html" with post=post %}
+        </li>
+        {% endfor %}
+      </ul>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pager" aria-label="صفحه‌بندی مقالات">
+        {% if page_obj.has_next %}
+        <a class="pager__btn" href="?page={{ page_obj.next_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if active_category %}&amp;cat={{ active_category.slug|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag.slug|urlencode }}{% endif %}#articles" rel="next" aria-label="صفحه بعدی">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          <span>بعدی</span>
+        </a>
+        {% else %}
+        <span class="pager__btn is-disabled" aria-hidden="true">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+          <span>بعدی</span>
+        </span>
+        {% endif %}
+
+        <ol class="pager__nums">
+          {% for num in page_range %}
+            {% if num == page_obj.paginator.ELLIPSIS %}
+            <li><span class="pager__num is-disabled" aria-hidden="true">{{ num }}</span></li>
+            {% elif num == page_obj.number %}
+            <li><span class="pager__num is-active" aria-current="page">{{ num }}</span></li>
+            {% else %}
+            <li><a class="pager__num" href="?page={{ num }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if active_category %}&amp;cat={{ active_category.slug|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag.slug|urlencode }}{% endif %}#articles">{{ num }}</a></li>
+            {% endif %}
+          {% endfor %}
+        </ol>
+
+        {% if page_obj.has_previous %}
+        <a class="pager__btn" href="?page={{ page_obj.previous_page_number }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if active_category %}&amp;cat={{ active_category.slug|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag.slug|urlencode }}{% endif %}#articles" rel="prev" aria-label="صفحه قبلی">
+          <span>قبلی</span>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </a>
+        {% else %}
+        <span class="pager__btn is-disabled" aria-hidden="true">
+          <span>قبلی</span>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </span>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="blempty">
+        <span class="blempty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-book"/></svg></span>
+        <strong>
+          {% if query %}مقاله‌ای با این عبارت پیدا نشد.
+          {% elif active_category or active_tag %}در این بخش هنوز مقاله‌ای منتشر نشده است.
+          {% else %}هنوز مقاله‌ای منتشر نشده است.{% endif %}
+        </strong>
+        <p>
+          {% if query or active_category or active_tag %}
+            عبارت دیگری را امتحان کنید یا همه مقالات را ببینید.
+          {% else %}
+            به‌زودی راهنماها و مقالات جدید در این بخش منتشر می‌شود.
+          {% endif %}
+        </p>
+        <div class="blempty__actions">
+          <a class="btn btn--brass btn--sm" href="{% url 'core:blog' %}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+            مشاهده همه مقالات
+          </a>
+          <a class="btn btn--outline btn--sm" href="{% url 'core:home' %}">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            بازگشت به صفحه اصلی
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </section>
+</div>
+{% endblock %}

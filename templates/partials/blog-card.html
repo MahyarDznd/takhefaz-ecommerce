@@ -1,0 +1,26 @@
+{% load site_extras %}
+<article class="post blcard">
+  <a class="post__media" href="{{ post.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{{ post.card_image_url }}" alt="{{ post.image_alt|default:post.title }}" width="640" height="400" loading="lazy" decoding="async">
+    {% if post.primary_category %}<span class="post__cat">{{ post.primary_category.name }}</span>{% endif %}
+    {% if post.status_label %}<span class="post__badge">{{ post.status_label }}</span>{% endif %}
+  </a>
+  <div class="post__body">
+    <p class="post__meta">
+      <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-calendar"/></svg>{{ post.effective_date|jalali }}</span>
+      <span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>{{ post.reading_time|default:"5"|fa_digits }} دقیقه مطالعه</span>
+    </p>
+    <h3 class="post__title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+    <p class="post__excerpt">{{ post.short_description|default:post.summary|truncatechars:125 }}</p>
+    <div class="blcard__foot">
+      <span class="blcard__author">
+        <span class="blcard__avatar" aria-hidden="true">{{ post.author_initial }}</span>
+        <span>{{ post.author_display }}</span>
+      </span>
+      <a class="post__more" href="{{ post.get_absolute_url }}" aria-label="ادامه مطلب: {{ post.title }}">
+        ادامه مطلب
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      </a>
+    </div>
+  </div>
+</article>

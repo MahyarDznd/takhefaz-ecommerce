@@ -39,6 +39,14 @@ static/        css, js, img, fonts
 - Projects page cards reuse the landing card style (`.bcard`) plus the «توضیحات پروژه» block (`.pjdesc`); on phones the grid stays two cards per row.
 - Palette: `--brass #f0b429` and `--navy #323695` in `css/base.css` (`--accent` = navy).
 
+## Blog
+- URLs: `/blog/` (search `?q=`, category `?cat=`, tag `?tag=`, pages `?page=`, 9 articles per page) and `/blog/<slug>/` (cover, table of contents, FAQ, comments, related articles). `/sitemap.xml` includes published articles.
+- Models in `apps/core/models.py`: `BlogCategory`, `Tag`, `Article`, `Comment`, `ArticleFAQ`. Selectors and views live in `apps/core/blog.py`; the comment form is `BlogCommentForm` in `apps/core/forms.py`.
+- Templates: `templates/core/blog.html`, `templates/core/blog_detail.html`, `templates/partials/blog-card.html` and the home section `templates/partials/blog.html`. Styles: `static/css/blog.css`; table of contents and copy-link script: `static/js/blog.js`. Colors come from the tokens in `static/css/base.css`.
+- Admin: `/admin/` → هسته سایت → مقالات, دسته‌بندی مقالات, برچسب‌ها, دیدگاه‌ها. The article form has sections for content, inline FAQs, categories/tags, cover and card images, and SEO fields, plus publish/unpublish actions. New comments wait for approval; the comments list has approve/reject actions.
+- Content editor: `static/admin/js/blog-editor.js` + `static/admin/css/blog-editor.css` turn the content textarea into an RTL rich text editor (H2/H3, lists, quote, link, image upload up to 5 MB, HTML source view). Uploaded images go to `MEDIA_ROOT/blog/content/` through `/admin/core/article/editor-upload/` (JPG, PNG or WebP).
+- Migrations: `0009` creates the blog tables; `0010_seed_blog` adds four sample articles, categories, tags and FAQs with an editor user (`takhefaz_editor`, unusable password) and copies sample images from `static/img/` to `MEDIA_ROOT/article/photos/`. Article slugs allow Persian characters; the URL is `/blog/<slug>/`.
+
 ## Auth pages (login / register)
 - URLs: `/login/` (password or one-time code), `/register/`, `/verify/`
 - Code: `apps/accounts/` (OTP model, forms, views, admin), `templates/accounts/`, `static/css/auth.css`, `static/js/auth.js`
@@ -96,5 +104,5 @@ static/        css, js, img, fonts
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`
 - Catalog: `partials/catalog.html`; set `CATALOG_URL` (env) to the PDF to enable the download button
 - Partners marquee: `PARTNERS` in `catalog.py` (set `logo` to a static path for real logos), pure CSS animation
-- Blog: `BLOG_POSTS` in `catalog.py` (sample posts)
+- Blog: `Article` model (see the Blog section above); home section `partials/blog.html`, latest articles from `home_articles()` in `apps/core/blog.py`. The old static `BLOG_POSTS` list was removed.
 - Footer: `partials/footer.html` + `css/footer.css`; paste licence HTML via env `LICENSE_ENAMAD_HTML`, `LICENSE_SAMANDEHI_HTML`

@@ -650,3 +650,311 @@ class Payment(models.Model):
     @property
     def status_tone(self) -> str:
         return self.STATUS_TONES.get(self.status, "info")
+
+
+# --- Blog ---------------------------------------------------------------------
+
+BLOG_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+
+
+def smart_truncate(text, max_len: int = 160) -> str:
+    text = (text or "").strip()
+    if len(text) <= max_len:
+        return text
+    cut = text[:max_len].rsplit(" ", 1)[0].strip()
+    return cut or text[:max_len].strip()
+
+
+def unique_slugify(instance, base: str, slug_field_name: str = "slug", max_length: int = 300) -> str:
+    from django.utils.text import slugify
+
+    base_slug = slugify(base, allow_unicode=True)[:max_length].strip("-")
+    if not base_slug:
+        base_slug = secrets.token_hex(5)
+    slug = base_slug
+    model = instance.__class__
+    qs = model.objects.all()
+    if instance.pk:
+        qs = qs.exclude(pk=instance.pk)
+    i = 2
+    while qs.filter(**{slug_field_name: slug}).exists():
+        suffix = f"-{i}"
+        slug = f"{base_slug[: max_length - len(suffix)]}{suffix}"
+        i += 1
+    return slug
+
+
+def article_directory_path(instance, filename: str) -> str:
+    """Random file name inside the article's folder, so uploads never collide."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webp"
+    folder = instance.image_folder or secrets.token_hex(6)
+    return f"article/photos/{folder}/{secrets.token_hex(6)}.{ext}"
+
+
+class _ImageURL:
+    """Small stand-in for image specs: templates and SEO tags only read ``.url``."""
+
+    def __init__(self, url: str = ""):
+        self.url = url
+
+
+class BlogCategory(models.Model):
+    """Category of blog articles (product categories live in ``Category``)."""
+
+    parent = models.ForeignKey(
+        "self", verbose_name="دسته والد", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="children",
+    )
+    name = models.CharField("نام دسته", max_length=200)
+    slug = models.SlugField("نام در نشانی", max_length=200, unique=True, blank=True, allow_unicode=True)
+    is_active = models.BooleanField("فعال", default=True, db_index=True)
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = "دسته‌بندی مقاله"
+        verbose_name_plural = "دسته‌بندی مقالات"
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slugify(self, self.name, max_length=200)
+        super().save(*args, **kwargs)
+
+
+class Tag(models.Model):
+    """Keyword tag of a blog article."""
+
+    name = models.CharField("نام برچسب", max_length=50, unique=True)
+    slug = models.SlugField("نام در نشانی", max_length=50, unique=True, blank=True, null=True, allow_unicode=True)
+
+    class Meta:
+        verbose_name = "برچسب مقاله"
+        verbose_name_plural = "برچسب‌های مقاله"
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slugify(self, self.name, max_length=50)
+        super().save(*args, **kwargs)
+
+
+class Article(models.Model):
+    """A blog article with cover images, categories, tags, FAQs and comments."""
+
+    class Status(models.TextChoices):
+        NORMAL = "normal", "معمولی"
+        TRENDING = "trending", "پرطرفدار"
+        TOP = "top", "مقاله ویژه"
+        BEST = "best", "انتخاب برتر"
+
+    class ArtType(models.TextChoices):
+        GUIDE = "guide", "راهنمای خرید"
+        ARTICLE = "article", "مقاله و بلاگ"
+
+    STATUS_TONES = {
+        Status.NORMAL: "normal",
+        Status.TRENDING: "trending",
+        Status.TOP: "top",
+        Status.BEST: "best",
+    }
+
+    title = models.CharField("عنوان مقاله", max_length=300)
+    slug = models.SlugField(
+        "نام در نشانی", max_length=300, unique=True, blank=True, allow_unicode=True,
+        help_text="خالی بماند تا از روی عنوان ساخته شود.",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="نویسنده", on_delete=models.CASCADE, related_name="articles",
+    )
+    categories = models.ManyToManyField(BlogCategory, verbose_name="دسته‌بندی‌ها", related_name="articles")
+    tags = models.ManyToManyField(Tag, verbose_name="برچسب‌ها", blank=True, related_name="articles")
+
+    reading_time = models.CharField(
+        "زمان مطالعه (دقیقه)", max_length=30, default="5", blank=True, null=True,
+        help_text="عدد دقیقه؛ مثلاً ۵ یا ۷.",
+    )
+    summary = models.TextField("خلاصه (برای سئو و کارت‌ها)", max_length=900)
+    content = models.TextField("متن مقاله", help_text="متن کامل مقاله؛ می‌توانید HTML هم بنویسید.")
+    short_description = models.TextField("توضیح کوتاه", max_length=500, blank=True, default="")
+
+    image_folder = models.CharField("پوشه تصاویر", max_length=24, blank=True, editable=False, db_index=True)
+    art_banner = models.ImageField(
+        "تصویر کاور (بنر)", upload_to=article_directory_path, blank=True, null=True,
+        validators=[FileExtensionValidator(BLOG_IMAGE_EXTENSIONS)],
+    )
+    image = models.ImageField(
+        "تصویر کارت", upload_to=article_directory_path, blank=True, null=True,
+        validators=[FileExtensionValidator(BLOG_IMAGE_EXTENSIONS)],
+    )
+    image_alt = models.CharField("متن جایگزین تصویر", max_length=250, blank=True, default="")
+
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+    published_at = models.DateTimeField("زمان انتشار", null=True, blank=True, db_index=True)
+    is_published = models.BooleanField("منتشر شده", default=False, db_index=True)
+    view = models.PositiveIntegerField("تعداد بازدید", default=0, db_index=True)
+
+    status = models.CharField(
+        "وضعیت نمایش", max_length=10, choices=Status.choices, default=Status.NORMAL, db_index=True,
+    )
+    art_type = models.CharField(
+        "نوع مقاله", max_length=10, choices=ArtType.choices, default=ArtType.GUIDE, db_index=True,
+    )
+
+    meta_title = models.CharField("عنوان سئو", max_length=150, blank=True)
+    meta_description = models.CharField("توضیحات سئو", max_length=300, blank=True)
+    meta_keywords = models.CharField("کلمات کلیدی سئو", max_length=300, blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", blank=True, null=True)
+
+    class Meta:
+        ordering = ["-published_at", "-created_at"]
+        verbose_name = "مقاله"
+        verbose_name_plural = "مقالات"
+        indexes = [
+            models.Index(fields=["is_published", "-published_at"], name="article_pub_date_idx"),
+            models.Index(fields=["status", "art_type"], name="article_status_type_idx"),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("core:blog_detail", kwargs={"slug": self.slug})
+
+    def save(self, *args, **kwargs):
+        if not self.image_folder:
+            self.image_folder = secrets.token_hex(6)
+        if not self.slug:
+            self.slug = unique_slugify(self, self.title, max_length=300)
+        if not self.meta_title:
+            self.meta_title = (self.title or "")[:150]
+        if not self.meta_description:
+            base = self.summary or self.short_description or ""
+            self.meta_description = smart_truncate(base, 160)[:300]
+        if self.is_published and not self.published_at:
+            self.published_at = timezone.now()
+        if self.image and not (self.image_alt or "").strip():
+            self.image_alt = (self.title or "")[:250]
+        super().save(*args, **kwargs)
+
+    @property
+    def status_tone(self) -> str:
+        return self.STATUS_TONES.get(self.status, "normal")
+
+    @property
+    def status_label(self) -> str:
+        return self.get_status_display() if self.status != self.Status.NORMAL else ""
+
+    @property
+    def effective_date(self):
+        return self.published_at or self.created_at
+
+    @property
+    def author_display(self) -> str:
+        if self.author_id is None:
+            return "تیم تحریریه"
+        name = (self.author.get_full_name() or "").strip()
+        return name or self.author.username
+
+    @property
+    def author_initial(self) -> str:
+        name = self.author_display.strip()
+        return name[0] if name else "ت"
+
+    @property
+    def primary_category(self):
+        categories = list(self.categories.all())
+        return categories[0] if categories else None
+
+    @property
+    def card_image_url(self) -> str:
+        if self.art_banner:
+            return self.art_banner.url
+        if self.image:
+            return self.image.url
+        return static("img/og-image.jpg")
+
+    @property
+    def banner_image_url(self) -> str:
+        if self.art_banner:
+            return self.art_banner.url
+        if self.image:
+            return self.image.url
+        return static("img/og-image.jpg")
+
+    @property
+    def art_banner_1170x562(self):
+        return _ImageURL(self.art_banner.url) if self.art_banner else None
+
+    @property
+    def image_1080x1000(self):
+        return _ImageURL(self.image.url) if self.image else None
+
+    @property
+    def image_1110x660(self):
+        return _ImageURL(self.image.url) if self.image else None
+
+    @property
+    def image_370x220(self):
+        return _ImageURL(self.image.url) if self.image else None
+
+    @property
+    def image_80x80(self):
+        return _ImageURL(self.image.url) if self.image else None
+
+    @property
+    def image_70x48(self):
+        return _ImageURL(self.image.url) if self.image else None
+
+    @property
+    def active_comments_count(self) -> int:
+        return self.comments.filter(active=True).count()
+
+    def increase_view(self):
+        Article.objects.filter(pk=self.pk).update(view=models.F("view") + 1)
+
+
+class Comment(models.Model):
+    """A reader comment. New comments wait for approval in the admin."""
+
+    post = models.ForeignKey(Article, verbose_name="مقاله", on_delete=models.CASCADE, related_name="comments")
+    name = models.CharField("نام", max_length=150)
+    email = models.EmailField("ایمیل")
+    body = models.TextField("متن دیدگاه", max_length=2000)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    active = models.BooleanField("تایید شده", default=False, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "دیدگاه"
+        verbose_name_plural = "دیدگاه‌ها"
+        indexes = [models.Index(fields=["post", "active", "-created_at"], name="comment_post_active_idx")]
+
+    def save(self, *args, **kwargs):
+        if self.email:
+            self.email = self.email.lower().strip()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} — {self.post}"
+
+
+class ArticleFAQ(models.Model):
+    article = models.ForeignKey(Article, verbose_name="مقاله", related_name="faqs", on_delete=models.CASCADE)
+    question = models.CharField("پرسش", max_length=300)
+    answer = models.TextField("پاسخ")
+    order = models.PositiveIntegerField("ترتیب", default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "پرسش متداول"
+        verbose_name_plural = "پرسش‌های متداول"
+
+    def __str__(self):
+        return self.question
