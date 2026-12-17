@@ -295,6 +295,15 @@ def products_for(category_slug="", sub_slug=""):
     return search_products(category_slug=category_slug, sub_slug=sub_slug)
 
 
+def selected_products(product_ids):
+    """Active products for the given ids, in the order of the ids."""
+    ids = [int(pk) for pk in product_ids or [] if str(pk).isdigit()]
+    if not ids:
+        return []
+    products = {product.pk: product for product in _active_products().filter(pk__in=ids)}
+    return [_product_dict(products[pk]) for pk in ids if pk in products]
+
+
 def product_options():
     """Flat list of names from the live catalog (used by the consultation form)."""
     names = []

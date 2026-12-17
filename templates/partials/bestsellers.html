@@ -1,4 +1,5 @@
-{% load static %}
+{% load static site_extras %}
+{% if best_sellers %}
 <section class="best" id="bestsellers" aria-labelledby="best-title">
   <div class="container">
     <header class="sec-head sec-head--row">
@@ -6,7 +7,7 @@
         <h2 class="sec-head__title" id="best-title">پرفروش‌ترین محصولات</h2>
         <p class="sec-head__lead">انتخاب‌هایی که بیشتر مشتریان ما سفارش داده‌اند؛ قبل از ساخت، اندازه و طرح را با شما نهایی می‌کنیم.</p>
       </div>
-      <a class="link-more" href="#products">مشاهده همه محصولات<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
+      <a class="link-more" href="{% url 'core:products' %}">مشاهده همه محصولات<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
     </header>
 
     <div class="carousel" data-carousel data-interval="4000" role="region" aria-roledescription="کاروسل" aria-label="پرفروش‌ترین محصولات">
@@ -15,18 +16,22 @@
           {% for p in best_sellers %}
           <li class="carousel__slide">
             <article class="bcard">
-              <a class="bcard__media" href="#cat-{{ p.cat_slug }}" tabindex="-1" aria-hidden="true" draggable="false">
-                <img src="{% static p.image %}" alt="" width="640" height="400" loading="lazy" decoding="async" draggable="false">
-                {% if p.hot %}<span class="bcard__badge"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-flame"/></svg>پرفروش</span>{% endif %}
+              <a class="bcard__media" href="{% url 'core:product' p.slug %}" tabindex="-1" aria-hidden="true" draggable="false">
+                <img src="{% if p.image %}{{ p.image }}{% else %}{% static 'img/og-image.jpg' %}{% endif %}" alt="" width="640" height="400" loading="lazy" decoding="async" draggable="false">
+                <span class="bcard__badge"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-flame"/></svg>پرفروش</span>
               </a>
               <div class="bcard__body">
-                <span class="bcard__cat">{{ p.category }}</span>
-                <h3 class="bcard__title"><a href="#cat-{{ p.cat_slug }}">{{ p.title }}</a></h3>
+                <span class="bcard__cat">{{ p.category_title }}</span>
+                <h3 class="bcard__title"><a href="{% url 'core:product' p.slug %}">{{ p.title }}</a></h3>
                 <ul class="bcard__points">
-                  {% for pt in p.points %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ pt }}</li>{% endfor %}
+                  {% for feature in p.features|slice:":2" %}
+                  <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ feature.title }}</li>
+                  {% empty %}
+                  <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ p.summary|default:p.style|truncatechars:70 }}</li>
+                  {% endfor %}
                 </ul>
                 <div class="bcard__foot">
-                  <span class="bcard__price"><small>قیمت</small>استعلام تلفنی</span>
+                  <span class="bcard__price"><small>قیمت</small>{% if p.display_price %}{{ p.display_price|toman }}{% else %}استعلام تلفنی{% endif %}</span>
                   <a class="btn btn--brass btn--sm" href="#contact" data-product="{{ p.title }}">
                     <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>مشاوره و قیمت
                   </a>
@@ -43,3 +48,4 @@
     </div>
   </div>
 </section>
+{% endif %}

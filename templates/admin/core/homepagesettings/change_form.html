@@ -1,0 +1,9 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/home-admin.css' %}">{% endblock %}
+
+{% block content %}
+{% include "admin/_home_toolbar.html" %}
+{{ block.super }}
+{% endblock %}

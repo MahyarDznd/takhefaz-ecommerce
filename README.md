@@ -30,11 +30,14 @@ static/        css, js, img, fonts
 ## Home page sections
 - Hero: `partials/hero.html` + `css/hero.css`; pin label offsets (`side`, `gap`) in `HERO_HOTSPOTS`
 - Categories + sub-products (stacked): `partials/categories.html`, data in `CATEGORIES` (`image` per sub)
-- Best sellers: `BEST_SELLERS` in `catalog.py` (sample data)
-- Consultation form: `partials/consult.html` -> POST `/consultation/` -> model `ConsultationRequest` (see /admin/)
+- Home page management: `/admin/` has a «مدیریت صفحه اصلی» hub (top of the admin home page) and the `HomePageSettings` singleton page. It picks the landing best sellers (`Product`), projects, published articles and manages client companies (`ClientCompany` inline, with logo upload). The admin model is wired in `apps/core/admin.py`; templates live in `templates/admin/` and styles in `static/admin/css/home-admin.css`.
+- Landing selectors: `apps/core/homepage.py` (`landing_best_sellers`, `landing_projects`, `landing_articles`, `landing_companies`). They are connected to `HomeView` in `apps/core/views.py`; templates are `partials/bestsellers.html`, `partials/projects.html`, `partials/partners.html` and `partials/blog.html`.
+- Best sellers: products selected in `HomePageSettings.best_sellers`, shown as product cards with image, price and a link to the product page.
+- Consultation form: `partials/consult.html` -> POST `/consultation/` -> model `ConsultationRequest`, managed in `/admin/` under «درخواست‌های مشاوره» (status, internal note, contact/done actions).
   Store phone / social links: `CONTACT` in settings (env: CONTACT_PHONE, CONTACT_MOBILE, CONTACT_WHATSAPP, CONTACT_TELEGRAM, CONTACT_INSTAGRAM, CONTACT_HOURS)
-- Installed projects: `Project` model in `apps/core/models.py`, managed in `/admin/` (core → پروژه‌ها). Shows on the landing carousel (`partials/projects.html`, logic in `js/sections.js`) and on `/projects/` (`templates/core/projects.html`, `static/css/projects.css`).
+- Installed projects: `Project` model in `apps/core/models.py`, managed in `/admin/` (core → پروژه‌ها). The landing carousel shows the projects selected in `HomePageSettings.projects` (`partials/projects.html`, logic in `js/sections.js`); `/projects/` shows all active projects (`templates/core/projects.html`, `static/css/projects.css`).
 - Project images upload to `MEDIA_ROOT/projects/`; migration `0004_seed_projects` copies the six sample images from `static/img/projects/` into media.
+- Companies and clients: `ClientCompany` in `apps/core/models.py`; logo uploads go to `MEDIA_ROOT/companies/`. Migration `0012_seed_homepage` seeds the settings selections and eight sample company names.
 - Images in `static/img/products/` are placeholder crops of the hero image: replace with real photos.
 - Projects page cards reuse the landing card style (`.bcard`) plus the «توضیحات پروژه» block (`.pjdesc`); on phones the grid stays two cards per row.
 - Palette: `--brass #f0b429` and `--navy #323695` in `css/base.css` (`--accent` = navy).
@@ -103,6 +106,6 @@ static/        css, js, img, fonts
 ## Home sections (part 2)
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`
 - Catalog: `partials/catalog.html`; set `CATALOG_URL` (env) to the PDF to enable the download button
-- Partners marquee: `PARTNERS` in `catalog.py` (set `logo` to a static path for real logos), pure CSS animation
-- Blog: `Article` model (see the Blog section above); home section `partials/blog.html`, latest articles from `home_articles()` in `apps/core/blog.py`. The old static `BLOG_POSTS` list was removed.
+- Partners marquee: `ClientCompany` model, managed in «مدیریت صفحه اصلی» or «شرکت‌ها و مشتریان» (name, logo upload, active, order), pure CSS animation
+- Blog: `Article` model (see the Blog section above); home section `partials/blog.html`, articles selected in `HomePageSettings.articles` via `landing_articles()` in `apps/core/homepage.py`. The old static `BLOG_POSTS` list was removed.
 - Footer: `partials/footer.html` + `css/footer.css`; paste licence HTML via env `LICENSE_ENAMAD_HTML`, `LICENSE_SAMANDEHI_HTML`

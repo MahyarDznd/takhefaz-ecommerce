@@ -1,9 +1,7 @@
 """
-Static product catalog used by the navbar, hero and (later) landing sections.
-
-This is a temporary data source. When the backend phase starts, replace it with
-models + a selector/service that returns the same dict shape, so templates
-do not change.
+Static page content that is not managed in the database: category cards and
+hero hotspots, site stats, perks and the consultation product shortlist.
+Products, projects, companies and articles come from the database.
 """
 
 CATEGORIES = [
@@ -73,24 +71,6 @@ HERO_HOTSPOTS = [
     {"slug": "villa-door", "x": 79.5, "y": 64.5, "side": "down", "gap": 12},
 ]
 
-# --- SAMPLE DATA (replace with real content / DB models later) --------------
-
-# Best sellers. "sub" is a sub-category slug (or a top-level slug) used for the image and the link.
-BEST_SELLERS = [
-    {"title": "درب ویلایی CNC مدرن", "sub": "door-cnc", "category": "درب ویلایی", "hot": True,
-     "points": ["طرح اختصاصی با برش CNC", "رنگ کوره‌ای مقاوم"]},
-    {"title": "حفاظ شاخ گوزنی آبشاری", "sub": "antler-waterfall", "category": "حفاظ روی دیوار", "hot": True,
-     "points": ["مناسب بالای دیوار و نرده", "ساخت بر اساس طول دیوار"]},
-    {"title": "درب آکاردئونی پارکینگ", "sub": "accordion-door", "category": "درب آکاردئونی", "hot": True,
-     "points": ["کشویی و تاشو، صرفه‌جویی در فضا", "مناسب ورودی و پارکینگ"]},
-    {"title": "حفاظ پنجره فرفورژه", "sub": "window-wrought", "category": "حفاظ جلو پنجره", "hot": False,
-     "points": ["طرح‌های فرفورژه کلاسیک", "امنیت و زیبایی هم‌زمان"]},
-    {"title": "درب فرفورژه ویلایی", "sub": "door-wrought", "category": "درب ویلایی", "hot": False,
-     "points": ["نقش‌های برجسته و دست‌ساز", "نمای ورودی شاخص"]},
-    {"title": "حفاظ پنجره کشویی", "sub": "window-sliding", "category": "حفاظ جلو پنجره", "hot": False,
-     "points": ["باز و بسته شدن آسان", "مناسب بالکن و پنجره‌های بزرگ"]},
-]
-
 # Sample numbers — replace with the real figures.
 STATS = [
     {"value": 12, "label": "سال تجربه", "icon": "i-award"},
@@ -106,18 +86,6 @@ PERKS = [
     {"title": "خدمات پس از فروش", "icon": "i-wrench"},
 ]
 
-# Sample partners — set "logo" (e.g. "img/partners/arian.png") to show a real logo instead of the monogram.
-PARTNERS = [
-    {"name": "گروه ساختمانی آرین", "logo": ""},
-    {"name": "آتلیه معماری نقش", "logo": ""},
-    {"name": "شرکت عمران سازه", "logo": ""},
-    {"name": "برج‌سازان شمال", "logo": ""},
-    {"name": "طراحی داخلی پارس", "logo": ""},
-    {"name": "مجتمع مسکونی الوند", "logo": ""},
-    {"name": "گروه معماری رها", "logo": ""},
-    {"name": "شرکت کاوش ساخت", "logo": ""},
-]
-
 def categories_by_slug():
     return {c["slug"]: c for c in CATEGORIES}
 
@@ -125,26 +93,3 @@ def categories_by_slug():
 def hero_hotspots():
     index = categories_by_slug()
     return [{**h, "category": index[h["slug"]]} for h in HERO_HOTSPOTS]
-
-
-def product_options():
-    """Flat list of product names (used by the consultation form suggestions)."""
-    names = []
-    for c in CATEGORIES:
-        names.append(c["title"])
-        names.extend(sub["title"] for sub in c["subs"])
-    return names
-
-
-def best_sellers():
-    """Best sellers resolved with image + category link."""
-    out = []
-    flat = {}
-    for c in CATEGORIES:
-        flat[c["slug"]] = {"image": c["image"], "cat": c["slug"]}
-        for sub in c["subs"]:
-            flat[sub["slug"]] = {"image": sub["image"], "cat": c["slug"]}
-    for item in BEST_SELLERS:
-        ref = flat[item["sub"]]
-        out.append({**item, "image": ref["image"], "cat_slug": ref["cat"]})
-    return out

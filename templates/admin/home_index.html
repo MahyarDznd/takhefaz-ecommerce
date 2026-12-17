@@ -1,0 +1,81 @@
+{% extends "admin/index.html" %}
+{% load static admin_extras %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/home-admin.css' %}">{% endblock %}
+
+{% block content %}
+{% home_admin_stats as hs %}
+<section class="homehub" aria-labelledby="homehub-title">
+  <div class="homehub__hero">
+    <div>
+      <h2 class="homehub__title" id="homehub-title">مدیریت صفحه اصلی</h2>
+      <p class="homehub__lead">
+        بخش‌های صفحه اصلی سایت را از همین‌جا مدیریت کنید: پرفروش‌ترین محصولات، درخواست‌های مشاوره،
+        نمونه پروژه‌های نصب‌شده، شرکت‌ها و مشتریان، و مقالات و راهنمای خرید.
+      </p>
+    </div>
+    <div class="homehub__hero-actions">
+      <a class="homehub__cta" href="{% url 'admin:core_homepagesettings_changelist' %}">
+        ورود به مدیریت صفحه اصلی
+        <span aria-hidden="true">←</span>
+      </a>
+      <a class="homehub__ghost" href="{% url 'core:home' %}" target="_blank" rel="noopener">مشاهده صفحه اصلی ↗</a>
+    </div>
+  </div>
+
+  <div class="homehub__grid">
+    <div class="homehub__card">
+      <span class="homehub__kicker">بخش صفحه اصلی</span>
+      <h3 class="homehub__card-title">پرفروش‌ترین محصولات</h3>
+      <p class="homehub__count"><b>{{ hs.best_sellers }}</b> محصول انتخاب شده</p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:core_homepagesettings_changelist' %}">انتخاب محصولات</a>
+        <a href="{% url 'admin:core_product_changelist' %}">همه محصولات</a>
+      </div>
+    </div>
+
+    <div class="homehub__card">
+      <span class="homehub__kicker">فرم صفحه اصلی</span>
+      <h3 class="homehub__card-title">درخواست‌های مشاوره</h3>
+      <p class="homehub__count">
+        <b>{{ hs.consult_all }}</b> درخواست
+        {% if hs.consult_new %}<span class="homehub__badge">{{ hs.consult_new }} جدید</span>{% endif %}
+      </p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:core_consultationrequest_changelist' %}">مدیریت درخواست‌ها</a>
+      </div>
+    </div>
+
+    <div class="homehub__card">
+      <span class="homehub__kicker">بخش صفحه اصلی</span>
+      <h3 class="homehub__card-title">نمونه پروژه‌های نصب‌شده</h3>
+      <p class="homehub__count"><b>{{ hs.landing_projects }}</b> پروژه انتخاب شده</p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:core_homepagesettings_changelist' %}">انتخاب پروژه‌ها</a>
+        <a href="{% url 'admin:core_project_changelist' %}">همه پروژه‌ها</a>
+      </div>
+    </div>
+
+    <div class="homehub__card">
+      <span class="homehub__kicker">بخش صفحه اصلی</span>
+      <h3 class="homehub__card-title">شرکت‌ها و مشتریان</h3>
+      <p class="homehub__count"><b>{{ hs.companies }}</b> شرکت فعال از {{ hs.companies_total }}</p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:core_clientcompany_changelist' %}">مدیریت شرکت‌ها</a>
+        <a href="{% url 'admin:core_clientcompany_add' %}">افزودن شرکت</a>
+      </div>
+    </div>
+
+    <div class="homehub__card">
+      <span class="homehub__kicker">بخش صفحه اصلی</span>
+      <h3 class="homehub__card-title">مقالات و راهنمای خرید</h3>
+      <p class="homehub__count"><b>{{ hs.landing_articles }}</b> مقاله انتخاب شده</p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:core_homepagesettings_changelist' %}">انتخاب مقالات</a>
+        <a href="{% url 'admin:core_article_changelist' %}">همه مقالات</a>
+      </div>
+    </div>
+  </div>
+</section>
+{{ block.super }}
+{% endblock %}

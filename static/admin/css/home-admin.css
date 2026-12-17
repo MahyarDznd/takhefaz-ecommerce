@@ -1,0 +1,215 @@
+/* «مدیریت صفحه اصلی» hub in the Django admin. Brand colors from static/css/base.css */
+
+.homehub {
+  --hub-navy: #323695;
+  --hub-navy-dark: #25286f;
+  --hub-navy-soft: #eceefb;
+  --hub-brass: #f0b429;
+  --hub-brass-dark: #d99a0b;
+  margin-bottom: 22px;
+  color: var(--body-fg, #1f2229);
+}
+
+.homehub a { text-decoration: none; }
+
+/* --- Index hero card -------------------------------------------------- */
+.homehub__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  color: #fff;
+  background:
+    radial-gradient(60% 120% at 0% 100%, rgba(240, 180, 41, .28), transparent 62%),
+    linear-gradient(135deg, var(--hub-navy) 0%, var(--hub-navy-dark) 100%);
+  box-shadow: 0 14px 34px rgba(37, 40, 111, .22);
+}
+
+.homehub__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.homehub__lead {
+  margin: 6px 0 0;
+  max-width: 62em;
+  color: rgba(255, 255, 255, .86);
+  font-size: .84rem;
+  line-height: 1.9;
+}
+
+.homehub__hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.homehub__cta,
+.homehub__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: .84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color .2s, color .2s, border-color .2s;
+}
+
+.homehub__cta {
+  background: var(--hub-brass);
+  color: #101216;
+}
+
+.homehub__cta:hover { background: var(--hub-brass-dark); color: #101216; }
+
+.homehub__ghost {
+  border: 1px solid rgba(255, 255, 255, .45);
+  color: #fff;
+  font-weight: 600;
+}
+
+.homehub__ghost:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+
+/* --- Section cards ---------------------------------------------------- */
+.homehub__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.homehub__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline-color, #e3e4ec);
+  border-radius: 14px;
+  background: var(--body-bg, #fff);
+  box-shadow: 0 6px 18px rgba(50, 54, 149, .05);
+}
+
+.homehub__kicker {
+  color: var(--hub-navy);
+  font-size: .68rem;
+  font-weight: 700;
+  opacity: .85;
+}
+
+.homehub__card-title {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 800;
+  color: var(--body-fg, #1f2229);
+}
+
+.homehub__count {
+  margin: 2px 0 6px;
+  color: var(--body-quiet-color, #666);
+  font-size: .78rem;
+}
+
+.homehub__count b { color: var(--hub-navy); font-size: .95rem; }
+
+.homehub__badge {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hub-brass);
+  color: #101216;
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.homehub__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--hairline-color, #e3e4ec);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.homehub__links a { color: var(--hub-navy); }
+.homehub__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* --- Compact bar on the settings change form -------------------------- */
+.homehub--compact { margin-bottom: 16px; }
+
+.homehub__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 16px;
+  border: 1px solid #d9dbf0;
+  border-radius: 14px;
+  background: var(--hub-navy-soft);
+}
+
+.homehub__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: .78rem;
+  line-height: 1.7;
+  color: var(--body-quiet-color, #555);
+}
+
+.homehub__intro strong {
+  font-size: .9rem;
+  font-weight: 800;
+  color: var(--hub-navy);
+}
+
+.homehub__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.homehub__quick a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid #cfd2ee;
+  border-radius: 999px;
+  background: var(--body-bg, #fff);
+  color: var(--hub-navy);
+  font-size: .76rem;
+  font-weight: 700;
+  transition: background-color .2s, color .2s, border-color .2s;
+}
+
+.homehub__quick a:hover {
+  background: var(--hub-navy);
+  border-color: var(--hub-navy);
+  color: #fff;
+}
+
+.homehub__quick b {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--hub-brass);
+  color: #101216;
+  font-size: .68rem;
+}
+
+@media (max-width: 600px) {
+  .homehub__hero { padding: 16px; }
+  .homehub__title { font-size: 1.12rem; }
+  .homehub__cta, .homehub__ghost { width: 100%; justify-content: center; }
+}

@@ -1,0 +1,21 @@
+{% load admin_extras %}
+{% home_admin_stats as hs %}
+<section class="homehub homehub--compact" aria-label="میان‌برهای مدیریت صفحه اصلی">
+  <div class="homehub__bar">
+    <div class="homehub__intro">
+      <strong>مدیریت صفحه اصلی</strong>
+      <span>بخش‌های صفحه اصلی سایت را از این صفحه انتخاب کنید و بعد «ذخیره» را بزنید.</span>
+    </div>
+    <nav class="homehub__quick">
+      <a href="{% url 'admin:core_consultationrequest_changelist' %}">
+        درخواست‌های مشاوره
+        {% if hs.consult_new %}<b>{{ hs.consult_new }} جدید</b>{% endif %}
+      </a>
+      <a href="{% url 'admin:core_clientcompany_changelist' %}">شرکت‌ها و مشتریان</a>
+      <a href="{% url 'admin:core_product_changelist' %}">محصولات</a>
+      <a href="{% url 'admin:core_project_changelist' %}">پروژه‌ها</a>
+      <a href="{% url 'admin:core_article_changelist' %}">مقالات</a>
+      <a href="{% url 'core:home' %}" target="_blank" rel="noopener">مشاهده صفحه اصلی ↗</a>
+    </nav>
+  </div>
+</section>

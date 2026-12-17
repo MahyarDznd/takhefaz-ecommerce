@@ -958,3 +958,79 @@ class ArticleFAQ(models.Model):
 
     def __str__(self):
         return self.question
+
+
+# --- Home page management -----------------------------------------------------
+
+COMPANY_LOGO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+
+
+def company_logo_path(instance, filename: str) -> str:
+    """Random file name, so an upload never overwrites another one."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "webp"
+    return f"companies/{secrets.token_hex(8)}.{ext}"
+
+
+class HomePageSettings(models.Model):
+    """Landing page selections. A single row, edited in «مدیریت صفحه اصلی»."""
+
+    best_sellers = models.ManyToManyField(
+        Product, verbose_name="پرفروش‌ترین محصولات", blank=True, related_name="homepage_best_seller",
+        help_text="محصولاتی که در بخش «پرفروش‌ترین محصولات» صفحه اصلی نمایش داده می‌شوند. "
+                  "ترتیب نمایش بر اساس «ترتیب نمایش» هر محصول است.",
+    )
+    projects = models.ManyToManyField(
+        Project, verbose_name="نمونه پروژه‌های نصب‌شده", blank=True, related_name="homepage_projects",
+        help_text="پروژه‌هایی که در کاروسل صفحه اصلی نمایش داده می‌شوند. "
+                  "همه پروژه‌های فعال هنوز در صفحه «پروژه‌ها» دیده می‌شوند.",
+    )
+    articles = models.ManyToManyField(
+        Article, verbose_name="مقالات و راهنمای خرید", blank=True, related_name="homepage_articles",
+        help_text="مقالاتی که در بخش «مقالات و راهنمای خرید» صفحه اصلی نمایش داده می‌شوند. "
+                  "فقط مقاله‌های منتشرشده نمایش داده می‌شوند.",
+    )
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        verbose_name = "مدیریت صفحه اصلی"
+        verbose_name_plural = "مدیریت صفحه اصلی"
+
+    def __str__(self):
+        return "مدیریت صفحه اصلی"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # singleton
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class ClientCompany(models.Model):
+    """A company or client shown in the partners marquee on the landing page."""
+
+    homepage = models.ForeignKey(
+        HomePageSettings, verbose_name="مدیریت صفحه اصلی", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="companies", editable=False,
+    )
+    name = models.CharField("نام شرکت", max_length=160)
+    logo = models.ImageField(
+        "لوگوی شرکت", upload_to=company_logo_path, blank=True,
+        validators=[FileExtensionValidator(COMPANY_LOGO_EXTENSIONS)],
+        help_text="تصویر لوگو با پس‌زمینه شفاف یا روشن (PNG یا WebP) بهترین نتیجه را می‌دهد. "
+                  "اگر تصویری آپلود نشود، حرف اول نام شرکت نمایش داده می‌شود.",
+    )
+    is_active = models.BooleanField("نمایش در صفحه اصلی", default=True, db_index=True)
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "شرکت / مشتری"
+        verbose_name_plural = "شرکت‌ها و مشتریان"
+
+    def __str__(self):
+        return self.name

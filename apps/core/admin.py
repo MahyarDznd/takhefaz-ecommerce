@@ -5,6 +5,7 @@ from django.contrib import admin, messages
 from django.core.files.storage import default_storage
 from django.db.models import Count, Q
 from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils import timezone
@@ -18,8 +19,10 @@ from .models import (
     BlogCategory,
     Cart,
     Category,
+    ClientCompany,
     Comment,
     ConsultationRequest,
+    HomePageSettings,
     Order,
     OrderItem,
     Payment,
@@ -32,6 +35,9 @@ from .models import (
     TicketMessage,
 )
 from .utils import toman_text
+
+# The custom admin home page adds the «مدیریت صفحه اصلی» hub above the app list.
+admin.site.index_template = "admin/home_index.html"
 
 
 @admin.register(Project)
@@ -89,12 +95,174 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(ConsultationRequest)
 class ConsultationRequestAdmin(admin.ModelAdmin):
-    list_display = ("full_name", "phone", "product", "city", "status", "created_at")
+    """Requests submitted from the landing consultation form."""
+
+    list_display = ("full_name", "phone_link", "product", "city", "status_chip", "created_at")
     list_filter = ("status", "created_at")
-    list_editable = ("status",)
-    search_fields = ("full_name", "phone", "product", "city")
+    search_fields = ("full_name", "phone", "product", "city", "note")
     readonly_fields = ("created_at",)
     date_hierarchy = "created_at"
+    ordering = ("-created_at",)
+    list_per_page = 30
+    save_on_top = True
+    actions = ["mark_contacted", "mark_done"]
+    fieldsets = (
+        ("اطلاعات درخواست", {
+            "fields": ("full_name", "phone", "product", "city"),
+            "description": "این اطلاعات از فرم «ثبت درخواست مشاوره» صفحه اصلی ثبت شده است.",
+        }),
+        ("پیگیری", {
+            "fields": ("status", "note"),
+            "description": "وضعیت پیگیری را مشخص کنید و یادداشت داخلی را فقط برای همکاران بنویسید.",
+        }),
+        ("زمان ثبت", {
+            "fields": ("created_at",),
+        }),
+    )
+
+    @admin.display(description="شماره تماس", ordering="phone")
+    def phone_link(self, obj):
+        return format_html('<a href="tel:{}" dir="ltr">{}</a>', obj.phone, obj.phone)
+
+    @admin.display(description="وضعیت", ordering="status")
+    def status_chip(self, obj):
+        colors = {
+            ConsultationRequest.Status.NEW: "#b07400",
+            ConsultationRequest.Status.CONTACTED: "#1f4fd1",
+            ConsultationRequest.Status.DONE: "#14683a",
+        }
+        color = colors.get(obj.status, "#333")
+        return format_html(
+            '<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+            'background:{};color:#fff;font-size:12px">{}</span>',
+            color, obj.get_status_display(),
+        )
+
+    def _set_status(self, request, queryset, status):
+        count = queryset.update(status=status)
+        self.message_user(request, f"وضعیت {count} درخواست مشاوره تغییر کرد.", messages.SUCCESS)
+
+    @admin.action(description="تغییر وضعیت به «تماس گرفته شد»")
+    def mark_contacted(self, request, queryset):
+        self._set_status(request, queryset, ConsultationRequest.Status.CONTACTED)
+
+    @admin.action(description="تغییر وضعیت به «بسته شد»")
+    def mark_done(self, request, queryset):
+        self._set_status(request, queryset, ConsultationRequest.Status.DONE)
+
+
+# --- Home page management -----------------------------------------------------
+
+
+class ClientCompanyInline(admin.TabularInline):
+    model = ClientCompany
+    extra = 0
+    fields = ("logo_thumb", "name", "logo", "is_active", "sort_order")
+    readonly_fields = ("logo_thumb",)
+    ordering = ("sort_order", "id")
+    verbose_name = "شرکت / مشتری"
+    verbose_name_plural = "شرکت‌ها و مشتریان (در بخش «برخی از شرکت‌ها و مشتریان» صفحه اصلی نمایش داده می‌شوند)"
+
+    @admin.display(description="پیش‌نمایش")
+    def logo_thumb(self, obj):
+        if not obj.logo:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:76px;height:44px;object-fit:contain;'
+            'border-radius:8px;background:#f4f5fb;border:1px solid #e3e4ef">',
+            obj.logo.url,
+        )
+
+
+@admin.register(HomePageSettings)
+class HomePageSettingsAdmin(admin.ModelAdmin):
+    """Singleton hub: pick landing products, projects, articles and companies."""
+
+    change_form_template = "admin/core/homepagesettings/change_form.html"
+    fieldsets = (
+        ("پرفروش‌ترین محصولات", {
+            "fields": ("best_sellers",),
+            "description": "محصولاتی را که می‌خواهید در بخش «پرفروش‌ترین محصولات» صفحه اصلی دیده شوند "
+                           "از کادر سمت راست به سمت چپ منتقل کنید (یا روی آن‌ها دوبار کلیک کنید). "
+                           "ترتیب نمایش بر اساس «ترتیب نمایش» هر محصول در بخش محصولات است.",
+        }),
+        ("نمونه پروژه‌های نصب‌شده", {
+            "fields": ("projects",),
+            "description": "پروژه‌هایی که در کاروسل «نمونه پروژه‌های نصب‌شده» صفحه اصلی نمایش داده می‌شوند. "
+                           "همه پروژه‌های فعال هنوز در صفحه «پروژه‌ها» دیده می‌شوند.",
+        }),
+        ("مقالات و راهنمای خرید", {
+            "fields": ("articles",),
+            "description": "مقالاتی که در بخش «مقالات و راهنمای خرید» صفحه اصلی نمایش داده می‌شوند. "
+                           "فقط مقاله‌های منتشرشده نمایش داده می‌شوند؛ ترتیب بر اساس تاریخ انتشار است.",
+        }),
+        ("زمان آخرین تغییر", {
+            "fields": ("updated_at",),
+            "classes": ("collapse",),
+        }),
+    )
+    filter_horizontal = ("best_sellers", "projects", "articles")
+    inlines = [ClientCompanyInline]
+    readonly_fields = ("updated_at",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        settings = HomePageSettings.load()
+        return redirect(reverse("admin:core_homepagesettings_change", args=[settings.pk]))
+
+
+@admin.register(ClientCompany)
+class ClientCompanyAdmin(admin.ModelAdmin):
+    """Companies and clients shown in the landing partners marquee."""
+
+    list_display = ("thumb", "name", "is_active", "sort_order", "updated_at")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+    list_per_page = 30
+    save_on_top = True
+    exclude = ("homepage",)
+    readonly_fields = ("logo_preview", "created_at", "updated_at")
+    fieldsets = (
+        ("مشخصات شرکت", {
+            "fields": ("name", "is_active", "sort_order"),
+            "description": "نام شرکت روی کارت نمایش داده می‌شود. با غیرفعال کردن «نمایش در صفحه اصلی»، شرکت از صفحه اصلی حذف می‌شود.",
+        }),
+        ("لوگوی شرکت", {
+            "fields": ("logo", "logo_preview"),
+            "description": "تصویر لوگو با پس‌زمینه شفاف یا روشن (PNG یا WebP) بهترین نتیجه را می‌دهد. "
+                           "اگر تصویری آپلود نشود، حرف اول نام شرکت نمایش داده می‌شود.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    @admin.display(description="لوگو")
+    def thumb(self, obj):
+        if not obj.logo:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" style="width:76px;height:44px;object-fit:contain;'
+            'border-radius:8px;background:#f4f5fb;border:1px solid #e3e4ef">',
+            obj.logo.url,
+        )
+
+    @admin.display(description="پیش‌نمایش لوگو")
+    def logo_preview(self, obj):
+        if not obj.logo:
+            return "بعد از ذخیره نمایش داده می‌شود."
+        return format_html(
+            '<img src="{}" alt="" style="max-width:240px;height:auto;max-height:160px;object-fit:contain;'
+            'padding:10px;border-radius:12px;background:#f4f5fb;border:1px solid #e3e4ef">',
+            obj.logo.url,
+        )
 
 
 class TicketMessageInline(admin.TabularInline):

@@ -35,10 +35,6 @@ def published_articles():
     )
 
 
-def home_articles(limit=4):
-    return list(published_articles().order_by("-published_at", "-created_at")[:limit])
-
-
 def blog_categories():
     """Active categories that have at least one published article, with counts."""
     return list(

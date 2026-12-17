@@ -13,9 +13,15 @@ from django.views.generic import TemplateView
 from datetime import timedelta
 
 from . import cart
-from .blog import home_articles
-from .catalog import CATEGORIES, PARTNERS, PERKS, STATS, best_sellers, hero_hotspots
+from .catalog import CATEGORIES, PERKS, STATS, hero_hotspots
 from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketReplyForm
+from .homepage import (
+    landing_articles,
+    landing_best_sellers,
+    landing_companies,
+    landing_projects,
+    landing_settings,
+)
 from .models import (
     ConsultationRequest,
     Order,
@@ -67,15 +73,16 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        settings = landing_settings()
         ctx["hero_hotspots"] = hero_hotspots()
         ctx["categories"] = CATEGORIES
-        ctx["best_sellers"] = best_sellers()
-        ctx["projects"] = Project.objects.filter(is_active=True)
+        ctx["best_sellers"] = landing_best_sellers(settings)
+        ctx["projects"] = landing_projects(settings)
         ctx["product_options"] = product_options()
         ctx["stats"] = STATS
         ctx["perks"] = PERKS
-        ctx["partners"] = PARTNERS
-        ctx["blog_posts"] = home_articles(4)
+        ctx["partners"] = landing_companies()
+        ctx["blog_posts"] = landing_articles(settings)
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
         return ctx
 
