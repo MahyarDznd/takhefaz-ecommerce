@@ -1,10 +1,38 @@
+# robots.txt for {{ SITE_NAME }} ({{ SITE_URL }})
+# Public pages are open to all crawlers. Private, account, support-ticket and
+# checkout pages are blocked. Product filters and site search are blocked so
+# crawlers do not waste time on duplicate result URLs.
+
 User-agent: *
 Allow: /
+Allow: /static/
+Allow: /media/
+
+# Admin and API
 Disallow: /admin/
+Disallow: /api/
+
+# Cart, checkout, orders and payment
 Disallow: /cart/
 Disallow: /checkout/
 Disallow: /orders/
 Disallow: /payment/
+
+# Account pages
 Disallow: /dashboard/
+Disallow: /login/
+Disallow: /register/
+Disallow: /verify/
+Disallow: /logout/
+
+# Forms and private support tickets
+Disallow: /consultation/
+Disallow: /support/track/
+Disallow: /support/ticket/
+
+# Search results and filtered product listings
+Disallow: /products/?
+Disallow: /*?q=
+Disallow: /*&q=
 
 Sitemap: {{ SITE_URL }}/sitemap.xml

@@ -43,7 +43,7 @@ static/        css, js, img, fonts
 - Palette: `--brass #f0b429` and `--navy #323695` in `css/base.css` (`--accent` = navy).
 
 ## Blog
-- URLs: `/blog/` (search `?q=`, category `?cat=`, tag `?tag=`, pages `?page=`, 9 articles per page) and `/blog/<slug>/` (cover, table of contents, FAQ, comments, related articles). `/sitemap.xml` includes published articles.
+- URLs: `/blog/` (search `?q=`, category `?cat=`, tag `?tag=`, pages `?page=`, 9 articles per page) and `/blog/<slug>/` (cover, table of contents, FAQ, comments, related articles). `/sitemap.xml` includes published articles with their cover image.
 - Models in `apps/core/models.py`: `BlogCategory`, `Tag`, `Article`, `Comment`, `ArticleFAQ`. Selectors and views live in `apps/core/blog.py`; the comment form is `BlogCommentForm` in `apps/core/forms.py`.
 - Templates: `templates/core/blog.html`, `templates/core/blog_detail.html`, `templates/partials/blog-card.html` and the home section `templates/partials/blog.html`. Styles: `static/css/blog.css`; table of contents and copy-link script: `static/js/blog.js`. Colors come from the tokens in `static/css/base.css`.
 - Admin: `/admin/` → هسته سایت → مقالات, دسته‌بندی مقالات, برچسب‌ها, دیدگاه‌ها. The article form has sections for content, inline FAQs, categories/tags, cover and card images, and SEO fields, plus publish/unpublish actions. New comments wait for approval; the comments list has approve/reject actions.
@@ -102,6 +102,11 @@ static/        css, js, img, fonts
 - Payment gateway: the default is the built-in test gateway (`PAYMENT_GATEWAY=test`) so the full flow works locally. For Zarinpal set `PAYMENT_GATEWAY=zarinpal`, `ZARINPAL_MERCHANT_ID` and optionally `ZARINPAL_SANDBOX=1`.
 - Guests can reopen their order from the same browser session; signed-in users also see it with the phone number they signed up with. Orders are listed in the user dashboard.
 - `/cart/`, `/checkout/`, `/orders/` and `/payment/` are `noindex` and disallowed in `templates/robots.txt`.
+
+## SEO: sitemap and robots
+- `/sitemap.xml`: `apps/core/sitemaps.py` defines `StaticViewSitemap` (7 public pages with their priority and changefreq), `ProductSitemap` (active products of active categories, main picture and gallery images) and `ArticleSitemap` (published articles with cover image). `BaseSitemap` adds HTTPS URLs and `image_urls` support.
+- The XML template `templates/sitemaps/sitemap.xml` renders `<lastmod>` (ISO 8601), `<changefreq>`, `<priority>` and Google image sitemap tags (`image:loc`, `image:title`, `image:caption`). Image URLs are made absolute with `SITE_URL`, so set `SITE_URL` to the production https origin.
+- `/robots.txt`: `templates/robots.txt` (view `RobotsTxtView`) allows public pages, blocks admin, API, cart/checkout/payment, account pages, private support tickets, the consultation POST endpoint, product filter URLs (`/products/?...`) and search (`?q=`), and lists the sitemap using `SITE_URL`.
 
 ## Home sections (part 2)
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`

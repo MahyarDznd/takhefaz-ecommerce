@@ -2,7 +2,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import path
 
 from .blog import BlogDetailView, BlogListView
-from .sitemaps import ArticleSitemap, StaticViewSitemap
+from .sitemaps import ArticleSitemap, ProductSitemap, StaticViewSitemap
 from .views import (
     AboutView,
     CartAddView,
@@ -53,5 +53,17 @@ urlpatterns = [
     path("support/ticket/<str:code>/", TicketDetailView.as_view(), name="ticket"),
     path("support/ticket/<str:code>/file/", TicketAttachmentView.as_view(), name="ticket_file"),
     path("robots.txt", RobotsTxtView.as_view(), name="robots"),
-    path("sitemap.xml", sitemap, {"sitemaps": {"static": StaticViewSitemap, "articles": ArticleSitemap}}, name="sitemap"),
+    path(
+        "sitemap.xml",
+        sitemap,
+        {
+            "sitemaps": {
+                "static": StaticViewSitemap,
+                "products": ProductSitemap,
+                "articles": ArticleSitemap,
+            },
+            "template_name": "sitemaps/sitemap.xml",
+        },
+        name="sitemap",
+    ),
 ]
