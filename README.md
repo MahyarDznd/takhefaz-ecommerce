@@ -108,6 +108,12 @@ static/        css, js, img, fonts
 - The XML template `templates/sitemaps/sitemap.xml` renders `<lastmod>` (ISO 8601), `<changefreq>`, `<priority>` and Google image sitemap tags (`image:loc`, `image:title`, `image:caption`). Image URLs are made absolute with `SITE_URL`, so set `SITE_URL` to the production https origin.
 - `/robots.txt`: `templates/robots.txt` (view `RobotsTxtView`) allows public pages, blocks admin, API, cart/checkout/payment, account pages, private support tickets, the consultation POST endpoint, product filter URLs (`/products/?...`) and search (`?q=`), and lists the sitemap using `SITE_URL`.
 
+## SEO: structured data (JSON-LD)
+- `apps/core/schema.py` builds JSON-LD for every public page; `apps/core/templatetags/schema_tags.py` (`json_ld`) serializes it safely.
+- Every page gets `Organization` + `WebPage` (or a subtype such as `CollectionPage`, `SearchResultsPage`, `ContactPage`, `AboutPage`, `CheckoutPage`), with `name`, `url`, `description`, `inLanguage`, `isPartOf` and `about`.
+- Home adds `WebSite` + `ItemList`; product pages add `Product` with one `Offer` per size (prices in IRR), `additionalProperty` and `BreadcrumbList`; articles add `Article`, `BreadcrumbList` and `FAQPage` when the article has FAQs; support adds `FAQPage`; listing pages add `ItemList` and `BreadcrumbList`.
+- `FAQPage` is only emitted where the page shows the FAQ to users. `SITE_URL` must be the production https origin so all URLs and images are absolute.
+
 ## Home sections (part 2)
 - Achievements + perks: `STATS`, `PERKS` in `catalog.py` (sample numbers), counters in `js/home-extra.js`
 - Catalog: `partials/catalog.html`; set `CATALOG_URL` (env) to the PDF to enable the download button

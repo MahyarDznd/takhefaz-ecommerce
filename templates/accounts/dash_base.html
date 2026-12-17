@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static schema_tags %}<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
@@ -6,6 +6,12 @@
   <title>{% block title %}داشبورد | {{ SITE_NAME }}{% endblock %}</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101a3d">
+  {% json_ld organization_schema %}
+  {% if schemas %}
+    {% for schema in schemas %}{% json_ld schema %}{% endfor %}
+  {% else %}
+    {% json_ld fallback_webpage_schema %}
+  {% endif %}
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
   <link rel="preload" href="{% static 'fonts/Vazirmatn-FD-Regular.woff2' %}" as="font" type="font/woff2" crossorigin>

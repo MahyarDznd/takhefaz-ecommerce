@@ -13,6 +13,7 @@ from django.views.generic import TemplateView
 from datetime import timedelta
 
 from . import cart
+from . import schema as schema_data
 from .catalog import CATEGORIES, PERKS, STATS, hero_hotspots
 from .forms import CheckoutForm, ConsultationForm, SupportTicketForm, TicketReplyForm
 from .homepage import (
@@ -84,6 +85,11 @@ class HomeView(TemplateView):
         ctx["partners"] = landing_companies()
         ctx["blog_posts"] = landing_articles(settings)
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        ctx["schemas"] = schema_data.home_page_schemas(
+            best_sellers=ctx["best_sellers"],
+            projects=ctx["projects"],
+            articles=ctx["blog_posts"],
+        )
         return ctx
 
 
@@ -109,6 +115,7 @@ class ProjectsView(TemplateView):
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
         )
+        ctx["schemas"] = schema_data.projects_page_schemas(self.request, ctx["projects"])
         return ctx
 
 
@@ -158,6 +165,13 @@ class ProductsView(TemplateView):
                 "consult_sent": params.get("consult") == "ok",
             }
         )
+        ctx["schemas"] = schema_data.products_page_schemas(
+            self.request,
+            ctx["products"],
+            active_category=active,
+            active_sub=active_sub,
+            query=query,
+        )
         return ctx
 
 
@@ -199,6 +213,7 @@ class ProductDetailView(TemplateView):
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
         )
+        ctx["schemas"] = schema_data.product_detail_schemas(self.request, product)
         return ctx
 
 
@@ -208,6 +223,7 @@ class AboutView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["stats"] = STATS
+        ctx["schemas"] = schema_data.about_page_schemas(self.request)
         return ctx
 
 
@@ -218,6 +234,7 @@ class ContactView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["product_options"] = product_options()
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        ctx["schemas"] = schema_data.contact_page_schemas(self.request)
         return ctx
 
 
@@ -323,6 +340,7 @@ class SupportView(View):
             "category_fields_map": {c["value"]: c["fields"] for c in REQUEST_TYPES},
             "categories": SupportTicket.Category.choices,
             "max_mb": getattr(settings, "SUPPORT_MAX_ATTACHMENT_MB", 5),
+            "schemas": schema_data.support_page_schemas(request, FAQ_GROUPS),
         }
 
     def get(self, request):
@@ -425,6 +443,7 @@ class TicketDetailView(View):
                 "reply_allowed": ticket.can_customer_reply,
                 "request_types": REQUEST_TYPES,
                 "category_fields": category_fields(ticket.category),
+                "schemas": schema_data.ticket_page_schemas(request, ticket),
             },
         )
 
@@ -535,6 +554,7 @@ class CartView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["cart"] = cart.summary(self.request.session)
         ctx["suggested"] = products_for()[:4]
+        ctx["schemas"] = schema_data.cart_page_schemas(self.request)
         return ctx
 
 
@@ -691,6 +711,7 @@ class CheckoutView(View):
             "selected_shipping_method": selected_method,
             "checkout_total": cart_data["subtotal"] + selected_method["cost"],
             "phone_prefill": account_phone(request),
+            "schemas": schema_data.checkout_page_schemas(request),
         }
 
     def get(self, request):
@@ -770,6 +791,7 @@ class OrderDetailView(View):
                 "just_paid": request.GET.get("paid") == "1",
                 "pay_failed": request.GET.get("pay") == "failed",
                 "pay_canceled": request.GET.get("pay") == "canceled",
+                "schemas": schema_data.order_page_schemas(request, order),
             },
         )
 
@@ -817,7 +839,12 @@ class PaymentStartView(View):
             return render(
                 request,
                 "core/payment_test.html",
-                {"payment": payment, "order": order, "gateway_title": gateway.title},
+                {
+                    "payment": payment,
+                    "order": order,
+                    "gateway_title": gateway.title,
+                    "schemas": schema_data.payment_page_schemas(request, order, payment),
+                },
             )
 
         callback_url = request.build_absolute_uri(
@@ -871,12 +898,36 @@ class PaymentCallbackView(View):
 
 def error_404(request, exception):
     """Handler for unknown URLs. Rendered with the site context (nav, contact, brand)."""
-    return render(request, "404.html", status=404)
+    return render(
+        request,
+        "404.html",
+        {
+            "schemas": schema_data.error_page_schemas(
+                request,
+                "صفحه پیدا نشد (۴۰۴)",
+                f"نشانی وارد شده در {settings.SITE_NAME} وجود ندارد یا جابه‌جا شده است. "
+                "از این صفحه به بخش‌های اصلی سایت برگردید.",
+            )
+        },
+        status=404,
+    )
 
 
 def error_500(request):
     """Handler for unhandled server errors. Rendered with the site context."""
-    return render(request, "500.html", status=500)
+    return render(
+        request,
+        "500.html",
+        {
+            "schemas": schema_data.error_page_schemas(
+                request,
+                "خطای سرور (۵۰۰)",
+                f"مشکلی موقت در سرور {settings.SITE_NAME} رخ داده است. "
+                "لطفاً چند لحظه بعد صفحه را دوباره باز کنید.",
+            )
+        },
+        status=500,
+    )
 
 
 class RobotsTxtView(TemplateView):

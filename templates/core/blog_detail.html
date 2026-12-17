@@ -21,60 +21,6 @@
   <link rel="stylesheet" href="{% static 'css/blog.css' %}">
 {% endblock %}
 
-{% block jsonld %}
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "{{ article.title|escapejs }}",
-    "description": "{{ article.meta_description|default:article.summary|escapejs }}",
-    "image": ["{{ SITE_URL }}{{ article.banner_image_url }}"],
-    "datePublished": "{% if article.published_at %}{{ article.published_at|date:'c' }}{% else %}{{ article.created_at|date:'c' }}{% endif %}",
-    "dateModified": "{{ article.updated_at|date:'c' }}",
-    "inLanguage": "fa-IR",
-    "author": {"@type": "Person", "name": "{{ article.author_display|escapejs }}"},
-    "publisher": {
-      "@type": "Organization",
-      "name": "{{ SITE_NAME|escapejs }}",
-      "logo": {"@type": "ImageObject", "url": "{{ SITE_URL }}{% static 'img/logo.png' %}"}
-    },
-    "mainEntityOfPage": {"@type": "WebPage", "@id": "{{ share_url|escapejs }}"}
-    {% if article.primary_category %}, "articleSection": "{{ article.primary_category.name|escapejs }}"{% endif %}
-    {% if faqs %},
-    "mainEntity": [
-      {% for f in faqs %}
-      {"@type": "Question", "name": "{{ f.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ f.answer|escapejs }}"}}{% if not forloop.last %},{% endif %}
-      {% endfor %}
-    ]
-    {% endif %}
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {"@type": "ListItem", "position": 1, "name": "خانه", "item": "{{ SITE_URL }}/"},
-      {"@type": "ListItem", "position": 2, "name": "مقالات", "item": "{{ SITE_URL }}{% url 'core:blog' %}"},
-      {"@type": "ListItem", "position": 3, "name": "{{ article.title|escapejs }}", "item": "{{ share_url|escapejs }}"}
-    ]
-  }
-  </script>
-  {% if faqs %}
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {% for f in faqs %}
-      {"@type": "Question", "name": "{{ f.question|escapejs }}", "acceptedAnswer": {"@type": "Answer", "text": "{{ f.answer|escapejs }}"}}{% if not forloop.last %},{% endif %}
-      {% endfor %}
-    ]
-  }
-  </script>
-  {% endif %}
-{% endblock %}
-
 {% block content %}
 <div class="bdpage">
 

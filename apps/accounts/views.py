@@ -7,6 +7,8 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
+from apps.core.schema import account_page_schemas
+
 from .forms import LoginForm, LoginOTPForm, ProfileForm, RegisterForm, VerifyForm
 from .models import OTPCode, Profile
 from .services import OTPError, verify_otp
@@ -41,6 +43,11 @@ class LoginView(View):
                 "form": LoginForm(),
                 "otp_form": LoginOTPForm(),
                 "next": _next_url(request),
+                "schemas": account_page_schemas(
+                    request,
+                    "ورود به حساب کاربری",
+                    f"ورود به حساب کاربری در {settings.SITE_NAME}؛ خرید و سفارش حفاظ و درب فلزی.",
+                ),
             },
         )
 
@@ -70,7 +77,17 @@ class LoginView(View):
             return render(
                 request,
                 self.template_name,
-                {"mode": "otp", "form": LoginForm(), "otp_form": form, "next": nxt},
+                {
+                    "mode": "otp",
+                    "form": LoginForm(),
+                    "otp_form": form,
+                    "next": nxt,
+                    "schemas": account_page_schemas(
+                        request,
+                        "ورود به حساب کاربری",
+                        f"ورود به حساب کاربری در {settings.SITE_NAME}؛ خرید و سفارش حفاظ و درب فلزی.",
+                    ),
+                },
             )
 
         form = LoginForm(request.POST)
@@ -96,7 +113,17 @@ class LoginView(View):
         return render(
             request,
             self.template_name,
-            {"mode": "password", "form": form, "otp_form": LoginOTPForm(), "next": nxt},
+            {
+                "mode": "password",
+                "form": form,
+                "otp_form": LoginOTPForm(),
+                "next": nxt,
+                "schemas": account_page_schemas(
+                    request,
+                    "ورود به حساب کاربری",
+                    f"ورود به حساب کاربری در {settings.SITE_NAME}؛ خرید و سفارش حفاظ و درب فلزی.",
+                ),
+            },
         )
 
 
@@ -106,7 +133,18 @@ class RegisterView(View):
     def get(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:dashboard")
-        return render(request, self.template_name, {"form": RegisterForm()})
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": RegisterForm(),
+                "schemas": account_page_schemas(
+                    request,
+                    "ثبت نام",
+                    f"ساخت حساب کاربری جدید در {settings.SITE_NAME}؛ خرید و سفارش حفاظ و درب فلزی.",
+                ),
+            },
+        )
 
     def post(self, request):
         form = RegisterForm(request.POST)
@@ -133,7 +171,18 @@ class RegisterView(View):
                     request.session["otp_next"] = _next_url(request)
                     return redirect("accounts:verify")
 
-        return render(request, self.template_name, {"form": form})
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": form,
+                "schemas": account_page_schemas(
+                    request,
+                    "ثبت نام",
+                    f"ساخت حساب کاربری جدید در {settings.SITE_NAME}؛ خرید و سفارش حفاظ و درب فلزی.",
+                ),
+            },
+        )
 
 
 def _verify_context(request, form=None):
@@ -160,6 +209,11 @@ class VerifyView(View):
         ctx = _verify_context(request)
         if ctx is None:
             return redirect("accounts:login")
+        ctx["schemas"] = account_page_schemas(
+            request,
+            "تایید شماره موبایل",
+            f"تایید شماره موبایل برای ورود یا ثبت‌نام در {settings.SITE_NAME}.",
+        )
         return render(request, self.template_name, ctx)
 
     def post(self, request):
@@ -183,6 +237,11 @@ class VerifyView(View):
                 return redirect(nxt or _next_url(request))
 
         ctx["form"] = form
+        ctx["schemas"] = account_page_schemas(
+            request,
+            "تایید شماره موبایل",
+            f"تایید شماره موبایل برای ورود یا ثبت‌نام در {settings.SITE_NAME}.",
+        )
         return render(request, self.template_name, ctx)
 
 
@@ -253,6 +312,11 @@ class DashboardView(LoginRequiredMixin, View):
                 "phone": phone,
                 "orders": orders,
                 "completion": completion,
+                "schemas": account_page_schemas(
+                    request,
+                    "داشبورد",
+                    f"داشبورد کاربری {settings.SITE_NAME}؛ مدیریت سفارش‌ها و حساب کاربری.",
+                ),
                 "stats": [
                     {"value": to_persian_digits(order_count), "label": "سفارش ثبت شده", "icon": "i-bag", "tone": "blue"},
                     {"value": to_persian_digits(ticket_count), "label": "تیکت پشتیبانی", "icon": "i-headset", "tone": "gold"},
@@ -272,7 +336,17 @@ class ProfileView(LoginRequiredMixin, View):
         return render(
             request,
             self.template_name,
-            {"active": "profile", "profile": profile, "phone": request.user.username, "form": form},
+            {
+                "active": "profile",
+                "profile": profile,
+                "phone": request.user.username,
+                "form": form,
+                "schemas": account_page_schemas(
+                    request,
+                    "ویرایش پروفایل",
+                    f"ویرایش نام و ایمیل حساب کاربری در {settings.SITE_NAME}.",
+                ),
+            },
         )
 
     def post(self, request):
@@ -287,7 +361,17 @@ class ProfileView(LoginRequiredMixin, View):
         return render(
             request,
             self.template_name,
-            {"active": "profile", "profile": profile, "phone": request.user.username, "form": form},
+            {
+                "active": "profile",
+                "profile": profile,
+                "phone": request.user.username,
+                "form": form,
+                "schemas": account_page_schemas(
+                    request,
+                    "ویرایش پروفایل",
+                    f"ویرایش نام و ایمیل حساب کاربری در {settings.SITE_NAME}.",
+                ),
+            },
         )
 
 

@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static schema_tags %}<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
@@ -32,17 +32,12 @@
   <link rel="stylesheet" href="{% static 'css/mobile-nav.css' %}">
   {% block extra_css %}{% endblock %}
 
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "{{ SITE_NAME }}",
-    "alternateName": "{{ SITE_NAME_EN }}",
-    "url": "{{ SITE_URL }}/",
-    "logo": "{{ SITE_URL }}{% static 'img/logo.png' %}",
-    "description": "طراحی، ساخت و فروش حفاظ و درب فلزی حیاط و ویلا"
-  }
-  </script>
+  {% json_ld organization_schema %}
+  {% if schemas %}
+    {% for schema in schemas %}{% json_ld schema %}{% endfor %}
+  {% else %}
+    {% json_ld fallback_webpage_schema %}
+  {% endif %}
   {% block jsonld %}{% endblock %}
 </head>
 <body id="top">

@@ -17,6 +17,7 @@ from django.utils.html import strip_tags
 from django.views import View
 from django.views.generic import TemplateView
 
+from . import schema as schema_data
 from .forms import BlogCommentForm
 from .models import Article, BlogCategory, Comment, Tag
 
@@ -158,6 +159,13 @@ class BlogListView(TemplateView):
                 "active_tag": active_tag,
             }
         )
+        ctx["schemas"] = schema_data.blog_list_schemas(
+            self.request,
+            ctx["articles"],
+            active_category=active_category,
+            active_tag=active_tag,
+            query=query,
+        )
         return ctx
 
 
@@ -215,6 +223,9 @@ class BlogDetailView(View):
                 "categories": blog_categories(),
                 "share_url": share_url,
                 "share_title": article.title,
+                "schemas": schema_data.blog_detail_schemas(
+                    request, article, faqs, len(comments), share_url
+                ),
             },
         )
 

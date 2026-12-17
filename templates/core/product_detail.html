@@ -12,20 +12,6 @@
   <link rel="stylesheet" href="{% static 'css/product-detail.css' %}">
 {% endblock %}
 
-{% block jsonld %}
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "{{ product.title|escapejs }}",
-    "description": "{{ product.summary|escapejs }}",
-    "image": "{{ SITE_URL }}{{ product.image }}",
-    "category": "{{ product.category_title|escapejs }}",
-    "brand": { "@type": "Brand", "name": "{{ SITE_NAME|escapejs }}" }
-  }
-  </script>
-{% endblock %}
-
 {% block content %}
 <div class="pdp">
 

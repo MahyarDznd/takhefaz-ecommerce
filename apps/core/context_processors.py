@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from . import cart as cart_service
 from .products import category_list
+from .schema import fallback_webpage_schema, organization_schema
 
 NAV_LINKS = [
     {"title": "صفحه اصلی", "url_name": "core:home"},
@@ -44,4 +45,6 @@ def site(request):
         "LICENSES": settings.LICENSES,
         "mobile_nav": mobile_nav(request),
         "cart_count": cart_count,
+        "organization_schema": organization_schema(),
+        "fallback_webpage_schema": fallback_webpage_schema(request),
     }

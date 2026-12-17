@@ -150,6 +150,7 @@ def _product_dict(product, sizes=None) -> dict:
         "sizes": sizes,
         "has_sizes": bool(sizes),
         "default_size": default,
+        "updated_at": product.updated_at.isoformat() if product.updated_at else "",
     }
 
 
