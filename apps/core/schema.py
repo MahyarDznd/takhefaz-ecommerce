@@ -337,7 +337,7 @@ def product_schema(product: dict, url: str) -> dict:
         for size in sizes:
             offer = _offer(
                 size.get("price") or product.get("price"),
-                f"{url}?size={size.get('slug', '')}",
+                f"{url}?size={quote(size.get('slug', ''))}",
                 size.get("title") or "",
             )
             if offer:

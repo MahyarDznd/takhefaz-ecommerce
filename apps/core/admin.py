@@ -33,6 +33,7 @@ from .models import (
     SupportTicket,
     Tag,
     TicketMessage,
+    normalize_slug,
 )
 from .utils import toman_text
 
@@ -735,11 +736,13 @@ class CategoryAdmin(admin.ModelAdmin):
     search_fields = ("title", "slug", "description")
     list_per_page = 30
     save_on_top = True
+    prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("thumb_preview", "created_at", "updated_at")
     fieldsets = (
         ("اطلاعات دسته‌بندی", {
             "fields": ("title", "slug", "short", "icon", "is_active", "sort_order"),
-            "description": "شناسه با حروف انگلیسی کوچک و خط تیره نوشته می‌شود. آیکون از آیکون‌های سایت انتخاب می‌شود؛ مثلاً i-wall، i-window، i-door یا i-accordion.",
+            "description": "نامک (اسلاگ) می‌تواند فارسی یا انگلیسی باشد؛ خالی بماند تا از نام دسته ساخته شود. "
+                           "آیکون از آیکون‌های سایت انتخاب می‌شود؛ مثلاً i-wall، i-window، i-door یا i-accordion.",
         }),
         ("تصویر و متن کارت", {
             "fields": ("image", "thumb_preview", "caption", "description"),
@@ -834,10 +837,7 @@ class ProductSizeInlineForm(forms.ModelForm):
             self.fields["specs_text"].initial = format_specs(self.instance.specs)
 
     def clean_slug(self):
-        slug = (self.cleaned_data.get("slug") or "").strip().lower()
-        if not slug:
-            raise forms.ValidationError("شناسه سایز را وارد کنید؛ مثلاً 2m یا 120x200.")
-        return slug
+        return normalize_slug(self.cleaned_data.get("slug") or "", max_length=40)
 
     def save(self, commit=True):
         obj = super().save(commit=False)
@@ -898,14 +898,15 @@ class ProductAdmin(admin.ModelAdmin):
     save_on_top = True
     view_on_site = True
     list_select_related = ("category",)
+    prepopulated_fields = {"slug": ("title",), "sub_slug": ("sub_title",)}
     readonly_fields = ("image_preview", "sizes_preview", "created_at", "updated_at")
     inlines = [ProductSizeInline, ProductImageInline]
     actions = ["make_active", "make_inactive"]
     fieldsets = (
         ("اطلاعات اصلی", {
             "fields": ("title", "slug", "category", ("sub_slug", "sub_title"), "style", "is_active", "sort_order"),
-            "description": "شناسه محصول در نشانی صفحه استفاده می‌شود و باید یکتا باشد؛ مثلاً antler-waterfall. "
-                           "زیردسته اختیاری است و برای فیلتر صفحه محصولات استفاده می‌شود.",
+            "description": "نامک محصول در نشانی صفحه استفاده می‌شود و باید یکتا باشد؛ فارسی یا انگلیسی. "
+                           "خالی بماند تا از نام محصول ساخته شود. زیردسته اختیاری است و برای فیلتر صفحه محصولات استفاده می‌شود.",
         }),
         ("تصویر اصلی", {
             "fields": ("image", "image_preview"),
@@ -1038,6 +1039,7 @@ class BlogCategoryAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("name", "slug")
     save_on_top = True
+    prepopulated_fields = {"slug": ("name",)}
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
@@ -1051,6 +1053,7 @@ class BlogCategoryAdmin(admin.ModelAdmin):
 class TagAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "articles_count")
     search_fields = ("name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
@@ -1083,6 +1086,7 @@ class ArticleAdmin(admin.ModelAdmin):
     list_per_page = 20
     save_on_top = True
     list_select_related = ("author",)
+    prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("banner_preview", "image_preview", "view", "created_at", "updated_at")
     inlines = [ArticleFAQInline]
     filter_horizontal = ("categories", "tags")
@@ -1094,7 +1098,7 @@ class ArticleAdmin(admin.ModelAdmin):
                 ("art_type", "status"),
                 ("reading_time", "is_published", "published_at"),
             ),
-            "description": "نام در نشانی را خالی بگذارید تا خودکار از روی عنوان ساخته شود. "
+            "description": "نامک (اسلاگ) می‌تواند فارسی یا انگلیسی باشد؛ خالی بماند تا خودکار از روی عنوان ساخته شود. "
                            "با فعال کردن «منتشر شده» مقاله در سایت نمایش داده می‌شود.",
         }),
         ("دسته‌بندی و برچسب", {

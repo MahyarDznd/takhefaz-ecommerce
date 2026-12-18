@@ -1,5 +1,6 @@
 import os
 import re
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -128,8 +129,8 @@ class ProductsView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         params = self.request.GET
         query = normalize_query(params.get("q"))
-        slug = (params.get("cat") or "").strip().lower()[:40]
-        sub = (params.get("sub") or "").strip().lower()[:40]
+        slug = (params.get("cat") or "").strip().lower()[:60]
+        sub = (params.get("sub") or "").strip().lower()[:60]
         sort = (params.get("sort") or "default").strip().lower()
         if sort not in SORT_VALUES:
             sort = "default"
@@ -599,7 +600,7 @@ class CartAddView(View):
 
         nxt = _safe_next(request, reverse("core:product", args=[slug]))
         joiner = "&" if "?" in nxt else "?"
-        size_part = f"&size={chosen['slug']}" if chosen else ""
+        size_part = f"&{urlencode({'size': chosen['slug']})}" if chosen else ""
         return redirect(f"{nxt}{joiner}cart=added{size_part}#buy")
 
 

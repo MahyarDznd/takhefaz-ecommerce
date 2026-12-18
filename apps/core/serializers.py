@@ -4,6 +4,8 @@ The selectors in `products.py` return plain dicts; these serializers turn them
 into a stable JSON shape for mobile apps and the navbar autocomplete.
 """
 
+from urllib.parse import urlencode
+
 from django.urls import reverse
 from rest_framework import serializers
 
@@ -73,12 +75,15 @@ class CategorySerializer(serializers.Serializer):
         return absolute(request, image)
 
     def get_url(self, obj):
-        return f"{reverse('core:products')}?cat={obj['slug']}"
+        return f"{reverse('core:products')}?{urlencode({'cat': obj['slug']})}"
 
     def get_subs(self, obj):
         base = reverse("core:products")
         rows = [
-            {**sub, "url": f"{base}?cat={obj['slug']}&sub={sub['slug']}"}
+            {
+                **sub,
+                "url": f"{base}?{urlencode({'cat': obj['slug'], 'sub': sub['slug']})}",
+            }
             for sub in obj.get("subs") or []
         ]
         return SubCategorySerializer(rows, many=True).data
@@ -140,4 +145,4 @@ class CategorySuggestionSerializer(serializers.Serializer):
     url = serializers.SerializerMethodField()
 
     def get_url(self, obj):
-        return f"{reverse('core:products')}?cat={obj['slug']}"
+        return f"{reverse('core:products')}?{urlencode({'cat': obj['slug']})}"

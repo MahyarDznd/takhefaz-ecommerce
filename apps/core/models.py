@@ -115,7 +115,10 @@ def product_image_path(instance, filename: str) -> str:
 class Category(models.Model):
     """A product category. Shared detail text lives here so products stay clean."""
 
-    slug = models.SlugField("شناسه", max_length=60, unique=True)
+    slug = models.SlugField(
+        "نامک (اسلاگ)", max_length=60, unique=True, blank=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام دسته ساخته شود.",
+    )
     title = models.CharField("نام دسته‌بندی", max_length=80)
     short = models.CharField("نام کوتاه", max_length=60, blank=True)
     icon = models.CharField(
@@ -148,6 +151,15 @@ class Category(models.Model):
     def __str__(self):
         return self.title
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slugify(self, self.title, max_length=60)
+        else:
+            self.slug = normalize_slug(self.slug, max_length=60) or unique_slugify(
+                self, self.title, max_length=60
+            )
+        super().save(*args, **kwargs)
+
 
 class Product(models.Model):
     """A product with a base price and optional pre-built default sizes."""
@@ -155,7 +167,10 @@ class Product(models.Model):
     category = models.ForeignKey(
         Category, verbose_name="دسته‌بندی", on_delete=models.PROTECT, related_name="products",
     )
-    slug = models.SlugField("شناسه محصول", max_length=60, unique=True)
+    slug = models.SlugField(
+        "نامک (اسلاگ)", max_length=60, unique=True, blank=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام محصول ساخته شود.",
+    )
     title = models.CharField("نام محصول", max_length=160)
     style = models.CharField("سبک (برای کارت‌ها)", max_length=120, blank=True)
     image = models.ImageField(
@@ -178,7 +193,10 @@ class Product(models.Model):
         "نوع کاربری", max_length=80, blank=True,
         help_text="خالی بماند تا از دسته‌بندی خوانده شود.",
     )
-    sub_slug = models.SlugField("شناسه زیردسته", max_length=60, blank=True, help_text="اختیاری؛ برای فیلتر زیردسته‌ها در صفحه محصولات.")
+    sub_slug = models.SlugField(
+        "نامک زیردسته", max_length=60, blank=True, allow_unicode=True,
+        help_text="اختیاری؛ فارسی یا انگلیسی. خالی بماند تا از عنوان زیردسته ساخته شود.",
+    )
     sub_title = models.CharField("عنوان زیردسته", max_length=80, blank=True, help_text="اختیاری؛ مثلاً «آبشاری» یا «فرفورژه».")
     specs = models.JSONField("مشخصات اختصاصی محصول", default=list, blank=True, editable=False)
     is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
@@ -199,12 +217,28 @@ class Product(models.Model):
 
         return reverse("core:product", args=[self.slug])
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slugify(self, self.title, max_length=60)
+        else:
+            self.slug = normalize_slug(self.slug, max_length=60) or unique_slugify(
+                self, self.title, max_length=60
+            )
+        if self.sub_title:
+            self.sub_slug = normalize_slug(self.sub_slug or self.sub_title, max_length=60)
+        else:
+            self.sub_slug = normalize_slug(self.sub_slug, max_length=60)
+        super().save(*args, **kwargs)
+
 
 class ProductSize(models.Model):
     """A pre-built default size of a product, with its own price and specs."""
 
     product = models.ForeignKey(Product, verbose_name="محصول", on_delete=models.CASCADE, related_name="sizes")
-    slug = models.SlugField("شناسه سایز", max_length=40, help_text="حروف انگلیسی کوچک و خط تیره؛ مثلاً 2m یا 120x200.")
+    slug = models.SlugField(
+        "نامک سایز", max_length=40, blank=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ مثلاً ۲-متری یا 2m. خالی بماند تا از نام سایز ساخته شود.",
+    )
     title = models.CharField("نام سایز", max_length=80, help_text="مثلاً «۲ متری» یا «تک لنگه ۱۲۰ × ۲۰۰».")
     price = models.PositiveBigIntegerField("قیمت (تومان)", default=0)
     unit = models.CharField("واحد", max_length=30, blank=True, help_text="خالی بماند تا «عدد» نمایش داده شود.")
@@ -231,7 +265,14 @@ class ProductSize(models.Model):
         return (self.unit or "عدد").strip() or "عدد"
 
     def save(self, *args, **kwargs):
-        self.slug = (self.slug or "").strip().lower()
+        qs = (
+            ProductSize.objects.filter(product_id=self.product_id)
+            if self.product_id
+            else ProductSize.objects.all()
+        )
+        self.slug = unique_slugify(
+            self, self.slug or self.title, max_length=40, queryset=qs
+        )
         super().save(*args, **kwargs)
         if self.is_default:
             ProductSize.objects.filter(product_id=self.product_id, is_default=True).exclude(pk=self.pk).update(is_default=False)
@@ -665,15 +706,25 @@ def smart_truncate(text, max_len: int = 160) -> str:
     return cut or text[:max_len].strip()
 
 
-def unique_slugify(instance, base: str, slug_field_name: str = "slug", max_length: int = 300) -> str:
+def normalize_slug(value, max_length: int = 300) -> str:
+    """Persian/English slug: keep Unicode letters and digits, lowercase Latin."""
     from django.utils.text import slugify
 
-    base_slug = slugify(base, allow_unicode=True)[:max_length].strip("-")
+    return slugify(str(value or "").strip(), allow_unicode=True)[:max_length].strip("-")
+
+
+def unique_slugify(
+    instance,
+    base: str,
+    slug_field_name: str = "slug",
+    max_length: int = 300,
+    queryset=None,
+) -> str:
+    base_slug = normalize_slug(base, max_length=max_length)
     if not base_slug:
         base_slug = secrets.token_hex(5)
     slug = base_slug
-    model = instance.__class__
-    qs = model.objects.all()
+    qs = queryset if queryset is not None else instance.__class__.objects.all()
     if instance.pk:
         qs = qs.exclude(pk=instance.pk)
     i = 2
@@ -706,7 +757,10 @@ class BlogCategory(models.Model):
         on_delete=models.CASCADE, related_name="children",
     )
     name = models.CharField("نام دسته", max_length=200)
-    slug = models.SlugField("نام در نشانی", max_length=200, unique=True, blank=True, allow_unicode=True)
+    slug = models.SlugField(
+        "نامک (اسلاگ)", max_length=200, unique=True, blank=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام دسته ساخته شود.",
+    )
     is_active = models.BooleanField("فعال", default=True, db_index=True)
 
     class Meta:
@@ -720,6 +774,10 @@ class BlogCategory(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = unique_slugify(self, self.name, max_length=200)
+        else:
+            self.slug = normalize_slug(self.slug, max_length=200) or unique_slugify(
+                self, self.name, max_length=200
+            )
         super().save(*args, **kwargs)
 
 
@@ -727,7 +785,10 @@ class Tag(models.Model):
     """Keyword tag of a blog article."""
 
     name = models.CharField("نام برچسب", max_length=50, unique=True)
-    slug = models.SlugField("نام در نشانی", max_length=50, unique=True, blank=True, null=True, allow_unicode=True)
+    slug = models.SlugField(
+        "نامک (اسلاگ)", max_length=50, unique=True, blank=True, null=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام برچسب ساخته شود.",
+    )
 
     class Meta:
         verbose_name = "برچسب مقاله"
@@ -739,6 +800,10 @@ class Tag(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = unique_slugify(self, self.name, max_length=50)
+        else:
+            self.slug = normalize_slug(self.slug, max_length=50) or unique_slugify(
+                self, self.name, max_length=50
+            )
         super().save(*args, **kwargs)
 
 
@@ -764,8 +829,8 @@ class Article(models.Model):
 
     title = models.CharField("عنوان مقاله", max_length=300)
     slug = models.SlugField(
-        "نام در نشانی", max_length=300, unique=True, blank=True, allow_unicode=True,
-        help_text="خالی بماند تا از روی عنوان ساخته شود.",
+        "نامک (اسلاگ)", max_length=300, unique=True, blank=True, allow_unicode=True,
+        help_text="فارسی یا انگلیسی؛ خالی بماند تا از روی عنوان ساخته شود.",
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="نویسنده", on_delete=models.CASCADE, related_name="articles",
@@ -832,6 +897,10 @@ class Article(models.Model):
             self.image_folder = secrets.token_hex(6)
         if not self.slug:
             self.slug = unique_slugify(self, self.title, max_length=300)
+        else:
+            self.slug = normalize_slug(self.slug, max_length=300) or unique_slugify(
+                self, self.title, max_length=300
+            )
         if not self.meta_title:
             self.meta_title = (self.title or "")[:150]
         if not self.meta_description:

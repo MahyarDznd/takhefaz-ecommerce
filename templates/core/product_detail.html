@@ -22,9 +22,9 @@
         <ol>
           <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
           <li><a href="{% url 'core:products' %}#products">محصولات</a></li>
-          <li><a href="{% url 'core:products' %}?cat={{ product.category }}#products">{{ product.category_title }}</a></li>
+          <li><a href="{% url 'core:products' %}?cat={{ product.category|urlencode }}#products">{{ product.category_title }}</a></li>
           {% if product.sub_title %}
-          <li><a href="{% url 'core:products' %}?cat={{ product.category }}&amp;sub={{ product.sub }}#products">{{ product.sub_title }}</a></li>
+          <li><a href="{% url 'core:products' %}?cat={{ product.category|urlencode }}&amp;sub={{ product.sub|urlencode }}#products">{{ product.sub_title }}</a></li>
           {% endif %}
           <li aria-current="page">{{ product.title }}</li>
         </ol>
@@ -473,7 +473,7 @@
           </span>
           <h2 class="pdp-sec__title" id="related-title">محصولات مرتبط</h2>
         </div>
-        <a class="link-more" href="{% url 'core:products' %}?cat={{ product.category }}#products">
+        <a class="link-more" href="{% url 'core:products' %}?cat={{ product.category|urlencode }}#products">
           همه محصولات {{ product.category_title }}
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
         </a>
