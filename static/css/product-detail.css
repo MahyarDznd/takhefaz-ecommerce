@@ -488,6 +488,19 @@
 .pdp-rcard__name { font-size: clamp(.88rem, .84rem + .2vw, .98rem); font-weight: 800; line-height: 1.6; color: var(--ink); }
 .pdp-rcard__style { font-size: .76rem; color: var(--muted); }
 
+/* ---------- Legacy WordPress content ---------- */
+.pdp-desc__legacy { font-size: .93rem; line-height: 2.1; color: var(--muted); }
+.pdp-desc__legacy h2, .pdp-desc__legacy h3, .pdp-desc__legacy h4 {
+  margin: 18px 0 8px; font-size: 1.05rem; font-weight: 800; color: var(--ink);
+}
+.pdp-desc__legacy p { margin-top: 8px; }
+.pdp-desc__legacy ul, .pdp-desc__legacy ol { margin: 8px 0; padding-inline-start: 22px; }
+.pdp-desc__legacy li { margin-top: 4px; }
+.pdp-desc__legacy img { max-width: 100%; height: auto; border-radius: 12px; margin: 10px 0; }
+.pdp-desc__legacy a { color: var(--navy); text-decoration: underline; }
+.pdp-desc__legacy table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.pdp-desc__legacy th, .pdp-desc__legacy td { border: 1px solid #e3e4ef; padding: 8px; text-align: right; }
+
 /* ---------- Lightbox ---------- */
 .pdp-lightbox {
   max-width: min(92vw, 900px); max-height: 92vh; padding: 0;

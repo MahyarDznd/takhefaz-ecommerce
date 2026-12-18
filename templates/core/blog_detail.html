@@ -9,9 +9,9 @@
 {% block og_title %}{{ article.meta_title|default:article.title }}{% endblock %}
 {% block og_description %}{{ article.meta_description|default:article.summary|truncatechars:160 }}{% endblock %}
 {% block og_image %}
-  <meta property="og:image" content="{{ SITE_URL }}{{ article.banner_image_url }}">
+  <meta property="og:image" content="{{ article.banner_image_url|absolute_url }}">
   <meta property="og:image:alt" content="{{ article.image_alt|default:article.title }}">
-  <meta name="twitter:image" content="{{ SITE_URL }}{{ article.banner_image_url }}">
+  <meta name="twitter:image" content="{{ article.banner_image_url|absolute_url }}">
 {% endblock %}
 
 {% block extra_css %}

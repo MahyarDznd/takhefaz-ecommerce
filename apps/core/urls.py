@@ -1,10 +1,13 @@
 from django.contrib.sitemaps.views import sitemap
-from django.urls import path
+from django.urls import path, re_path
 
 from .blog import BlogDetailView, BlogListView
 from .sitemaps import ArticleSitemap, ProductSitemap, StaticViewSitemap
 from .views import (
     AboutView,
+    legacy_category_redirect,
+    legacy_post_redirect,
+    legacy_product_redirect,
     CartAddView,
     CartClearView,
     CartItemView,
@@ -52,6 +55,8 @@ urlpatterns = [
     path("support/track/", TicketTrackView.as_view(), name="ticket_track"),
     path("support/ticket/<str:code>/", TicketDetailView.as_view(), name="ticket"),
     path("support/ticket/<str:code>/file/", TicketAttachmentView.as_view(), name="ticket_file"),
+    path("product/<str:slug>/", legacy_product_redirect, name="legacy_product"),
+    path("product-category/<str:slug>/", legacy_category_redirect, name="legacy_category"),
     path("robots.txt", RobotsTxtView.as_view(), name="robots"),
     path(
         "sitemap.xml",
@@ -66,4 +71,5 @@ urlpatterns = [
         },
         name="sitemap",
     ),
+    re_path(r"^(?P<slug>[^/]+)/$", legacy_post_redirect, name="legacy_post"),
 ]

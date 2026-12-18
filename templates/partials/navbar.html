@@ -63,7 +63,7 @@
                   </div>
 
                   <a class="mega__figure" href="{% url 'core:products' %}?cat={{ cat.slug|urlencode }}#products" tabindex="-1" aria-hidden="true">
-                    <img src="{% static cat.image %}" alt="" width="640" height="400" loading="lazy" decoding="async">
+                    <img src="{{ cat.image|asset_url }}" alt="" width="640" height="400" loading="lazy" decoding="async">
                     <span class="mega__pill">
                       <svg class="icon icon--sm" aria-hidden="true"><use href="#i-double-left"/></svg>
                       {{ cat.caption }}

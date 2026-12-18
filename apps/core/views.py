@@ -1,6 +1,6 @@
 import os
 import re
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -45,6 +45,7 @@ from .products import (
     PRODUCT_SORTS,
     SORT_VALUES,
     category_list,
+    category_slugs,
     default_size,
     get_product,
     get_size,
@@ -70,14 +71,43 @@ def account_phone(request) -> str:
     return username if _MOBILE_RE.match(username) else ""
 
 
+def legacy_product_redirect(request, slug):
+    """Old /product/<slug>/ links inside imported WordPress content."""
+    if get_product(slug) is None:
+        raise Http404
+    return redirect("core:product", slug=slug, permanent=True)
+
+
+def legacy_category_redirect(request, slug):
+    """Old /product-category/<slug>/ links -> the new products filter."""
+    if slug.lower() not in category_slugs():
+        raise Http404
+    target = reverse("core:products")
+    return redirect(f"{target}?cat={quote(slug)}#products", permanent=True)
+
+
+def legacy_post_redirect(request, slug):
+    """Old single-segment WordPress links (posts and contact page)."""
+    from .blog import published_articles
+
+    clean = (slug or "").strip().lower()
+    pages = {"contact-us": "contact", "about-us": "about", "shop": "products"}
+    if clean in pages:
+        return redirect("core:" + pages[clean], permanent=True)
+    article = published_articles().filter(slug=clean).first()
+    if article:
+        return redirect("core:blog_detail", slug=article.slug, permanent=True)
+    raise Http404
+
+
 class HomeView(TemplateView):
     template_name = "core/home.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         settings = landing_settings()
-        ctx["hero_hotspots"] = hero_hotspots()
-        ctx["categories"] = CATEGORIES
+        ctx["categories"] = category_list() or CATEGORIES
+        ctx["hero_hotspots"] = hero_hotspots(ctx["categories"])
         ctx["best_sellers"] = landing_best_sellers(settings)
         ctx["projects"] = landing_projects(settings)
         ctx["product_options"] = product_options()
@@ -198,7 +228,10 @@ class ProductDetailView(TemplateView):
         specs = ([*selected["specs"], *base_specs] if selected else list(base_specs))
         sizes_payload = {
             "baseSpecs": base_specs,
-            "sizes": [{**size, "priceFa": toman_text(size["price"])} for size in sizes],
+            "sizes": [
+                {**size, "priceFa": toman_text(size["price"]) if size["price"] else "استعلام تلفنی"}
+                for size in sizes
+            ],
         }
         ctx.update(
             {

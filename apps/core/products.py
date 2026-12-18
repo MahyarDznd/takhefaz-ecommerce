@@ -10,6 +10,7 @@ products and sizes are returned to the site.
 from django.db.models import OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce, NullIf
 
+from .catalog import static_sub_visuals
 from .models import Category, Product, ProductSize
 
 # After-sales services shown on every product page.
@@ -109,27 +110,37 @@ def _product_dict(product, sizes=None) -> dict:
 
     base_specs = _clean_specs(product.specs) + _clean_specs(category.specs)
     gallery = []
-    if product.image:
-        gallery.append(product.image.url)
+    main_image = product.image_url if hasattr(product, "image_url") else (product.image.url if product.image else "")
+    if main_image:
+        gallery.append(main_image)
     for image in product.images.all():
-        url = image.image.url if image.image else ""
+        url = image.url if hasattr(image, "url") else (image.image.url if image.image else "")
         if url and url not in gallery:
             gallery.append(url)
 
     paragraphs = [p.strip() for p in (product.description or "").splitlines() if p.strip()]
     usage = (product.usage or category.usage or "").strip()
+    display_price = int((default["price"] if default else 0) or product.price or 0)
+    content_html = (getattr(product, "legacy_content", "") or "").strip()
+    summary = (product.summary or "").strip()
+    if not summary:
+        from django.utils.html import strip_tags
+
+        summary = " ".join(strip_tags(getattr(product, "legacy_excerpt", "") or "").split())[:255]
 
     return {
         "id": product.pk,
         "slug": product.slug,
         "title": product.title,
         "style": product.style,
-        "image": product.image.url if product.image else "",
+        "image": main_image,
         "price": int(product.price or 0),
         "unit": (product.unit or "عدد").strip() or "عدد",
-        "display_price": int((default["price"] if default else 0) or product.price or 0),
+        "display_price": display_price,
+        "can_buy": display_price > 0,
         "display_unit": (default["unit"] if default else "") or ((product.unit or "عدد").strip() or "عدد"),
         "category": category.slug,
+        "extra_categories": [c.slug for c in product.extra_categories.all()],
         "category_title": category.title,
         "category_description": category.description,
         "sub": product.sub_slug or "",
@@ -139,8 +150,9 @@ def _product_dict(product, sizes=None) -> dict:
         "design": (product.design or "").strip(),
         "usage_text": category.usage_text,
         "design_text": category.design_text,
-        "summary": product.summary,
+        "summary": summary,
         "intro": product.intro,
+        "content_html": content_html,
         "description": _clean_blocks(category.description_blocks),
         "extra_paragraphs": paragraphs,
         "features": _clean_features(category.features),
@@ -161,6 +173,7 @@ def _active_products():
         .prefetch_related(
             Prefetch("sizes", queryset=ProductSize.objects.filter(is_active=True)),
             "images",
+            "extra_categories",
         )
     )
 
@@ -176,9 +189,13 @@ def category_list():
     """Parent categories with their own count and their sub-categories."""
     categories = list(Category.objects.filter(is_active=True))
     products = list(_active_products())
+    sub_visuals = static_sub_visuals()
     out = []
     for category in categories:
-        items = [p for p in products if p.category_id == category.pk]
+        items = [
+            p for p in products
+            if p.category_id == category.pk or any(c.pk == category.pk for c in p.extra_categories.all())
+        ]
         if not items:
             continue
         subs = []
@@ -190,11 +207,13 @@ def category_list():
                 continue
             seen.add(slug)
             count = sum(1 for p in items if (p.sub_slug or "").strip().lower() == slug)
+            visual = sub_visuals.get(slug, {})
             subs.append(
                 {
                     "slug": slug,
                     "title": title or slug,
-                    "icon": category.icon or "i-layers",
+                    "icon": visual.get("icon") or category.icon or "i-layers",
+                    "image": visual.get("image") or category.image,
                     "count": count,
                 }
             )
@@ -204,7 +223,7 @@ def category_list():
                 "title": category.title,
                 "short": category.short or category.title,
                 "icon": category.icon or "i-layers",
-                "image": category.image,
+                "image": category.legacy_image_url or category.image,
                 "caption": category.caption,
                 "description": category.description,
                 "count": len(items),
@@ -256,6 +275,8 @@ def _search_filter(queryset, query):
                 | Q(style__icontains=word)
                 | Q(summary__icontains=word)
                 | Q(intro__icontains=word)
+                | Q(legacy_content__icontains=word)
+                | Q(legacy_sku__icontains=word)
                 | Q(sub_title__icontains=word)
                 | Q(category__title__icontains=word)
                 | Q(category__description__icontains=word)
@@ -274,7 +295,9 @@ def search_products(query="", category_slug="", sub_slug="", sort="default"):
 
     qs = _active_products()
     if category_slug:
-        qs = qs.filter(category__slug=category_slug)
+        qs = qs.filter(
+            Q(category__slug=category_slug) | Q(extra_categories__slug=category_slug)
+        ).distinct()
     if sub_slug:
         qs = qs.filter(sub_slug__iexact=sub_slug)
     if sort in ("cheapest", "expensive"):
@@ -381,8 +404,10 @@ def get_size(product, size_slug):
 def related_products(product, limit=4):
     """Products of the same category first, then the rest of the catalog."""
     same, others = [], []
+    product_cats = {product["category"], *(product.get("extra_categories") or [])}
     for item in products_for():
         if item["slug"] == product["slug"]:
             continue
-        (same if item["category"] == product["category"] else others).append(item)
+        item_cats = {item["category"], *(item.get("extra_categories") or [])}
+        (same if item_cats & product_cats else others).append(item)
     return (same + others)[:limit]

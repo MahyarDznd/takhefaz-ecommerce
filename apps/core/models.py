@@ -119,6 +119,7 @@ class Category(models.Model):
         "نامک (اسلاگ)", max_length=60, unique=True, blank=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام دسته ساخته شود.",
     )
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     title = models.CharField("نام دسته‌بندی", max_length=80)
     short = models.CharField("نام کوتاه", max_length=60, blank=True)
     icon = models.CharField(
@@ -131,6 +132,9 @@ class Category(models.Model):
     )
     caption = models.CharField("کپشن تصویر", max_length=140, blank=True)
     description = models.TextField("توضیح کوتاه", blank=True)
+    legacy_description = models.TextField("توضیح کامل وردپرس (HTML)", blank=True)
+    legacy_image_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
     usage = models.CharField("نوع کاربری", max_length=80, blank=True)
     usage_text = models.TextField("توضیح نوع کاربری", blank=True)
     design_text = models.TextField("توضیح سبک طراحی", blank=True)
@@ -167,6 +171,11 @@ class Product(models.Model):
     category = models.ForeignKey(
         Category, verbose_name="دسته‌بندی", on_delete=models.PROTECT, related_name="products",
     )
+    extra_categories = models.ManyToManyField(
+        Category, verbose_name="دسته‌بندی‌های دیگر", related_name="extra_products", blank=True,
+        help_text="اگر محصول در دیتابیس قبلی چند دسته داشته، دسته‌های دیگر اینجا انتخاب می‌شوند و در فهرست همان دسته‌ها هم دیده می‌شود.",
+    )
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     slug = models.SlugField(
         "نامک (اسلاگ)", max_length=60, unique=True, blank=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام محصول ساخته شود.",
@@ -199,6 +208,21 @@ class Product(models.Model):
     )
     sub_title = models.CharField("عنوان زیردسته", max_length=80, blank=True, help_text="اختیاری؛ مثلاً «آبشاری» یا «فرفورژه».")
     specs = models.JSONField("مشخصات اختصاصی محصول", default=list, blank=True, editable=False)
+    legacy_status = models.CharField("وضعیت در وردپرس", max_length=20, default="publish", blank=True)
+    legacy_content = models.TextField(
+        "متن کامل محصول (HTML وردپرس)", blank=True,
+        help_text="محتویات post_content در دیتابیس قبلی؛ در صفحه محصول نمایش داده می‌شود.",
+    )
+    legacy_excerpt = models.TextField("خلاصه وردپرس (post_excerpt)", blank=True)
+    legacy_sku = models.CharField("کد کالا (SKU)", max_length=100, blank=True)
+    legacy_regular_price = models.PositiveBigIntegerField("قیمت عادی وردپرس", null=True, blank=True)
+    legacy_sale_price = models.PositiveBigIntegerField("قیمت فروش ویژه وردپرس", null=True, blank=True)
+    legacy_stock_status = models.CharField("وضعیت موجودی وردپرس", max_length=20, default="instock", blank=True)
+    legacy_stock_qty = models.BigIntegerField("تعداد موجودی وردپرس", null=True, blank=True)
+    legacy_total_sales = models.PositiveIntegerField("تعداد فروش وردپرس", default=0)
+    legacy_brand = models.CharField("برند وردپرس", max_length=160, blank=True)
+    legacy_image_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
     is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
     sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
     created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
@@ -216,6 +240,13 @@ class Product(models.Model):
         from django.urls import reverse
 
         return reverse("core:product", args=[self.slug])
+
+    @property
+    def image_url(self) -> str:
+        """Local uploaded picture first, then the picture URL from the old database."""
+        if self.image:
+            return self.image.url
+        return (self.legacy_image_url or "").strip()
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -235,6 +266,7 @@ class ProductSize(models.Model):
     """A pre-built default size of a product, with its own price and specs."""
 
     product = models.ForeignKey(Product, verbose_name="محصول", on_delete=models.CASCADE, related_name="sizes")
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     slug = models.SlugField(
         "نامک سایز", max_length=40, blank=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ مثلاً ۲-متری یا 2m. خالی بماند تا از نام سایز ساخته شود.",
@@ -248,6 +280,7 @@ class ProductSize(models.Model):
     is_default = models.BooleanField("سایز پیش‌فرض", default=False, help_text="این سایز هنگام باز شدن صفحه انتخاب می‌شود.")
     is_active = models.BooleanField("فعال", default=True)
     sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
 
     class Meta:
         ordering = ["sort_order", "id"]
@@ -282,10 +315,12 @@ class ProductImage(models.Model):
     """Extra gallery pictures for a product detail page."""
 
     product = models.ForeignKey(Product, verbose_name="محصول", on_delete=models.CASCADE, related_name="images")
+    legacy_id = models.BigIntegerField("شناسه پیوست وردپرس", null=True, blank=True, editable=False, db_index=True)
     image = models.ImageField(
-        "تصویر", upload_to=product_image_path,
+        "تصویر", upload_to=product_image_path, blank=True,
         validators=[FileExtensionValidator(PRODUCT_IMAGE_EXTENSIONS)],
     )
+    legacy_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
     alt = models.CharField("متن جایگزین تصویر", max_length=160, blank=True)
     sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0)
 
@@ -296,6 +331,12 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return self.alt or f"تصویر {self.product.title}"
+
+    @property
+    def url(self) -> str:
+        if self.image:
+            return self.image.url
+        return (self.legacy_url or "").strip()
 
 
 # --- Support tickets ---------------------------------------------------------
@@ -756,11 +797,14 @@ class BlogCategory(models.Model):
         "self", verbose_name="دسته والد", null=True, blank=True,
         on_delete=models.CASCADE, related_name="children",
     )
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     name = models.CharField("نام دسته", max_length=200)
     slug = models.SlugField(
         "نامک (اسلاگ)", max_length=200, unique=True, blank=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام دسته ساخته شود.",
     )
+    legacy_description = models.TextField("توضیح وردپرس", blank=True)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
     is_active = models.BooleanField("فعال", default=True, db_index=True)
 
     class Meta:
@@ -784,11 +828,13 @@ class BlogCategory(models.Model):
 class Tag(models.Model):
     """Keyword tag of a blog article."""
 
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     name = models.CharField("نام برچسب", max_length=50, unique=True)
     slug = models.SlugField(
         "نامک (اسلاگ)", max_length=50, unique=True, blank=True, null=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام برچسب ساخته شود.",
     )
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
 
     class Meta:
         verbose_name = "برچسب مقاله"
@@ -827,6 +873,7 @@ class Article(models.Model):
         Status.BEST: "best",
     }
 
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     title = models.CharField("عنوان مقاله", max_length=300)
     slug = models.SlugField(
         "نامک (اسلاگ)", max_length=300, unique=True, blank=True, allow_unicode=True,
@@ -856,6 +903,10 @@ class Article(models.Model):
         validators=[FileExtensionValidator(BLOG_IMAGE_EXTENSIONS)],
     )
     image_alt = models.CharField("متن جایگزین تصویر", max_length=250, blank=True, default="")
+    legacy_status = models.CharField("وضعیت در وردپرس", max_length=20, default="publish", blank=True)
+    legacy_image_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
+    legacy_excerpt = models.TextField("خلاصه وردپرس (post_excerpt)", blank=True)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
 
     created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
     updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
@@ -947,6 +998,8 @@ class Article(models.Model):
             return self.art_banner.url
         if self.image:
             return self.image.url
+        if self.legacy_image_url:
+            return self.legacy_image_url
         return static("img/og-image.jpg")
 
     @property
@@ -955,31 +1008,45 @@ class Article(models.Model):
             return self.art_banner.url
         if self.image:
             return self.image.url
+        if self.legacy_image_url:
+            return self.legacy_image_url
         return static("img/og-image.jpg")
 
     @property
     def art_banner_1170x562(self):
-        return _ImageURL(self.art_banner.url) if self.art_banner else None
+        if self.art_banner:
+            return _ImageURL(self.art_banner.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def image_1080x1000(self):
-        return _ImageURL(self.image.url) if self.image else None
+        if self.image:
+            return _ImageURL(self.image.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def image_1110x660(self):
-        return _ImageURL(self.image.url) if self.image else None
+        if self.image:
+            return _ImageURL(self.image.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def image_370x220(self):
-        return _ImageURL(self.image.url) if self.image else None
+        if self.image:
+            return _ImageURL(self.image.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def image_80x80(self):
-        return _ImageURL(self.image.url) if self.image else None
+        if self.image:
+            return _ImageURL(self.image.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def image_70x48(self):
-        return _ImageURL(self.image.url) if self.image else None
+        if self.image:
+            return _ImageURL(self.image.url)
+        return _ImageURL(self.legacy_image_url) if self.legacy_image_url else None
 
     @property
     def active_comments_count(self) -> int:
@@ -993,11 +1060,13 @@ class Comment(models.Model):
     """A reader comment. New comments wait for approval in the admin."""
 
     post = models.ForeignKey(Article, verbose_name="مقاله", on_delete=models.CASCADE, related_name="comments")
+    legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
     name = models.CharField("نام", max_length=150)
     email = models.EmailField("ایمیل")
     body = models.TextField("متن دیدگاه", max_length=2000)
     created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
     active = models.BooleanField("تایید شده", default=False, db_index=True)
+    legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
 
     class Meta:
         ordering = ["-created_at"]

@@ -2,7 +2,9 @@ import uuid
 
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
+from django.db import connection
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import redirect
@@ -35,6 +37,7 @@ from .models import (
     TicketMessage,
     normalize_slug,
 )
+from . import wordpress as wp_bridge
 from .utils import toman_text
 
 # The custom admin home page adds the «مدیریت صفحه اصلی» hub above the app list.
@@ -737,7 +740,7 @@ class CategoryAdmin(admin.ModelAdmin):
     list_per_page = 30
     save_on_top = True
     prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("thumb_preview", "created_at", "updated_at")
+    readonly_fields = ("legacy_id", "thumb_preview", "created_at", "updated_at")
     fieldsets = (
         ("اطلاعات دسته‌بندی", {
             "fields": ("title", "slug", "short", "icon", "is_active", "sort_order"),
@@ -759,6 +762,11 @@ class CategoryAdmin(admin.ModelAdmin):
         ("مشخصات و کاربرد", {
             "fields": ("specs_text", "suitable_text"),
         }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
+            "classes": ("collapse",),
+            "description": "فیلدهای همگام‌شده از جدول‌های وردپرس؛ تغییرات در wp_terms و wp_term_taxonomy هم ذخیره می‌شود.",
+        }),
         ("زمان‌ها", {
             "fields": ("created_at", "updated_at"),
             "classes": ("collapse",),
@@ -770,27 +778,43 @@ class CategoryAdmin(admin.ModelAdmin):
             _products_count=Count("products", filter=Q(products__is_active=True), distinct=True)
         )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if wp_bridge.wordpress_available():
+            try:
+                wp_bridge.push_category(obj)
+            except Exception as exc:  # keep the site usable if wp_* is read-only
+                messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
+
     @admin.display(description="تعداد محصول", ordering="_products_count")
     def products_count(self, obj):
         return obj._products_count
 
     @admin.display(description="تصویر")
     def thumb(self, obj):
-        if not obj.image:
+        if obj.legacy_image_url:
+            src = obj.legacy_image_url
+        elif obj.image:
+            src = static(obj.image)
+        else:
             return "—"
         return format_html(
             '<img src="{}" alt="" style="width:64px;height:42px;object-fit:cover;border-radius:8px">',
-            static(obj.image),
+            src,
         )
 
     @admin.display(description="پیش‌نمایش تصویر")
     def thumb_preview(self, obj):
-        if not obj.image:
+        if obj.legacy_image_url:
+            src = obj.legacy_image_url
+        elif obj.image:
+            src = static(obj.image)
+        else:
             return "—"
         return format_html(
             '<img src="{}" alt="" style="max-width:280px;height:auto;border-radius:12px;'
             'box-shadow:0 8px 20px rgba(0,0,0,.12)">',
-            static(obj.image),
+            src,
         )
 
 
@@ -876,11 +900,12 @@ class ProductImageInline(admin.TabularInline):
 
     @admin.display(description="پیش‌نمایش")
     def preview(self, obj):
-        if not obj.image:
+        src = obj.image.url if obj.image else (obj.legacy_url or "")
+        if not src:
             return "—"
         return format_html(
             '<img src="{}" alt="" style="width:72px;height:52px;object-fit:cover;border-radius:8px">',
-            obj.image.url,
+            src,
         )
 
 
@@ -899,12 +924,13 @@ class ProductAdmin(admin.ModelAdmin):
     view_on_site = True
     list_select_related = ("category",)
     prepopulated_fields = {"slug": ("title",), "sub_slug": ("sub_title",)}
-    readonly_fields = ("image_preview", "sizes_preview", "created_at", "updated_at")
+    readonly_fields = ("legacy_id", "image_preview", "sizes_preview", "created_at", "updated_at")
     inlines = [ProductSizeInline, ProductImageInline]
+    filter_horizontal = ("extra_categories",)
     actions = ["make_active", "make_inactive"]
     fieldsets = (
         ("اطلاعات اصلی", {
-            "fields": ("title", "slug", "category", ("sub_slug", "sub_title"), "style", "is_active", "sort_order"),
+            "fields": ("title", "slug", "category", "extra_categories", ("sub_slug", "sub_title"), "style", "is_active", "sort_order"),
             "description": "نامک محصول در نشانی صفحه استفاده می‌شود و باید یکتا باشد؛ فارسی یا انگلیسی. "
                            "خالی بماند تا از نام محصول ساخته شود. زیردسته اختیاری است و برای فیلتر صفحه محصولات استفاده می‌شود.",
         }),
@@ -924,6 +950,17 @@ class ProductAdmin(admin.ModelAdmin):
         ("مشخصات اختصاصی", {
             "fields": ("specs_text",),
         }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": (
+                "legacy_id", ("legacy_sku", "legacy_brand"),
+                ("legacy_regular_price", "legacy_sale_price"),
+                ("legacy_stock_status", "legacy_stock_qty", "legacy_total_sales"),
+                "legacy_image_url", "legacy_content", "legacy_excerpt",
+            ),
+            "classes": ("collapse",),
+            "description": "فیلدهای همگام‌شده با wp_posts و wp_postmeta؛ متن کامل محصول را می‌توانید اینجا هم ویرایش کنید. "
+                           "قیمت، کد کالا، موجودی و تصویر اصلی هنگام ذخیره به همان فیلدهای وردپرس نوشته می‌شوند.",
+        }),
         ("خلاصه و زمان‌ها", {
             "fields": ("sizes_preview", "created_at", "updated_at"),
             "classes": ("collapse",),
@@ -933,13 +970,34 @@ class ProductAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_sizes_count=Count("sizes", distinct=True))
 
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if not wp_bridge.wordpress_available():
+            return
+        product = form.instance
+        try:
+            post_id = wp_bridge.push_product(product)
+            if post_id:
+                for size in product.sizes.all():
+                    wp_bridge.push_size(size)
+                for image in product.images.all():
+                    wp_bridge.push_image(image)
+                ids = set(product.images.values_list("legacy_id", flat=True))
+                gallery_ids = [str(i) for i in ids if i]
+                if gallery_ids:
+                    wp_bridge._set_meta(post_id, "_product_image_gallery", ",".join(gallery_ids))
+                messages.success(request, f"محصول در دیتابیس وردپرس هم ذخیره شد (شناسه {post_id}).")
+        except Exception as exc:
+            messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
+
     @admin.display(description="تصویر")
     def thumb(self, obj):
-        if not obj.image:
+        src = obj.image.url if obj.image else (obj.legacy_image_url or "")
+        if not src:
             return "—"
         return format_html(
             '<img src="{}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:10px">',
-            obj.image.url,
+            src,
         )
 
     @admin.display(description="دسته‌بندی", ordering="category__title")
@@ -949,7 +1007,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.display(description="قیمت پایه", ordering="price")
     def base_price(self, obj):
-        return f"{toman_text(obj.price)} / {obj.unit}"
+        return f"{toman_text(obj.price) if obj.price else 'استعلام تلفنی'} / {obj.unit}"
 
     @admin.display(description="تعداد سایز", ordering="_sizes_count")
     def sizes_count(self, obj):
@@ -957,12 +1015,13 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.display(description="پیش‌نمایش تصویر")
     def image_preview(self, obj):
-        if not obj.image:
+        src = obj.image.url if obj.image else (obj.legacy_image_url or "")
+        if not src:
             return "بعد از ذخیره نمایش داده می‌شود."
         return format_html(
             '<img src="{}" alt="" style="max-width:320px;height:auto;border-radius:14px;'
             'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
-            obj.image.url,
+            src,
         )
 
     @admin.display(description="سایزهای ثبت‌شده")
@@ -988,13 +1047,24 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.action(description="فعال کردن محصولات انتخاب‌شده")
     def make_active(self, request, queryset):
-        count = queryset.update(is_active=True, updated_at=timezone.now())
+        count = self._set_active(queryset, True)
         self.message_user(request, f"{count} محصول فعال شد.", messages.SUCCESS)
 
     @admin.action(description="غیرفعال کردن محصولات انتخاب‌شده")
     def make_inactive(self, request, queryset):
-        count = queryset.update(is_active=False, updated_at=timezone.now())
+        count = self._set_active(queryset, False)
         self.message_user(request, f"{count} محصول غیرفعال شد.", messages.SUCCESS)
+
+    def _set_active(self, queryset, active):
+        ids = list(queryset.values_list("pk", flat=True))
+        count = queryset.update(is_active=active, updated_at=timezone.now())
+        if wp_bridge.wordpress_available():
+            for product in Product.objects.filter(pk__in=ids):
+                try:
+                    wp_bridge.push_product(product)
+                except Exception:
+                    pass
+        return count
 
 
 # --- Blog ---------------------------------------------------------------------
@@ -1040,6 +1110,27 @@ class BlogCategoryAdmin(admin.ModelAdmin):
     search_fields = ("name", "slug")
     save_on_top = True
     prepopulated_fields = {"slug": ("name",)}
+    readonly_fields = ("legacy_id",)
+    exclude = ("legacy_meta",)
+    fieldsets = (
+        ("دسته‌بندی مقاله", {
+            "fields": ("name", "slug", "parent", "is_active"),
+            "description": "نام دسته و نامک آن در نشانی صفحه مقالات استفاده می‌شود.",
+        }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id", "legacy_description"),
+            "classes": ("collapse",),
+            "description": "توضیح دسته در جدول wp_term_taxonomy نگه داشته می‌شود.",
+        }),
+    )
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if wp_bridge.wordpress_available():
+            try:
+                wp_bridge.push_blog_term(obj, "category")
+            except Exception as exc:
+                messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
@@ -1054,6 +1145,25 @@ class TagAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "articles_count")
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
+    readonly_fields = ("legacy_id",)
+    exclude = ("legacy_meta",)
+    fieldsets = (
+        ("برچسب", {
+            "fields": ("name", "slug"),
+        }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id",),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if wp_bridge.wordpress_available():
+            try:
+                wp_bridge.push_blog_term(obj, "post_tag")
+            except Exception as exc:
+                messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_articles_count=Count("articles", distinct=True))
@@ -1087,7 +1197,7 @@ class ArticleAdmin(admin.ModelAdmin):
     save_on_top = True
     list_select_related = ("author",)
     prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("banner_preview", "image_preview", "view", "created_at", "updated_at")
+    readonly_fields = ("legacy_id", "legacy_status", "legacy_image_url", "banner_preview", "image_preview", "view", "created_at", "updated_at")
     inlines = [ArticleFAQInline]
     filter_horizontal = ("categories", "tags")
     actions = ["make_published", "make_unpublished"]
@@ -1118,11 +1228,27 @@ class ArticleAdmin(admin.ModelAdmin):
             "classes": ("collapse",),
             "description": "اگر خالی بمانند، عنوان و خلاصه مقاله به صورت خودکار استفاده می‌شوند.",
         }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id", "legacy_status", "legacy_image_url", "legacy_excerpt"),
+            "classes": ("collapse",),
+            "description": "اطلاعات همگام‌شده از wp_posts و wp_postmeta؛ هنگام ذخیره، مقاله در همان ردیف وردپرس هم به‌روز می‌شود.",
+        }),
         ("آمار و زمان‌ها", {
             "fields": ("view", "created_at", "updated_at"),
             "classes": ("collapse",),
         }),
     )
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if not wp_bridge.wordpress_available():
+            return
+        try:
+            post_id = wp_bridge.push_article(form.instance)
+            if post_id:
+                messages.success(request, f"مقاله در دیتابیس وردپرس هم ذخیره شد (شناسه {post_id}).")
+        except Exception as exc:
+            messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
 
     def get_urls(self):
         custom = [
@@ -1189,39 +1315,52 @@ class ArticleAdmin(admin.ModelAdmin):
 
     @admin.display(description="پیش‌نمایش کاور")
     def banner_preview(self, obj):
-        if not obj.art_banner:
+        src = obj.legacy_image_url if obj.legacy_image_url else (obj.art_banner.url if obj.art_banner else "")
+        if not src:
             return "بعد از ذخیره نمایش داده می‌شود."
         return format_html(
             '<img src="{}" alt="" style="max-width:360px;height:auto;border-radius:14px;'
             'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
-            obj.art_banner.url,
+            src,
         )
 
     @admin.display(description="پیش‌نمایش تصویر کارت")
     def image_preview(self, obj):
-        if not obj.image:
+        src = obj.legacy_image_url if obj.legacy_image_url else (obj.image.url if obj.image else "")
+        if not src:
             return "بعد از ذخیره نمایش داده می‌شود."
         return format_html(
             '<img src="{}" alt="" style="max-width:300px;height:auto;border-radius:14px;'
             'box-shadow:0 10px 24px rgba(0,0,0,.12)">',
-            obj.image.url,
+            src,
         )
+
+    def _push_articles(self, ids):
+        if not wp_bridge.wordpress_available():
+            return
+        for article in Article.objects.filter(pk__in=ids):
+            try:
+                wp_bridge.push_article(article)
+            except Exception:
+                pass
 
     @admin.action(description="انتشار مقالات انتخاب‌شده")
     def make_published(self, request, queryset):
         now = timezone.now()
-        count = 0
+        ids = list(queryset.values_list("pk", flat=True))
         for article in queryset:
             fields = {"is_published": True}
             if not article.published_at:
                 fields["published_at"] = now
             Article.objects.filter(pk=article.pk).update(**fields)
-            count += 1
-        self.message_user(request, f"{count} مقاله منتشر شد.", messages.SUCCESS)
+        self._push_articles(ids)
+        self.message_user(request, f"{len(ids)} مقاله منتشر شد.", messages.SUCCESS)
 
     @admin.action(description="پیش‌نویس کردن مقالات انتخاب‌شده")
     def make_unpublished(self, request, queryset):
+        ids = list(queryset.values_list("pk", flat=True))
         count = queryset.update(is_published=False, updated_at=timezone.now())
+        self._push_articles(ids)
         self.message_user(request, f"{count} مقاله از انتشار خارج شد.", messages.SUCCESS)
 
 
@@ -1234,7 +1373,18 @@ class CommentAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
     list_select_related = ("post",)
     list_per_page = 30
+    readonly_fields = ("legacy_id",)
+    exclude = ("legacy_meta",)
+    fields = ("post", "name", "email", "body", "active", "legacy_id", "created_at")
     actions = ["approve", "reject"]
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if wp_bridge.wordpress_available():
+            try:
+                wp_bridge.push_comment(obj)
+            except Exception as exc:
+                messages.warning(request, f"ذخیره در دیتابیس وردپرس انجام نشد: {exc}")
 
     @admin.display(description="مقاله", ordering="post__title")
     def post_link(self, obj):
@@ -1246,12 +1396,46 @@ class CommentAdmin(admin.ModelAdmin):
         text = obj.body or ""
         return text if len(text) <= 70 else text[:70] + "…"
 
+    def _push_comments(self, ids):
+        if not wp_bridge.wordpress_available():
+            return
+        for comment in Comment.objects.filter(pk__in=ids).select_related("post"):
+            try:
+                wp_bridge.push_comment(comment)
+            except Exception:
+                pass
+
     @admin.action(description="تایید دیدگاه‌های انتخاب‌شده")
     def approve(self, request, queryset):
+        ids = list(queryset.values_list("pk", flat=True))
         count = queryset.update(active=True)
+        self._push_comments(ids)
         self.message_user(request, f"{count} دیدگاه تایید شد.", messages.SUCCESS)
 
     @admin.action(description="لغو تایید دیدگاه‌های انتخاب‌شده")
     def reject(self, request, queryset):
+        ids = list(queryset.values_list("pk", flat=True))
         count = queryset.update(active=False)
+        self._push_comments(ids)
         self.message_user(request, f"{count} دیدگاه از نمایش خارج شد.", messages.SUCCESS)
+
+
+# Read-only browser for every table of the old WordPress database, available
+# inside the admin at /admin/legacy-database/.
+from . import admin_views  # noqa: E402
+
+_original_admin_get_urls = admin.site.get_urls
+
+
+def _legacy_admin_get_urls():
+    custom = [
+        path(
+            "legacy-database/",
+            admin.site.admin_view(admin_views.legacy_database),
+            name="legacy_database",
+        ),
+    ]
+    return custom + _original_admin_get_urls()
+
+
+admin.site.get_urls = _legacy_admin_get_urls

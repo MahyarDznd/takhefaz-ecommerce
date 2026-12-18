@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .legacy-wrap { max-width: 100%; }
+  .legacy-note { background: #f4f7ff; border: 1px solid #d9e2ff; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; line-height: 1.9; color: #25304a; }
+  .legacy-note code { background: #e8edff; padding: 2px 6px; border-radius: 6px; direction: ltr; display: inline-block; }
+  .legacy-tables { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; max-height: 240px; overflow: auto; border: 1px solid #e3e6ef; border-radius: 10px; padding: 10px; background: #fff; }
+  .legacy-tables a { display: inline-block; padding: 4px 10px; border-radius: 999px; text-decoration: none; background: #f3f5fa; color: #26324b; font-size: 12px; direction: ltr; }
+  .legacy-tables a.is-active { background: #323695; color: #fff; }
+  .legacy-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; color: #334; }
+  .legacy-table-scroll { overflow: auto; max-width: 100%; border: 1px solid #dfe3ee; border-radius: 10px; background: #fff; }
+  table.legacy-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; direction: ltr; }
+  table.legacy-table th { position: sticky; top: 0; background: #eef1fa; color: #1d2740; text-align: left; padding: 8px 10px; border-bottom: 1px solid #d5dbeb; white-space: nowrap; z-index: 1; }
+  table.legacy-table td { padding: 7px 10px; border-bottom: 1px solid #eef0f6; vertical-align: top; max-width: 420px; white-space: pre-wrap; word-break: break-word; color: #222; }
+  table.legacy-table tr:nth-child(even) td { background: #fafbff; }
+  .legacy-pager { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+</style>{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:index' %}">مدیریت صفحه اصلی</a>
+  &rsaquo; دیتابیس قدیمی وردپرس
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="legacy-wrap">
+  <div class="legacy-note">
+    این صفحه همه جدول‌های دیتابیس قدیمی وردپرس/ووکامرس را <strong>فقط برای خواندن</strong> نشان می‌دهد.
+    برای اتصال کامل اطلاعات قدیمی به سایت جدید دستور
+    <code>python manage.py sync_wordpress</code>
+    را اجرا کنید. جدول‌های <code>wp_*</code> دست‌نخورده می‌مانند و تغییرات پنل جدید هنگام ذخیره در همان جدول‌ها هم نوشته می‌شود.
+  </div>
+
+  {% if not available %}
+    <p>در دیتابیس فعلی جدول‌های <code>wp_*</code> پیدا نشد. برای اتصال به دیتابیس وردپرس، متغیرهای
+      <code>DB_ENGINE=mysql</code> و <code>DB_NAME=takhefaz_new</code> (و نام کاربری/رمز) را تنظیم کنید.</p>
+  {% else %}
+    <p><strong>{{ tables|length }}</strong> جدول <code>wp_*</code> در دیتابیس فعلی پیدا شد.</p>
+    <ul class="legacy-tables">
+      {% for name in tables %}
+      <li><a href="?table={{ name|urlencode }}" class="{% if name == selected %}is-active{% endif %}">{{ name }}</a></li>
+      {% endfor %}
+    </ul>
+
+    <div class="legacy-meta">
+      <strong dir="ltr">{{ selected }}</strong>
+      <span>{{ total|floatformat:"0g" }} ردیف</span>
+      {% if pages > 1 %} <span>صفحه {{ page }} از {{ pages }}</span>{% endif %}
+    </div>
+
+    {% if error %}
+      <p style="color:#b00020">خطا در خواندن جدول: {{ error }}</p>
+    {% endif %}
+
+    {% if columns %}
+    <div class="legacy-table-scroll">
+      <table class="legacy-table">
+        <thead>
+          <tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% empty %}
+          <tr><td colspan="{{ columns|length }}">این جدول ردیفی ندارد.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="legacy-pager">
+      {% if page > 1 %}<a class="button" href="?table={{ selected|urlencode }}&amp;page={{ page|add:'-1' }}">صفحه قبل</a>{% endif %}
+      {% if page < pages %}<a class="button" href="?table={{ selected|urlencode }}&amp;page={{ page|add:'1' }}">صفحه بعد</a>{% endif %}
+    </div>
+    {% endif %}
+    {% elif not error %}
+      <p>این جدول ستونی ندارد.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

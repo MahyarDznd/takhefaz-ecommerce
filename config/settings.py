@@ -110,12 +110,40 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # --- Database ---------------------------------------------------------------
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Production uses the old WordPress database (MariaDB/MySQL). The wp_* tables
+# live there untouched next to the new Django tables. SQLite stays the fallback
+# for local work and tests.
+DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite3").strip().lower()
+if DB_ENGINE in ("mysql", "mariadb"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.environ.get("DB_NAME", "takhefaz_new"),
+            "USER": os.environ.get("DB_USER", "root"),
+            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("DB_PORT", "3306"),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": {
+                "charset": "utf8mb4",
+                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+        }
     }
-}
+else:
+    _sqlite_name = os.environ.get("DB_NAME", "").strip() or "db.sqlite3"
+    _sqlite_path = Path(_sqlite_name) if os.path.isabs(_sqlite_name) else BASE_DIR / _sqlite_name
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": _sqlite_path,
+        }
+    }
+
+# Old WordPress tables (read/write bridge in apps/core/wordpress.py).
+WORDPRESS_TABLE_PREFIX = os.environ.get("WORDPRESS_TABLE_PREFIX", "wp_")
+# Base URL for pictures whose files stay on the old site under /wp-content/uploads/.
+LEGACY_MEDIA_URL = os.environ.get("LEGACY_MEDIA_URL", "https://takhefaz.com").rstrip("/")
 
 # --- Auth -------------------------------------------------------------------
 LOGIN_URL = "/login/"

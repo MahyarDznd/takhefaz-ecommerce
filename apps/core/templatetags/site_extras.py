@@ -1,8 +1,32 @@
 from django import template
+from django.conf import settings
+from django.templatetags.static import static
 
 from ..utils import jalali_date, to_persian_digits, toman_text
 
 register = template.Library()
+
+
+@register.filter
+def asset_url(value):
+    """A static path or an absolute URL (old WordPress uploads) as a usable src."""
+    value = str(value or "").strip()
+    if not value:
+        return ""
+    if value.startswith(("http://", "https://", "//", "/")):
+        return value
+    return static(value)
+
+
+@register.filter
+def absolute_url(value):
+    """Absolute URL for meta tags; leaves existing http(s) URLs untouched."""
+    value = str(value or "").strip()
+    if not value:
+        return ""
+    if value.startswith(("http://", "https://")):
+        return value
+    return f"{settings.SITE_URL.rstrip('/')}/{value.lstrip('/')}"
 
 
 @register.filter

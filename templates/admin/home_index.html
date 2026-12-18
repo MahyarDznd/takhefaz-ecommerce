@@ -75,6 +75,23 @@
         <a href="{% url 'admin:core_article_changelist' %}">همه مقالات</a>
       </div>
     </div>
+
+    <div class="homehub__card">
+      <span class="homehub__kicker">دیتابیس قدیمی</span>
+      <h3 class="homehub__card-title">جدول‌های وردپرس / ووکامرس</h3>
+      <p class="homehub__count">
+        {% if hs.legacy_available %}
+          <b>{{ hs.legacy_tables }}</b> جدول <code>wp_*</code> متصل است
+        {% else %}
+          جدول‌های <code>wp_*</code> در دیتابیس فعلی پیدا نشدند
+        {% endif %}
+      </p>
+      <div class="homehub__links">
+        <a href="{% url 'admin:legacy_database' %}">مرور جدول‌های دیتابیس قدیمی</a>
+        <a href="{% url 'admin:legacy_database' %}?table=wp_posts">مشاهده wp_posts</a>
+        <a href="{% url 'admin:legacy_database' %}?table=wp_postmeta">مشاهده wp_postmeta</a>
+      </div>
+    </div>
   </div>
 </section>
 {{ block.super }}
