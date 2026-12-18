@@ -171,7 +171,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
   margin-top: clamp(22px, 3vw, 36px);
 }
-.pager__nums { display: flex; flex-wrap: wrap; gap: 6px; }
+.pager__nums { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pager__num, .pager__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-width: 40px; height: 40px; padding-inline: 10px; border-radius: 12px;

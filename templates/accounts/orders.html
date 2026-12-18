@@ -1,0 +1,138 @@
+{% extends "accounts/dash_base.html" %}
+{% load static site_extras %}
+
+{% block title %}محصولات خریداری شده | {{ SITE_NAME }}{% endblock %}
+
+{% block dash %}
+  <div class="dash-head">
+    <div class="dash-head__text">
+      <p class="dash-head__hello">محصولات خریداری شده</p>
+      <p class="dash-head__sub">همه سفارش‌ها و اقلام خریداری‌شده شما در یک نگاه.</p>
+    </div>
+    <div class="dash-head__tools">
+      <a class="tool-btn" href="{% url 'accounts:dashboard' %}" aria-label="بازگشت به داشبورد">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <ul class="dash-stats dash-stats--three">
+    <li class="dash-stat">
+      <span class="dash-stat__ic dash-stat__ic--blue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg>
+      </span>
+      <span class="dash-stat__text">
+        <b class="dash-stat__value">{{ order_count|fa_digits }}</b>
+        <small class="dash-stat__label">سفارش ثبت شده</small>
+      </span>
+    </li>
+    <li class="dash-stat">
+      <span class="dash-stat__ic dash-stat__ic--gold">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-layers"/></svg>
+      </span>
+      <span class="dash-stat__text">
+        <b class="dash-stat__value">{{ item_count|fa_digits }}</b>
+        <small class="dash-stat__label">قلم محصول</small>
+      </span>
+    </li>
+    <li class="dash-stat">
+      <span class="dash-stat__ic dash-stat__ic--green">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-credit-card"/></svg>
+      </span>
+      <span class="dash-stat__text">
+        <b class="dash-stat__value">{{ paid_total|toman }}</b>
+        <small class="dash-stat__label">مجموع پرداخت‌شده</small>
+      </span>
+    </li>
+  </ul>
+
+  {% if orders %}
+  <div class="dord-list">
+    {% for order in orders %}
+    <article class="dash-card dord">
+      <header class="dord__head">
+        <div class="dord__title">
+          <span class="dord__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-receipt"/></svg></span>
+          <div>
+            <h2>سفارش <span dir="ltr">{{ order.code }}</span></h2>
+            <p>{{ order.created_at|jalali }} · {{ order.item_count|fa_digits }} قلم</p>
+          </div>
+        </div>
+        <div class="dord__head-side">
+          <span class="dash-order__state is-{{ order.status_tone }}">{{ order.get_status_display }}</span>
+          <a class="dash-link" href="{% url 'core:order' order.code %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+            جزئیات سفارش
+          </a>
+        </div>
+      </header>
+
+      <ul class="dord__items">
+        {% for item in order.items.all %}
+        <li class="dord-item">
+          <a class="dord-item__img" href="{% url 'core:product' item.product_slug %}" tabindex="-1" aria-hidden="true">
+            <img src="{{ item.image_url }}" alt="" width="84" height="84" loading="lazy" decoding="async">
+          </a>
+          <div class="dord-item__info">
+            <b><a href="{% url 'core:product' item.product_slug %}">{{ item.title }}</a></b>
+            {% if item.style or item.category_title %}
+            <small>{{ item.style }}{% if item.category_title %} · {{ item.category_title }}{% endif %}</small>
+            {% endif %}
+            {% if item.size_title %}<small>سایز: <b>{{ item.size_title }}</b></small>{% endif %}
+            <small>{{ item.qty|fa_digits }} {{ item.unit }} × {{ item.unit_price|toman }}</small>
+          </div>
+          <strong class="dord-item__price">{{ item.line_total|toman }}</strong>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <footer class="dord__foot">
+        <span>مبلغ کل سفارش</span>
+        <strong>{{ order.total_amount|toman }}</strong>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="dash-pager" aria-label="صفحه‌بندی سفارش‌ها">
+    {% if page_obj.has_previous %}
+    <a class="dash-pager__btn" href="?page={{ page_obj.previous_page_number }}" rel="prev">قبلی</a>
+    {% else %}
+    <span class="dash-pager__btn is-disabled" aria-hidden="true">قبلی</span>
+    {% endif %}
+
+    <ol class="dash-pager__nums">
+      {% for num in page_range %}
+      {% if num == page_obj.paginator.ELLIPSIS %}
+      <li><span class="dash-pager__num is-gap" aria-hidden="true">…</span></li>
+      {% elif num == page_obj.number %}
+      <li><span class="dash-pager__num is-active" aria-current="page">{{ num|fa_digits }}</span></li>
+      {% else %}
+      <li><a class="dash-pager__num" href="?page={{ num }}">{{ num|fa_digits }}</a></li>
+      {% endif %}
+      {% endfor %}
+    </ol>
+
+    {% if page_obj.has_next %}
+    <a class="dash-pager__btn" href="?page={{ page_obj.next_page_number }}" rel="next">بعدی</a>
+    {% else %}
+    <span class="dash-pager__btn is-disabled" aria-hidden="true">بعدی</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <section class="dash-card">
+    <div class="dash-empty">
+      <span class="dash-empty__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg></span>
+      <b>هنوز محصولی خریداری نکرده‌اید.</b>
+      <p>بعد از ثبت اولین سفارش، محصولات خریداری‌شده در همین صفحه نمایش داده می‌شود.</p>
+      <a class="dash-btn dash-btn--gold" href="{% url 'core:home' %}#catalog">
+        <span>مشاهده محصولات</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      </a>
+    </div>
+  </section>
+  {% endif %}
+{% endblock %}

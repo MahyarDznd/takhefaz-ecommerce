@@ -41,7 +41,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user-edit"/></svg>
         <span>ویرایش پروفایل</span>
       </a>
-      <a class="dash-nav__link" href="{% url 'accounts:dashboard' %}#orders">
+      <a class="dash-nav__link{% if active == 'orders' %} is-active{% endif %}" href="{% url 'accounts:orders' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bag"/></svg>
         <span>محصولات خریداری شده</span>
       </a>

@@ -327,6 +327,49 @@ class DashboardView(LoginRequiredMixin, View):
         )
 
 
+class OrdersView(LoginRequiredMixin, View):
+    """Purchased products: every order of the signed-in account with its items."""
+
+    template_name = "accounts/orders.html"
+    PAGE_SIZE = 5
+
+    def get(self, request):
+        from django.core.paginator import Paginator
+        from django.db.models import Q
+
+        from apps.core.models import Order
+
+        phone = request.user.username
+        all_orders = list(
+            Order.objects.filter(Q(user=request.user) | Q(phone=phone))
+            .prefetch_related("items")
+            .order_by("-created_at")
+        )
+        item_count = sum(order.item_count for order in all_orders)
+        paid_total = sum(order.total_amount for order in all_orders if order.is_paid)
+
+        paginator = Paginator(all_orders, self.PAGE_SIZE)
+        page_obj = paginator.get_page(request.GET.get("page"))
+        return render(
+            request,
+            self.template_name,
+            {
+                "active": "orders",
+                "orders": page_obj.object_list,
+                "page_obj": page_obj,
+                "page_range": paginator.get_elided_page_range(page_obj.number),
+                "order_count": len(all_orders),
+                "item_count": item_count,
+                "paid_total": paid_total,
+                "schemas": account_page_schemas(
+                    request,
+                    "محصولات خریداری شده",
+                    f"فهرست سفارش‌ها و محصولات خریداری شده در {settings.SITE_NAME}.",
+                ),
+            },
+        )
+
+
 class ProfileView(LoginRequiredMixin, View):
     template_name = "accounts/profile.html"
 
