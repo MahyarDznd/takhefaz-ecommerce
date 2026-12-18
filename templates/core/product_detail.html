@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% load static site_extras %}
 
-{% block title %}{{ product.title }} | {{ SITE_NAME }}{% endblock %}
-{% block meta_description %}{{ product.summary }} ساخت سفارشی، نصب و خدمات پس از فروش {{ SITE_NAME }}.{% endblock %}
-{% block og_title %}{{ product.title }} — {{ SITE_NAME }}{% endblock %}
-{% block og_description %}{{ product.summary }}{% endblock %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">

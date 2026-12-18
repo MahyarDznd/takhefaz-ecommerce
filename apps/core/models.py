@@ -6,6 +6,76 @@ from django.db import models
 from django.templatetags.static import static
 from django.utils import timezone
 
+# Default robots value of the old site (Yoast SEO) for indexable pages.
+DEFAULT_META_ROBOTS = (
+    "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+)
+
+
+class SeoMixin:
+    """Helpers shared by content models that store the old site meta fields."""
+
+    @property
+    def seo_title(self) -> str:
+        return (
+            self.meta_title
+            or getattr(self, "title", "")
+            or getattr(self, "name", "")
+            or ""
+        ).strip()
+
+    @property
+    def seo_description(self) -> str:
+        description = (self.meta_description or "").strip()
+        if description:
+            return description
+        # Imported old rows keep the exact old meta description (even when empty).
+        if (getattr(self, "legacy_url", "") or "").strip():
+            return ""
+        return (
+            getattr(self, "summary", "")
+            or getattr(self, "description", "")
+            or ""
+        ).strip()
+
+    @property
+    def seo_robots(self) -> str:
+        return (self.meta_robots or DEFAULT_META_ROBOTS).strip()
+
+    @property
+    def seo_canonical(self) -> str:
+        canonical = (getattr(self, "canonical_url", "") or "").strip()
+        if canonical:
+            return canonical
+        legacy = (getattr(self, "legacy_url", "") or "").strip()
+        if legacy:
+            return legacy
+        try:
+            absolute = self.get_absolute_url()
+        except Exception:
+            absolute = ""
+        if not absolute:
+            return ""
+        return f"{settings.SITE_URL.rstrip('/')}{absolute}"
+
+    @property
+    def seo_og_title(self) -> str:
+        return (self.og_title or self.meta_title or self.seo_title).strip()
+
+    @property
+    def seo_og_description(self) -> str:
+        return (self.og_description or self.meta_description or self.seo_description).strip()
+
+    def seo_dict(self) -> dict:
+        return {
+            "title": self.seo_title,
+            "description": self.seo_description,
+            "robots": self.seo_robots,
+            "canonical": self.seo_canonical,
+            "og_title": self.seo_og_title,
+            "og_description": self.seo_og_description,
+        }
+
 
 class ConsultationRequest(models.Model):
     """A lead submitted from the consultation form on the home page."""
@@ -112,7 +182,7 @@ def product_image_path(instance, filename: str) -> str:
     return f"products/{secrets.token_hex(8)}.{ext}"
 
 
-class Category(models.Model):
+class Category(SeoMixin, models.Model):
     """A product category or sub-category. Shared detail text lives here so products stay clean.
 
     Top-level categories have ``parent = None``. Sub-categories point to their
@@ -144,6 +214,13 @@ class Category(models.Model):
     legacy_description = models.TextField("توضیح کامل وردپرس (HTML)", blank=True)
     legacy_image_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
     legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
+    meta_title = models.CharField("عنوان سئو", max_length=255, blank=True)
+    meta_description = models.TextField("توضیحات سئو", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=500, blank=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
     usage = models.CharField("نوع کاربری", max_length=80, blank=True)
     usage_text = models.TextField("توضیح نوع کاربری", blank=True)
     design_text = models.TextField("توضیح سبک طراحی", blank=True)
@@ -194,7 +271,7 @@ class ProductSubCategory(Category):
         ordering = ["parent__sort_order", "sort_order", "id"]
 
 
-class Product(models.Model):
+class Product(SeoMixin, models.Model):
     """A product with a base price and optional pre-built default sizes."""
 
     category = models.ForeignKey(
@@ -252,6 +329,13 @@ class Product(models.Model):
     legacy_brand = models.CharField("برند وردپرس", max_length=160, blank=True)
     legacy_image_url = models.CharField("نشانی تصویر وردپرس", max_length=500, blank=True)
     legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
+    meta_title = models.CharField("عنوان سئو", max_length=255, blank=True)
+    meta_description = models.TextField("توضیحات سئو", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=500, blank=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
     is_active = models.BooleanField("نمایش در سایت", default=True, db_index=True)
     sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0, help_text="عدد کمتر اول نمایش داده می‌شود.")
     created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
@@ -819,7 +903,7 @@ class _ImageURL:
         self.url = url
 
 
-class BlogCategory(models.Model):
+class BlogCategory(SeoMixin, models.Model):
     """Category of blog articles (product categories live in ``Category``)."""
 
     parent = models.ForeignKey(
@@ -834,6 +918,13 @@ class BlogCategory(models.Model):
     )
     legacy_description = models.TextField("توضیح وردپرس", blank=True)
     legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
+    meta_title = models.CharField("عنوان سئو", max_length=255, blank=True)
+    meta_description = models.TextField("توضیحات سئو", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=500, blank=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
     is_active = models.BooleanField("فعال", default=True, db_index=True)
 
     class Meta:
@@ -854,7 +945,7 @@ class BlogCategory(models.Model):
         super().save(*args, **kwargs)
 
 
-class Tag(models.Model):
+class Tag(SeoMixin, models.Model):
     """Keyword tag of a blog article."""
 
     legacy_id = models.BigIntegerField("شناسه وردپرس", null=True, blank=True, editable=False, db_index=True)
@@ -864,6 +955,13 @@ class Tag(models.Model):
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام برچسب ساخته شود.",
     )
     legacy_meta = models.JSONField("فیلدهای اضافی وردپرس", default=dict, blank=True, editable=False)
+    meta_title = models.CharField("عنوان سئو", max_length=255, blank=True)
+    meta_description = models.TextField("توضیحات سئو", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=500, blank=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
 
     class Meta:
         verbose_name = "برچسب مقاله"
@@ -882,7 +980,7 @@ class Tag(models.Model):
         super().save(*args, **kwargs)
 
 
-class Article(models.Model):
+class Article(SeoMixin, models.Model):
     """A blog article with cover images, categories, tags, FAQs and comments."""
 
     class Status(models.TextChoices):
@@ -954,6 +1052,10 @@ class Article(models.Model):
     meta_description = models.CharField("توضیحات سئو", max_length=300, blank=True)
     meta_keywords = models.CharField("کلمات کلیدی سئو", max_length=300, blank=True)
     canonical_url = models.URLField("نشانی کانونیکال", blank=True, null=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
 
     class Meta:
         ordering = ["-published_at", "-created_at"]
@@ -1201,3 +1303,97 @@ class ClientCompany(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# --- Old site SEO data and static pages --------------------------------------
+
+STATIC_PAGE_KEYS = (
+    ("home", "صفحه اصلی"),
+    ("about", "درباره ما"),
+    ("contact", "تماس با ما"),
+    ("privacy", "سیاست حفظ حریم خصوصی"),
+    ("enamad", "اینماد"),
+    ("portfolio", "نمونه کارها"),
+    ("shop", "فروشگاه"),
+    ("blog", "بلاگ"),
+    ("cart", "سبد خرید"),
+    ("checkout", "ثبت سفارش"),
+    ("my-account", "حساب کاربری"),
+)
+
+
+class StaticPage(SeoMixin, models.Model):
+    """A fixed page of the old site: SEO meta and structured content kept in the DB.
+
+    The templates keep the new design and read the headings, texts, contact
+    details and meta tags of the old site from this row.
+    """
+
+    key = models.SlugField("کلید صفحه", max_length=60, unique=True)
+    name = models.CharField("نام صفحه", max_length=120)
+    path = models.CharField("نشانی در سایت جدید", max_length=300, blank=True)
+    legacy_path = models.CharField("نشانی در سایت قدیم", max_length=500, blank=True)
+    title = models.CharField("عنوان صفحه", max_length=255, blank=True)
+    meta_title = models.CharField("عنوان سئو", max_length=255, blank=True)
+    meta_description = models.TextField("توضیحات سئو", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=500, blank=True)
+    meta_robots = models.CharField("دستور ربات‌ها (robots)", max_length=150, blank=True)
+    og_title = models.CharField("og:title", max_length=255, blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    legacy_url = models.CharField("نشانی کامل در سایت قدیم", max_length=500, blank=True)
+    content = models.JSONField("محتوا و بخش‌های صفحه", default=dict, blank=True)
+    is_active = models.BooleanField("فعال", default=True, db_index=True)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "صفحه ثابت"
+        verbose_name_plural = "صفحات ثابت (درباره ما، تماس با ما و ...)"
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def seo_description(self) -> str:
+        return (self.meta_description or "").strip()
+
+    @property
+    def seo_title(self) -> str:
+        return (self.meta_title or self.title or self.name or "").strip()
+
+
+class LegacySeo(models.Model):
+    """One row of the old-site SEO export (url, title, description, robots ...).
+
+    Every URL of the old site is stored here. ``redirect_to`` is the matching
+    path on the new site, so old links keep working.
+    """
+
+    url = models.URLField("نشانی کامل", max_length=1000, unique=True)
+    path = models.CharField("مسیر", max_length=700, db_index=True)
+    legacy_type = models.CharField("نوع در سایت قدیم", max_length=40, blank=True, db_index=True)
+    title = models.TextField("عنوان", blank=True)
+    meta_description = models.TextField("توضیحات", blank=True)
+    canonical_url = models.URLField("نشانی کانونیکال", max_length=1000, blank=True)
+    robots = models.CharField("robots", max_length=200, blank=True)
+    og_title = models.TextField("og:title", blank=True)
+    og_description = models.TextField("og:description", blank=True)
+    status = models.CharField("وضعیت استخراج", max_length=200, blank=True)
+    redirect_to = models.CharField("هدایت به", max_length=1000, blank=True)
+    matched_model = models.CharField("مدل مقصد", max_length=40, blank=True)
+    matched_id = models.BigIntegerField("شناسه مقصد", null=True, blank=True)
+    is_active = models.BooleanField("فعال", default=True, db_index=True)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "رکورد سئوی سایت قدیم"
+        verbose_name_plural = "رکوردهای سئوی سایت قدیم (نشانی‌ها و متاها)"
+        indexes = [
+            models.Index(fields=["path", "is_active"], name="legacyseo_path_idx"),
+        ]
+
+    def __str__(self):
+        return self.path or self.url

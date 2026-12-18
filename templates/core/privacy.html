@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/static-page.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="spage">
+
+  <section class="spage__hero" aria-labelledby="privacy-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">سیاست حفظ حریم خصوصی</li>
+        </ol>
+      </nav>
+      <span class="kicker">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>
+        حریم خصوصی
+      </span>
+      <h1 class="spage__title" id="privacy-title">{{ page_content.heading|default:page.name|default:"سیاست حفظ حریم خصوصی" }}</h1>
+      {% if page_content.updated %}<p class="spage__meta">{{ page_content.updated }}</p>{% endif %}
+    </div>
+  </section>
+
+  <div class="container spage__layout">
+    {% if page_content.sections %}
+    <aside class="spage-toc" aria-label="فهرست مطالب">
+      <h2 class="spage-toc__title">فهرست مطالب</h2>
+      <ol class="spage-toc__list">
+        {% for section in page_content.sections %}
+        <li><a href="#privacy-section-{{ forloop.counter }}">{{ section.heading }}</a></li>
+        {% endfor %}
+      </ol>
+    </aside>
+    {% endif %}
+
+    <div class="spage__body spage__body--wide">
+      {% if page_content.intro %}
+      <section class="spage-block spage-block--intro">
+        {% for paragraph in page_content.intro %}
+        <p class="spage-block__p">{{ paragraph|urlize }}</p>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% for section in page_content.sections %}
+      <section class="spage-block" id="privacy-section-{{ forloop.counter }}">
+        {% if section.heading %}<h2 class="spage-block__title">{{ section.heading }}</h2>{% endif %}
+        {% for paragraph in section.paragraphs %}
+        <p class="spage-block__p">{{ paragraph|urlize }}</p>
+        {% endfor %}
+        {% if section.items %}
+        <ul class="spage-block__list">
+          {% for item in section.items %}
+          <li>{{ item|urlize }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% empty %}
+      <section class="spage-block">
+        <p class="spage-block__p">محتوای این صفحه به‌زودی تکمیل می‌شود.</p>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

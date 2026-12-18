@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/sections.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/static-page.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="spage">
+
+  <section class="spage__hero" aria-labelledby="enamad-title">
+    <div class="container">
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">اینماد</li>
+        </ol>
+      </nav>
+      <span class="kicker">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"/></svg>
+        نماد اعتماد الکترونیکی
+      </span>
+      <h1 class="spage__title" id="enamad-title">{{ page.name|default:"اینماد" }}</h1>
+    </div>
+  </section>
+
+  <div class="container spage__body spage__body--center">
+    <section class="spage-block spage-enamad">
+      {% if page_content.image %}
+      <figure class="spage-enamad__figure">
+        <img src="{{ page_content.image }}" alt="{{ page_content.alt|default:'نماد اعتماد الکترونیکی تک حفاظ' }}"
+             loading="lazy" decoding="async">
+      </figure>
+      {% else %}
+      <p class="spage-block__p">تصویر نماد اعتماد الکترونیکی در دسترس نیست.</p>
+      {% endif %}
+    </section>
+  </div>
+
+</div>
+{% endblock %}

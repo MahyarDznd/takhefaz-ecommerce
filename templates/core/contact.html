@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}تماس با ما | {{ SITE_NAME }}{% endblock %}
-{% block meta_description %}شماره تماس، واتس‌اپ و تلگرام {{ SITE_NAME }}؛ آدرس دفتر فروش، فرم مشاوره رایگان و پشتیبانی سفارش حفاظ و درب فلزی.{% endblock %}
-{% block og_title %}تماس با {{ SITE_NAME }}{% endblock %}
-{% block og_description %}برای مشاوره، سفارش یا پشتیبانی با ما تماس بگیرید.{% endblock %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">
@@ -28,10 +30,9 @@
       <div class="chero__grid">
         <div class="chero__copy">
           <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg>همیشه در دسترس</span>
-          <h1 class="chero__title" id="contact-title">تماس با ما</h1>
+          <h1 class="chero__title" id="contact-title">{{ contact_data.heading|default:"تماس با ما" }}</h1>
           <p class="chero__lead">
-            برای انتخاب مدل، اندازه‌گیری، قیمت یا پیگیری سفارش، از هر راهی که راحت‌تر است
-            با ما در تماس باشید. کارشناس ما در ساعت کاری پاسخ می‌دهد.
+            {{ contact_data.intro|default:"برای انتخاب مدل، اندازه‌گیری، قیمت یا پیگیری سفارش، از هر راهی که راحت‌تر است با ما در تماس باشید." }}
           </p>
         </div>
 
@@ -72,29 +73,29 @@
 
         <ul class="cinfo">
           <li class="cinfo__item">
-            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
             <div class="cinfo__body">
-              <span class="cinfo__label">شماره تماس کارشناس فروش</span>
-              <a class="cinfo__value" href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a>
+              <span class="cinfo__label">شماره تماس</span>
+              <a class="cinfo__value" href="tel:{{ contact_data.phone|default:CONTACT.mobile }}" dir="ltr">{{ contact_data.phone|default:CONTACT.mobile_display }}</a>
               <span class="cinfo__note">مشاوره، قیمت و پیگیری سفارش</span>
             </div>
           </li>
 
           <li class="cinfo__item">
-            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg></span>
+            <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></span>
             <div class="cinfo__body">
-              <span class="cinfo__label">تلفن دفتر فروش</span>
-              <a class="cinfo__value" href="tel:{{ CONTACT.phone }}" dir="ltr">{{ CONTACT.phone_display }}</a>
-              <span class="cinfo__note">ثبت سفارش سازمانی و همکاری</span>
+              <span class="cinfo__label">ایمیل</span>
+              <a class="cinfo__value" href="mailto:{{ contact_data.email|default:CONTACT.contact_email }}" dir="ltr">{{ contact_data.email|default:CONTACT.contact_email }}</a>
+              <span class="cinfo__note">ارسال درخواست و اطلاعات پروژه</span>
             </div>
           </li>
 
           <li class="cinfo__item">
             <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
             <div class="cinfo__body">
-              <span class="cinfo__label">آدرس دفتر فروش</span>
+              <span class="cinfo__label">آدرس</span>
               <p class="cinfo__value cinfo__value--text">
-                {% if CONTACT.address %}{{ CONTACT.address }}{% else %}برای دریافت آدرس دقیق دفتر فروش، با ما تماس بگیرید.{% endif %}
+                {% if contact_data.address %}{{ contact_data.address }}{% elif CONTACT.address %}{{ CONTACT.address }}{% else %}برای دریافت آدرس دقیق، با ما تماس بگیرید.{% endif %}
               </p>
               <a class="cinfo__link" href="#map">مشاهده روی نقشه<svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
             </div>
@@ -104,8 +105,7 @@
             <span class="cinfo__icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
             <div class="cinfo__body">
               <span class="cinfo__label">ساعت پاسخگویی</span>
-              <p class="cinfo__value cinfo__value--text">{{ CONTACT.hours }}</p>
-              <span class="cinfo__note">جمعه‌ها فقط پیام‌ها را پاسخ می‌دهیم</span>
+              <p class="cinfo__value cinfo__value--text">{{ contact_data.hours|default:CONTACT.hours }}</p>
             </div>
           </li>
         </ul>
@@ -211,21 +211,24 @@
       </div>
 
       <div class="cmap__box">
-        {% if CONTACT.address %}
+        {% if contact_data.map_embed %}
+        <iframe class="cmap__frame" src="{{ contact_data.map_embed }}"
+                title="نقشه موقعیت {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        {% elif CONTACT.address %}
         <iframe class="cmap__frame" src="https://maps.google.com/maps?q={{ CONTACT.address|urlencode }}&amp;z=15&amp;output=embed"
-                title="نقشه موقعیت دفتر فروش {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                title="نقشه موقعیت {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
         {% else %}
         <iframe class="cmap__frame" src="https://www.openstreetmap.org/export/embed.html?bbox=51.3000%2C35.6400%2C51.5000%2C35.8000&amp;layer=mapnik"
-                title="نقشه محدوده دفتر فروش {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                title="نقشه محدوده {{ SITE_NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         {% endif %}
 
         <div class="cmap__card">
           <span class="cmap__icon"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
           <div>
-            <strong>دفتر فروش {{ SITE_NAME }}</strong>
-            <p>{% if CONTACT.address %}{{ CONTACT.address }}{% else %}نشانی دقیق هنگام هماهنگی تلفنی اعلام می‌شود.{% endif %}</p>
+            <strong>{{ SITE_NAME }}</strong>
+            <p>{% if contact_data.address %}{{ contact_data.address }}{% elif CONTACT.address %}{{ CONTACT.address }}{% else %}نشانی دقیق هنگام هماهنگی تلفنی اعلام می‌شود.{% endif %}</p>
           </div>
-          <a class="btn btn--outline btn--sm" href="{% if CONTACT.address %}https://maps.google.com/?q={{ CONTACT.address|urlencode }}{% else %}https://www.openstreetmap.org/{% endif %}" target="_blank" rel="noopener">مسیریابی</a>
+          <a class="btn btn--outline btn--sm" href="{% if contact_data.address or CONTACT.address %}https://maps.google.com/?q={{ contact_data.address|default:CONTACT.address|urlencode }}{% else %}https://www.openstreetmap.org/{% endif %}" target="_blank" rel="noopener">مسیریابی</a>
         </div>
       </div>
     </div>

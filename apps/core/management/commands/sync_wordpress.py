@@ -1,5 +1,8 @@
 """Copy products, articles and terms from the old WordPress database."""
 
+from io import StringIO
+
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
 from apps.core import wordpress
@@ -38,3 +41,8 @@ class Command(BaseCommand):
             f"پرفروش‌های صفحه اصلی: {result['best_sellers']} محصول، "
             f"مقالات صفحه اصلی: {result['home_articles']} مقاله."
         )
+        try:
+            call_command("import_legacy_seo", stdout=StringIO(), verbosity=0)
+            self.stdout.write("فیلدهای سئوی سایت قدیم و صفحات ثابت هم وارد شدند.")
+        except Exception as exc:
+            self.stdout.write(self.style.WARNING(f"ورود داده‌های سئوی سایت قدیم انجام نشد: {exc}"))

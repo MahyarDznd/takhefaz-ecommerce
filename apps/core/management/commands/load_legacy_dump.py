@@ -55,6 +55,10 @@ class Command(BaseCommand):
         self.stdout.write(self.style.MIGRATE_HEADING("۳) انتقال داده‌ها به مدل‌های سایت ..."))
         had_legacy_rows = Product.objects.filter(legacy_id__isnull=False).exists()
         wordpress.sync_from_wordpress(reset=not had_legacy_rows)
+        try:
+            call_command("import_legacy_seo", verbosity=0)
+        except Exception as exc:  # SEO data must never block the content sync
+            self.stdout.write(self.style.WARNING(f"ورود داده‌های سئوی سایت قدیم انجام نشد: {exc}"))
         self.stdout.write(self.style.SUCCESS(
             "آماده شد: "
             f"{Category.objects.count()} دسته، "

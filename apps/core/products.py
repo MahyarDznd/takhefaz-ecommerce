@@ -166,6 +166,7 @@ def _product_dict(product, sizes=None) -> dict:
         "has_sizes": bool(sizes),
         "default_size": default,
         "updated_at": product.updated_at.isoformat() if product.updated_at else "",
+        "seo": product.seo_dict(),
     }
 
 

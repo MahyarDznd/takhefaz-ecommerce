@@ -22,6 +22,7 @@
         <li><a href="{% url 'core:blog' %}">مقالات</a></li>
         <li><a href="{% url 'core:home' %}#contact">مشاوره رایگان</a></li>
         <li><a href="{% url 'core:support' %}">پشتیبانی و تیکت</a></li>
+        <li><a href="{% url 'core:privacy' %}">حریم خصوصی</a></li>
       </ul>
     </nav>
 
@@ -29,9 +30,9 @@
       <h2 class="footer__title">تماس با ما</h2>
       <ul class="footer__contact">
         <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg><span><small>تلفن فروشگاه</small><a href="tel:{{ CONTACT.phone }}" dir="ltr">{{ CONTACT.phone_display }}</a></span></li>
-        <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-headset"/></svg><span><small>پشتیبانی و سفارش</small><a href="tel:{{ CONTACT.mobile }}" dir="ltr">{{ CONTACT.mobile_display }}</a></span></li>
+        {% if CONTACT.email %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-mail"/></svg><span><small>ایمیل</small><a href="mailto:{{ CONTACT.email }}" dir="ltr">{{ CONTACT.email }}</a></span></li>{% endif %}
         {% if CONTACT.hours %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg><span><small>ساعت پاسخگویی</small>{{ CONTACT.hours }}</span></li>{% endif %}
-        {% if CONTACT.address %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span><small>آدرس</small>{{ CONTACT.address }}</span></li>{% endif %}
+        {% if CONTACT.factory_address %}<li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg><span><small>آدرس</small>{{ CONTACT.factory_address }}</span></li>{% endif %}
       </ul>
     </div>
 
@@ -51,7 +52,7 @@
       <ul class="licenses">
         <li class="license">
           {% if LICENSES.enamad_html %}{{ LICENSES.enamad_html|safe }}{% else %}
-          <span class="license__ph"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-shield"/></svg><span>نماد اعتماد الکترونیکی</span></span>{% endif %}
+          <a class="license__ph" href="{% url 'core:enamad' %}"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-shield"/></svg><span>نماد اعتماد الکترونیکی</span></a>{% endif %}
         </li>
         <li class="license">
           {% if LICENSES.samandehi_html %}{{ LICENSES.samandehi_html|safe }}{% else %}

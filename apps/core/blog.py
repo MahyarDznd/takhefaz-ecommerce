@@ -19,7 +19,8 @@ from django.views.generic import TemplateView
 
 from . import schema as schema_data
 from .forms import BlogCommentForm
-from .models import Article, BlogCategory, Comment, Tag
+from .legacy_seo import seo_for_object, static_page_seo
+from .models import DEFAULT_META_ROBOTS, Article, BlogCategory, Comment, Tag
 
 PAGE_SIZE = 9
 
@@ -166,6 +167,25 @@ class BlogListView(TemplateView):
             active_tag=active_tag,
             query=query,
         )
+        if active_category is not None:
+            seo = seo_for_object(active_category, fallback_title=f"{active_category.name} | {settings.SITE_NAME}")
+            seo["title"] = seo["title"] or f"{active_category.name} | {settings.SITE_NAME}"
+        elif active_tag is not None:
+            seo = seo_for_object(active_tag, fallback_title=f"{active_tag.name} | {settings.SITE_NAME}")
+            seo["title"] = seo["title"] or f"{active_tag.name} | {settings.SITE_NAME}"
+        else:
+            _, seo = static_page_seo(
+                "blog", self.request, fallback_title=f"بلاگ | {settings.SITE_NAME}"
+            )
+        if query:
+            seo = dict(seo)
+            seo["title"] = f"جستجو: {query} | {settings.SITE_NAME}"
+            seo["robots"] = "noindex, follow"
+        if not seo.get("robots"):
+            seo["robots"] = DEFAULT_META_ROBOTS
+        if not seo.get("canonical"):
+            seo["canonical"] = f"{settings.SITE_URL.rstrip('/')}{self.request.path}"
+        ctx["seo"] = seo
         return ctx
 
 
@@ -223,6 +243,7 @@ class BlogDetailView(View):
                 "categories": blog_categories(),
                 "share_url": share_url,
                 "share_title": article.title,
+                "seo": article.seo_dict(),
                 "schemas": schema_data.blog_detail_schemas(
                     request, article, faqs, len(comments), share_url
                 ),

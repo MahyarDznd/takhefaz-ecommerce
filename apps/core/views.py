@@ -24,8 +24,17 @@ from .homepage import (
     landing_projects,
     landing_settings,
 )
+from .legacy_seo import (
+    get_static_page,
+    normalize_path,
+    seo_for_object,
+    static_page_seo,
+)
 from .models import (
+    DEFAULT_META_ROBOTS,
+    Category,
     ConsultationRequest,
+    LegacySeo,
     Order,
     Payment,
     Project,
@@ -100,8 +109,20 @@ def legacy_category_redirect(request, slug):
     return redirect(f"{target}?cat={quote(clean)}#products", permanent=True)
 
 
+def _legacy_record_redirect(path, permanent=True):
+    """Redirect to the saved new-site path of an old URL (if any)."""
+    row = (
+        LegacySeo.objects.filter(path=normalize_path(path), is_active=True)
+        .exclude(redirect_to="")
+        .first()
+    )
+    if row and row.redirect_to:
+        return redirect(row.redirect_to, permanent=permanent)
+    return None
+
+
 def legacy_post_redirect(request, slug):
-    """Old single-segment WordPress links (posts and contact page)."""
+    """Old single-segment WordPress links (posts, fixed pages and old pages)."""
     from .blog import published_articles
 
     clean = (slug or "").strip().lower()
@@ -111,6 +132,17 @@ def legacy_post_redirect(request, slug):
     article = published_articles().filter(slug=clean).first()
     if article:
         return redirect("core:blog_detail", slug=article.slug, permanent=True)
+    response = _legacy_record_redirect(f"/{slug}/")
+    if response is not None:
+        return response
+    raise Http404
+
+
+def legacy_path_redirect(request, path):
+    """Old multi-segment URLs stored in LegacySeo (categories, tags, old pages)."""
+    response = _legacy_record_redirect(f"/{path}/")
+    if response is not None:
+        return response
     raise Http404
 
 
@@ -119,17 +151,22 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        settings = landing_settings()
+        home_settings = landing_settings()
         ctx["categories"] = category_list() or CATEGORIES
         ctx["hero_hotspots"] = hero_hotspots(ctx["categories"])
-        ctx["best_sellers"] = landing_best_sellers(settings)
-        ctx["projects"] = landing_projects(settings)
+        ctx["best_sellers"] = landing_best_sellers(home_settings)
+        ctx["projects"] = landing_projects(home_settings)
         ctx["product_options"] = product_options()
         ctx["stats"] = STATS
         ctx["perks"] = PERKS
         ctx["partners"] = landing_companies()
-        ctx["blog_posts"] = landing_articles(settings)
+        ctx["blog_posts"] = landing_articles(home_settings)
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "home",
+            self.request,
+            fallback_title=f"{settings.SITE_NAME} | طراحی و ساخت حفاظ و درب فلزی حیاط و ویلا",
+        )
         ctx["schemas"] = schema_data.home_page_schemas(
             best_sellers=ctx["best_sellers"],
             projects=ctx["projects"],
@@ -159,6 +196,12 @@ class ProjectsView(TemplateView):
                 "product_options": product_options(),
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
+        )
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "portfolio",
+            self.request,
+            fallback_title=f"پروژه‌های اجراشده | {settings.SITE_NAME}",
+            fallback_description="نمونه پروژه‌های اجراشده؛ درب ویلایی، درب آکاردئونی، حفاظ روی دیوار و حفاظ پنجره.",
         )
         ctx["schemas"] = schema_data.projects_page_schemas(self.request, ctx["projects"])
         return ctx
@@ -210,6 +253,30 @@ class ProductsView(TemplateView):
                 "consult_sent": params.get("consult") == "ok",
             }
         )
+        seo_obj = None
+        if active_sub is not None:
+            seo_obj = Category.objects.filter(slug=sub).first()
+        elif active is not None:
+            seo_obj = Category.objects.filter(slug=slug).first()
+        if seo_obj is not None:
+            seo = seo_for_object(seo_obj, fallback_title=f"{seo_obj.title} | {settings.SITE_NAME}")
+            seo["title"] = seo["title"] or f"{seo_obj.title} | {settings.SITE_NAME}"
+        else:
+            _, seo = static_page_seo(
+                "shop",
+                self.request,
+                fallback_title=f"فروشگاه | {settings.SITE_NAME}",
+                fallback_description="فهرست محصولات؛ حفاظ روی دیوار، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی.",
+            )
+        if query:
+            seo = dict(seo)
+            seo["title"] = f"جستجو: {query} | {settings.SITE_NAME}"
+            seo["robots"] = "noindex, follow"
+        if not seo.get("robots"):
+            seo["robots"] = DEFAULT_META_ROBOTS
+        if not seo.get("canonical"):
+            seo["canonical"] = f"{settings.SITE_URL.rstrip('/')}{self.request.path}"
+        ctx["seo"] = seo
         ctx["schemas"] = schema_data.products_page_schemas(
             self.request,
             ctx["products"],
@@ -261,6 +328,14 @@ class ProductDetailView(TemplateView):
                 "consult_sent": self.request.GET.get("consult") == "ok",
             }
         )
+        seo = dict(product.get("seo") or {})
+        if not seo.get("title"):
+            seo["title"] = f"{product['title']} | {settings.SITE_NAME}"
+        if not seo.get("robots"):
+            seo["robots"] = DEFAULT_META_ROBOTS
+        if not seo.get("canonical"):
+            seo["canonical"] = f"{settings.SITE_URL.rstrip('/')}{reverse('core:product', args=[product['slug']])}"
+        ctx["seo"] = seo
         ctx["schemas"] = schema_data.product_detail_schemas(self.request, product)
         return ctx
 
@@ -271,6 +346,14 @@ class AboutView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["stats"] = STATS
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "about",
+            self.request,
+            fallback_title=f"درباره ما | {settings.SITE_NAME}",
+            fallback_description=f"داستان {settings.SITE_NAME}؛ طراحی، ساخت و نصب حفاظ و درب فلزی سفارشی.",
+        )
+        page = ctx.get("page")
+        ctx["page_content"] = page.content if page is not None and isinstance(page.content, dict) else {}
         ctx["schemas"] = schema_data.about_page_schemas(self.request)
         return ctx
 
@@ -282,7 +365,45 @@ class ContactView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["product_options"] = product_options()
         ctx["consult_sent"] = self.request.GET.get("consult") == "ok"
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "contact",
+            self.request,
+            fallback_title=f"تماس با ما | {settings.SITE_NAME}",
+            fallback_description=f"راه‌های ارتباط با {settings.SITE_NAME}؛ تلفن، واتس‌اپ، ایمیل، آدرس و نقشه.",
+        )
+        page = ctx.get("page")
+        ctx["contact_data"] = page.content if page is not None and isinstance(page.content, dict) else {}
         ctx["schemas"] = schema_data.contact_page_schemas(self.request)
+        return ctx
+
+
+class PrivacyView(TemplateView):
+    template_name = "core/privacy.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "privacy",
+            self.request,
+            fallback_title=f"سیاست حفظ حریم خصوصی | {settings.SITE_NAME}",
+        )
+        page = ctx.get("page")
+        ctx["page_content"] = page.content if page is not None and isinstance(page.content, dict) else {}
+        return ctx
+
+
+class EnamadView(TemplateView):
+    template_name = "core/enamad.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["page"], ctx["seo"] = static_page_seo(
+            "enamad",
+            self.request,
+            fallback_title=f"اینماد | {settings.SITE_NAME}",
+        )
+        page = ctx.get("page")
+        ctx["page_content"] = page.content if page is not None and isinstance(page.content, dict) else {}
         return ctx
 
 
@@ -602,6 +723,9 @@ class CartView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["cart"] = cart.summary(self.request.session)
         ctx["suggested"] = products_for()[:4]
+        _, ctx["seo"] = static_page_seo(
+            "cart", self.request, fallback_title=f"سبد خرید | {settings.SITE_NAME}", robots="noindex, follow"
+        )
         ctx["schemas"] = schema_data.cart_page_schemas(self.request)
         return ctx
 
@@ -751,6 +875,9 @@ class CheckoutView(View):
         if get_shipping(selected) is None:
             selected_method = methods[0]
             selected = selected_method["value"]
+        _, seo = static_page_seo(
+            "checkout", request, fallback_title=f"ثبت سفارش | {settings.SITE_NAME}", robots="noindex, follow"
+        )
         return {
             "form": form,
             "cart": cart_data,
@@ -759,6 +886,7 @@ class CheckoutView(View):
             "selected_shipping_method": selected_method,
             "checkout_total": cart_data["subtotal"] + selected_method["cost"],
             "phone_prefill": account_phone(request),
+            "seo": seo,
             "schemas": schema_data.checkout_page_schemas(request),
         }
 

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load static site_extras %}
 
-{% block title %}{% if query %}جستجو: {{ query }}{% elif active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}محصولات{% endif %} | {{ SITE_NAME }}{% endblock %}
-{% block meta_description %}فهرست محصولات {{ SITE_NAME }}؛ حفاظ روی دیوار، درب آکاردئونی، حفاظ جلو پنجره و درب ویلایی با تصویر، سبک طراحی و مشاوره رایگان قبل از خرید.{% endblock %}
-{% block og_title %}{% if active_sub %}{{ active_sub.title }}{% elif active_category %}{{ active_category.title }}{% else %}محصولات{% endif %} — {{ SITE_NAME }}{% endblock %}
-{% block og_description %}همه محصولات حفاظ و درب فلزی با تصویر و سبک طراحی؛ دسته‌بندی را انتخاب کنید.{% endblock %}
-{% block robots %}{% if active_category or query %}noindex, follow{% else %}index, follow, max-image-preview:large{% endif %}{% endblock %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">

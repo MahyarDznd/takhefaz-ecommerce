@@ -39,15 +39,24 @@ SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000")
 # Store contact info shown in the consultation section (replace with real values via env).
 # *_DISPLAY is what people see; *_HREF-ready values are plain digits / usernames.
 CONTACT = {
-    "phone": os.environ.get("CONTACT_PHONE", "02100000000"),
-    "phone_display": os.environ.get("CONTACT_PHONE_DISPLAY", "۰۲۱-۰۰۰۰۰۰۰۰"),
-    "mobile": os.environ.get("CONTACT_MOBILE", "09120000000"),
-    "mobile_display": os.environ.get("CONTACT_MOBILE_DISPLAY", "۰۹۱۲-۰۰۰-۰۰۰۰"),
-    "whatsapp": os.environ.get("CONTACT_WHATSAPP", "989120000000"),
+    "phone": os.environ.get("CONTACT_PHONE", "09399009191"),
+    "phone_display": os.environ.get("CONTACT_PHONE_DISPLAY", "09399009191"),
+    "mobile": os.environ.get("CONTACT_MOBILE", "09399009191"),
+    "mobile_display": os.environ.get("CONTACT_MOBILE_DISPLAY", "09399009191"),
+    "whatsapp": os.environ.get("CONTACT_WHATSAPP", "989399009191"),
     "telegram": os.environ.get("CONTACT_TELEGRAM", "takhefaz"),
     "instagram": os.environ.get("CONTACT_INSTAGRAM", "takhefaz"),
-    "hours": os.environ.get("CONTACT_HOURS", "شنبه تا پنجشنبه، ۹ تا ۱۹"),
-    "address": os.environ.get("CONTACT_ADDRESS", ""),
+    "email": os.environ.get("CONTACT_EMAIL", "info@takhefaz.com"),
+    "hours": os.environ.get(
+        "CONTACT_HOURS", "شنبه تا چهارشنبه: ساعت 8 الی 20، پنج‌شنبه‌ها: 8 الی 17"
+    ),
+    "address": os.environ.get(
+        "CONTACT_ADDRESS", "سه راه آدران، شهرک صنعتی قلعه میر، خیابان رینگ کار"
+    ),
+    "factory_address": os.environ.get(
+        "CONTACT_FACTORY_ADDRESS", "سه راه آدران، شهرک صنعتی قلعه میر، خیابان رینگ کار"
+    ),
+    "contact_email": os.environ.get("CONTACT_FORM_EMAIL", "adjob@takhefaz.ir"),
 }
 
 # Support tickets: attachment limit and the SMS hook (on by default, prints in the log).

@@ -33,7 +33,9 @@ from .models import (
     ProductImage,
     ProductSize,
     ProductSubCategory,
+    LegacySeo,
     Project,
+    StaticPage,
     SupportTicket,
     Tag,
     TicketMessage,
@@ -845,6 +847,11 @@ class ProductCategoryAdmin(CategoryAdmin):
         ("مشخصات و کاربرد", {
             "fields": ("specs_text", "suitable_text"),
         }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": ("meta_title", "meta_description", "canonical_url", "meta_robots", "og_title", "og_description", "legacy_url"),
+            "classes": ("collapse",),
+            "description": "عنوان، توضیحات متا، کانونیکال، robots و og از سایت قدیم (takhefaz.com) وارد شده‌اند و در صفحه دسته نمایش داده می‌شوند.",
+        }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
             "classes": ("collapse",),
@@ -911,6 +918,11 @@ class ProductSubCategoryAdmin(CategoryAdmin):
         }),
         ("مشخصات و کاربرد", {
             "fields": ("specs_text", "suitable_text"),
+        }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": ("meta_title", "meta_description", "canonical_url", "meta_robots", "og_title", "og_description", "legacy_url"),
+            "classes": ("collapse",),
+            "description": "عنوان، توضیحات متا، کانونیکال، robots و og از سایت قدیم (takhefaz.com) وارد شده‌اند و در صفحه دسته نمایش داده می‌شوند.",
         }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
@@ -1096,6 +1108,11 @@ class ProductAdmin(admin.ModelAdmin):
         ("مشخصات اختصاصی", {
             "fields": ("specs_text",),
         }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": ("meta_title", "meta_description", "canonical_url", "meta_robots", "og_title", "og_description", "legacy_url"),
+            "classes": ("collapse",),
+            "description": "عنوان، توضیحات متا، کانونیکال، robots و og از سایت قدیم (takhefaz.com) وارد شده‌اند و در صفحه محصول نمایش داده می‌شوند.",
+        }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": (
                 "legacy_id", ("legacy_sku", "legacy_brand"),
@@ -1271,6 +1288,11 @@ class BlogCategoryAdmin(admin.ModelAdmin):
             "fields": ("name", "slug", "parent", "is_active"),
             "description": "نام دسته و نامک آن در نشانی صفحه مقالات استفاده می‌شود.",
         }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": ("meta_title", "meta_description", "canonical_url", "meta_robots", "og_title", "og_description", "legacy_url"),
+            "classes": ("collapse",),
+            "description": "متاهای سایت قدیم برای صفحه این دسته؛ هنگام فیلتر مقالات با ?cat=slug نمایش داده می‌شوند.",
+        }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": ("legacy_id", "legacy_description"),
             "classes": ("collapse",),
@@ -1304,6 +1326,11 @@ class TagAdmin(admin.ModelAdmin):
     fieldsets = (
         ("برچسب", {
             "fields": ("name", "slug"),
+        }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": ("meta_title", "meta_description", "canonical_url", "meta_robots", "og_title", "og_description", "legacy_url"),
+            "classes": ("collapse",),
+            "description": "متاهای سایت قدیم برای صفحه این برچسب؛ هنگام فیلتر مقالات با ?tag=slug نمایش داده می‌شوند.",
         }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": ("legacy_id",),
@@ -1378,9 +1405,12 @@ class ArticleAdmin(admin.ModelAdmin):
             "description": "تصویر کاور در بالای صفحه مقاله و تصویر کارت در فهرست مقالات و صفحه اصلی نمایش داده می‌شود.",
         }),
         ("سئو", {
-            "fields": ("meta_title", "meta_description", "meta_keywords", "canonical_url"),
+            "fields": (
+                "meta_title", "meta_description", "meta_keywords", "canonical_url",
+                "meta_robots", "og_title", "og_description", "legacy_url",
+            ),
             "classes": ("collapse",),
-            "description": "اگر خالی بمانند، عنوان و خلاصه مقاله به صورت خودکار استفاده می‌شوند.",
+            "description": "عنوان، توضیحات، کانونیکال و og از سایت قدیم وارد شده‌اند؛ اگر خالی بمانند، عنوان و خلاصه مقاله استفاده می‌شود.",
         }),
         ("دیتابیس قدیمی (وردپرس)", {
             "fields": ("legacy_id", "legacy_status", "legacy_image_url", "legacy_excerpt"),
@@ -1593,3 +1623,69 @@ def _legacy_admin_get_urls():
 
 
 admin.site.get_urls = _legacy_admin_get_urls
+
+
+# --- Old site SEO rows and fixed pages ---------------------------------------
+
+@admin.register(StaticPage)
+class StaticPageAdmin(admin.ModelAdmin):
+    """Fixed pages of the old site: SEO meta and the structured page content."""
+
+    list_display = ("key", "name", "path", "legacy_path", "is_active", "updated_at")
+    list_filter = ("is_active",)
+    search_fields = ("key", "name", "title", "path", "legacy_path")
+    readonly_fields = ("key", "created_at", "updated_at")
+    save_on_top = True
+    fieldsets = (
+        ("صفحه", {
+            "fields": ("key", "name", "path", "legacy_path", "is_active"),
+            "description": "کلید صفحه ثابت است و برای پیدا کردن صفحه در سایت استفاده می‌شود. "
+                           "«نشانی در سایت جدید» مسیر همین صفحه در سایت است.",
+        }),
+        ("سئو (اطلاعات سایت قدیم)", {
+            "fields": (
+                "title", "meta_title", "meta_description", "canonical_url",
+                "meta_robots", "og_title", "og_description", "legacy_url",
+            ),
+            "description": "عنوان، توضیحات متا، کانونیکال، robots و og دقیقاً همان سایت قدیم (takhefaz.com) هستند.",
+        }),
+        ("محتوای صفحه", {
+            "fields": ("content",),
+            "description": "متن‌ها، بخش‌ها، تصاویر، لینک‌ها و اطلاعات تماس صفحه به صورت JSON ساختاریافته؛ "
+                           "قالب‌های سایت همین داده را از دیتابیس نمایش می‌دهند.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(LegacySeo)
+class LegacySeoAdmin(admin.ModelAdmin):
+    """Read-only table of every URL of the old site with its meta and redirect."""
+
+    list_display = ("path", "legacy_type", "matched_model", "redirect_to", "is_active")
+    list_filter = ("legacy_type", "matched_model", "is_active")
+    search_fields = ("url", "path", "title", "meta_description", "canonical_url")
+    list_per_page = 50
+    readonly_fields = (
+        "url", "path", "legacy_type", "title", "meta_description", "canonical_url",
+        "robots", "og_title", "og_description", "status", "redirect_to",
+        "matched_model", "matched_id", "is_active", "created_at", "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

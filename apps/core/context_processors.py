@@ -2,6 +2,7 @@ from django.conf import settings
 from django.urls import reverse
 
 from . import cart as cart_service
+from .legacy_seo import get_static_page
 from .products import category_list
 from .schema import fallback_webpage_schema, organization_schema
 
@@ -29,6 +30,37 @@ def mobile_nav(request):
     }
 
 
+def contact_info():
+    """Contact details from settings, completed by the contact StaticPage row in the DB."""
+    contact = dict(settings.CONTACT)
+    contact.setdefault("factory_address", contact.get("address", ""))
+    contact.setdefault("contact_email", contact.get("email", ""))
+    page = get_static_page("contact")
+    data = page.content if page is not None and isinstance(page.content, dict) else {}
+    phone = str(data.get("phone") or "").strip()
+    if phone:
+        contact["phone"] = phone
+        contact["phone_display"] = phone
+        contact["mobile"] = phone
+        contact["mobile_display"] = phone
+    email = str(data.get("email") or "").strip()
+    if email:
+        contact["contact_email"] = email
+    footer_email = str(data.get("footer_email") or "").strip()
+    if footer_email:
+        contact["email"] = footer_email
+    address = str(data.get("address") or "").strip()
+    if address:
+        contact["address"] = address
+    factory_address = str(data.get("factory_address") or "").strip()
+    if factory_address:
+        contact["factory_address"] = factory_address
+    hours = str(data.get("hours") or "").strip()
+    if hours:
+        contact["hours"] = hours
+    return contact
+
+
 def site(request):
     """Data every template needs: brand, navigation, categories, cart count."""
     cart_count = 0
@@ -40,7 +72,7 @@ def site(request):
         "SITE_URL": settings.SITE_URL.rstrip("/"),
         "nav_categories": category_list(),
         "nav_links": NAV_LINKS,
-        "CONTACT": settings.CONTACT,
+        "CONTACT": contact_info(),
         "CATALOG_URL": settings.CATALOG_URL,
         "LICENSES": settings.LICENSES,
         "mobile_nav": mobile_nav(request),

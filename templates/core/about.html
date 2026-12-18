@@ -1,272 +1,62 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}درباره ما | {{ SITE_NAME }}{% endblock %}
-{% block meta_description %}داستان {{ SITE_NAME }}؛ طراحی، ساخت و نصب حفاظ و درب فلزی سفارشی با تیم اجرایی مجرب و ارسال به سراسر ایران.{% endblock %}
-{% block og_title %}درباره {{ SITE_NAME }}{% endblock %}
-{% block og_description %}از یک کارگاه کوچک تا نامی شناخته‌شده در صنعت ساختمان؛ داستان {{ SITE_NAME }}.{% endblock %}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{% block canonical_url %}{{ seo.canonical }}{% endblock %}
+{% block og_title %}{{ seo.og_title }}{% endblock %}
+{% block og_description %}{{ seo.og_description }}{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">
   <link rel="stylesheet" href="{% static 'css/pages.css' %}">
-  <link rel="stylesheet" href="{% static 'css/about.css' %}">
+  <link rel="stylesheet" href="{% static 'css/static-page.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="about">
+<div class="spage">
 
-  <!-- ================= Hero ================= -->
-  <section class="ahero" aria-labelledby="about-title">
-    <div class="container ahero__grid">
-      <div class="ahero__copy">
-        <nav class="crumbs" aria-label="مسیر صفحه">
-          <ol>
-            <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
-            <li aria-current="page">درباره ما</li>
-          </ol>
-        </nav>
-
-        <span class="kicker"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-award"/></svg>درباره {{ SITE_NAME }}</span>
-        <h1 class="ahero__title" id="about-title">هر حفاظ و دری که می‌سازیم، <span>امضای ما</span> را دارد</h1>
-        <p class="ahero__lead">
-          {{ SITE_NAME }} از یک کارگاه کوچک در حاشیه شهر شروع شد؛ با چند نفر و یک هدف روشن:
-          ساختن حفاظ و درب فلزی که هم امن باشد، هم زیبا. امروز با تیمی مجرب، سفارش هر شهر ایران را
-          می‌پذیریم و مطابق اندازه ساختمان شما محصول می‌سازیم.
-        </p>
-
-        <ul class="ahero__badges">
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-ruler"/></svg>ساخت بر اساس اندازه</li>
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-truck"/></svg>ارسال به سراسر کشور</li>
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"/></svg>ضمانت کیفیت</li>
-        </ul>
-
-        <div class="ahero__actions">
-          <a class="btn btn--brass btn--lg" href="{% url 'core:contact' %}">
-            گفتگو با کارشناس
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-          </a>
-          <a class="btn btn--outline btn--lg" href="{% url 'core:home' %}#catalog">مشاهده کاتالوگ</a>
-        </div>
-      </div>
-
-      <div class="ahero__media">
-        <figure class="ahero__shot ahero__shot--main">
-          <img src="{% static 'img/projects/p1.webp' %}" alt="نمونه درب و حفاظ ساخته‌شده در کارگاه {{ SITE_NAME }}" width="640" height="480" fetchpriority="high" decoding="async">
-        </figure>
-        <figure class="ahero__shot ahero__shot--sub">
-          <img src="{% static 'img/projects/p3.webp' %}" alt="نمونه درب فرفورژه" width="320" height="320" loading="lazy" decoding="async">
-        </figure>
-        <div class="ahero__chip">
-          <strong>{{ stats.0.value|default:"12" }}+</strong>
-          <span>سال تجربه در ساخت فلزی</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= Services ================= -->
-  <section class="aservices" aria-labelledby="services-title">
+  <section class="spage__hero" aria-labelledby="about-title">
     <div class="container">
-      <header class="sec-head">
-        <span class="kicker kicker--center">خدمات ما</span>
-        <h2 class="sec-head__title" id="services-title">خدمات ما شامل</h2>
-      </header>
-
-      <div class="aservices__grid">
-        <article class="svc">
-          <span class="svc__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-wrench"/></svg></span>
-          <h3 class="svc__title">تولید و ساخت محصولات سفارشی</h3>
-          <p class="svc__text">
-            محصول را بدون واسطه از ما می‌خرید. طرح، اندازه و رنگ را می‌توانید
-            مطابق ساختمان خود انتخاب کنید؛ تولید در کارگاه خودمان انجام می‌شود
-            تا کیفیت جوش و رنگ زیر نظر ما باشد.
-          </p>
-          <span class="svc__num" aria-hidden="true">۰۱</span>
-        </article>
-
-        <article class="svc">
-          <span class="svc__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-headset"/></svg></span>
-          <h3 class="svc__title">پشتیبانی و خدمات پس از فروش</h3>
-          <p class="svc__text">
-            بعد از تحویل هم کنار شما هستیم. برای تنظیم، تعمیر و نگهداری
-            حفاظ و درب، از راه تلفن یا واتس‌اپ راهنمایی می‌گیرید و در صورت
-            نیاز کارشناس ما به محل می‌آید.
-          </p>
-          <span class="svc__num" aria-hidden="true">۰۲</span>
-        </article>
-
-        <article class="svc">
-          <span class="svc__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-truck"/></svg></span>
-          <h3 class="svc__title">فروش و ارسال کالا به سراسر ایران</h3>
-          <p class="svc__text">
-            سفارش را از هر شهری که هستید ثبت می‌کنید. بسته‌بندی ایمن،
-            حمل با باربری معتبر و اطلاع‌رسانی مسیر، تا محصول سالم به دست
-            شما برسد و نصب بدون دردسر شروع شود.
-          </p>
-          <span class="svc__num" aria-hidden="true">۰۳</span>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= Statement ================= -->
-  <section class="aquote" aria-label="تعهد ما">
-    <div class="container aquote__inner">
-      <svg class="aquote__mark" aria-hidden="true"><use href="#i-shield"/></svg>
-      <p>
-        ما به عنوان یک تیم متعهد، روی کیفیت، رضایت مشتری و آرامش خانواده‌ها کار می‌کنیم؛
-        با این باور که <strong>نام نیک</strong>، ماندگارترین دارایی یک مجموعه است.
-      </p>
-      <a class="aquote__link" href="{% url 'core:contact' %}">
-        <span>با ما در تماس باشید</span>
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-      </a>
-    </div>
-  </section>
-
-  <!-- ================= Scroll story ================= -->
-  <section class="story" data-story aria-labelledby="story-title">
-    <div class="story__sticky">
-      <div class="story__layers" aria-hidden="true">
-        <figure class="story__layer is-active" data-story-layer>
-          <img src="{% static 'img/projects/p2.webp' %}" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        </figure>
-        <figure class="story__layer" data-story-layer>
-          <img src="{% static 'img/projects/p1.webp' %}" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        </figure>
-        <figure class="story__layer" data-story-layer>
-          <img src="{% static 'img/projects/p5.webp' %}" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        </figure>
-        <figure class="story__layer" data-story-layer>
-          <img src="{% static 'img/hero-villa.webp' %}" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        </figure>
-        <figure class="story__layer" data-story-layer>
-          <img src="{% static 'img/projects/p6.webp' %}" alt="" width="1600" height="900" loading="lazy" decoding="async">
-        </figure>
-      </div>
-      <div class="story__veil" aria-hidden="true"></div>
-
-      <div class="story__inner container">
-        <p class="story__eyebrow">داستان ما در یک نگاه</p>
-        <h2 class="story__title" id="story-title">{{ SITE_NAME }}؛ <span>نامی نو</span> در صنعت ساختمان</h2>
-        <p class="story__lead">
-          از اندازه‌گیری تا نصب، هر مرحله را خودمان انجام می‌دهیم. با اسکرول، بخش‌های
-          کار ما را ببینید: کارگاه، جوش‌کاری، رنگ، نصب و تحویل.
-        </p>
-
-        <ol class="story__steps" data-story-steps>
-          <li class="is-active" data-story-step><span>۰۱</span>کارگاه و برش</li>
-          <li data-story-step><span>۰۲</span>جوش‌کاری دقیق</li>
-          <li data-story-step><span>۰۳</span>رنگ و پرداخت</li>
-          <li data-story-step><span>۰۴</span>نصب در محل</li>
-          <li data-story-step><span>۰۵</span>تحویل نهایی</li>
+      <nav class="crumbs" aria-label="مسیر صفحه">
+        <ol>
+          <li><a href="{% url 'core:home' %}">صفحه اصلی</a></li>
+          <li aria-current="page">درباره ما</li>
         </ol>
-
-        <div class="story__track" aria-hidden="true"><span data-story-progress></span></div>
-        <p class="story__hint" aria-hidden="true">
-          <svg class="icon icon--sm"><use href="#i-chevron-down"/></svg>
-          برای دیدن مراحل بعدی اسکرول کنید
-        </p>
-      </div>
+      </nav>
+      <span class="kicker">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-award"/></svg>
+        درباره {{ SITE_NAME }}
+      </span>
+      <h1 class="spage__title" id="about-title">{{ page.name|default:"درباره ما" }}</h1>
     </div>
   </section>
 
-  <!-- ================= Team ================= -->
-  <section class="ateam" aria-labelledby="team-title">
-    <div class="container">
-      <div class="ribbon">
-        <h2 class="ribbon__title" id="team-title">تیم اجرایی {{ SITE_NAME }}</h2>
-        <span class="ribbon__note">چند نفر، یک استاندارد</span>
-      </div>
-
-      <ul class="ateam__grid">
-        <li class="member">
-          <span class="member__avatar" aria-hidden="true">م</span>
-          <h3 class="member__role">مدیریت و طراحی</h3>
-          <p class="member__text">بررسی نقشه، انتخاب طرح و برآورد هزینه پیش از ساخت.</p>
-        </li>
-        <li class="member">
-          <span class="member__avatar" aria-hidden="true">ف</span>
-          <h3 class="member__role">کارشناس فروش</h3>
-          <p class="member__text">مشاوره تلفنی، ثبت سفارش و پیگیری ارسال.</p>
-        </li>
-        <li class="member">
-          <span class="member__avatar" aria-hidden="true">ک</span>
-          <h3 class="member__role">سرپرست کارگاه</h3>
-          <p class="member__text">کنترل اندازه، جوش و کیفیت ساخت هر سفارش.</p>
-        </li>
-        <li class="member">
-          <span class="member__avatar" aria-hidden="true">ن</span>
-          <h3 class="member__role">تیم نصب</h3>
-          <p class="member__text">نصب دقیق در محل و تحویل تمیز و آماده.</p>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ================= Story text ================= -->
-  <section class="astory" aria-labelledby="astory-title">
-    <div class="container astory__grid">
-      <div class="astory__aside">
-        <div class="ribbon ribbon--tight">
-          <h2 class="ribbon__title" id="astory-title">داستان خلق {{ SITE_NAME }}</h2>
-        </div>
-
-        <ul class="astory__stats">
-          {% for s in stats %}
-          <li>
-            <span class="astory__stat-value" dir="ltr">{{ s.value }}+</span>
-            <span class="astory__stat-label">{{ s.label }}</span>
-          </li>
-          {% endfor %}
-        </ul>
-
-        <figure class="astory__figure">
-          <img src="{% static 'img/projects/p4.webp' %}" alt="نمونه کار {{ SITE_NAME }}" width="520" height="360" loading="lazy" decoding="async">
-          <figcaption>ساخته‌شده در کارگاه {{ SITE_NAME }}</figcaption>
+  <div class="container spage__body">
+    {% for section in page_content.sections %}
+    <section class="spage-block" id="section-{{ forloop.counter }}">
+      {% if section.heading %}<h2 class="spage-block__title">{{ section.heading }}</h2>{% endif %}
+      {% for paragraph in section.paragraphs %}
+      <p class="spage-block__p">{{ paragraph|urlize }}</p>
+      {% endfor %}
+      {% if section.images %}
+      <div class="spage-block__images">
+        {% for img in section.images %}
+        <figure class="spage-block__figure">
+          <img src="{{ img }}" alt="{{ section.heading }} — تصویر {{ forloop.counter }}"
+               loading="lazy" decoding="async">
         </figure>
+        {% endfor %}
       </div>
-
-      <div class="astory__body">
-        <p>
-          دو دهه پیش، این کارگاه کوچک در حاشیه شهر با چند دستگاه ساده شروع شد.
-          یک گروه جوان و پرانرژی با هدفی بزرگ: ساختن حفاظ و دربی که هم امن باشد و
-          هم زیبا. کاری که با عشق و دقت انجام شد، کم‌کم به نامی شناخته‌شده در شهر
-          تبدیل شد.
-        </p>
-        <p>
-          سال‌ها پس از آغاز، با تلاش و پشتکار، {{ SITE_NAME }} یکی از بهترین نام‌های
-          صنعت ساختمانی تبدیل شد. این افتخار بزرگی است؛ با تمرکز بر کیفیت و زیبایی،
-          محصولاتی را ارائه کرده‌ایم که در نظر و ظاهر بی‌نظیرند.
-        </p>
-        <p>
-          اما این داستان به هیچجا محدود نشد. با رشد و گسترش، تصمیم گرفتیم به
-          دنیای بزرگ‌تر و پرچالش‌تری نگاه کنیم. از آنجا که اعتماد مشتریان و اعتبار
-          در طول سال‌ها برای ما بسیار مهم بود، تصمیم گرفتیم که خدماتمان را به سراسر
-          ایران گسترش دهیم.
-        </p>
-        <p>
-          امروز با افتخار می‌توانیم بگوییم {{ SITE_NAME }} به عنوان یک نماد از استحکام،
-          زیبایی و اعتماد، با چندین نمایندگی فروش در تهران و شهرهای بزرگ شناخته شده است.
-        </p>
-
-        <div class="astory__cta">
-          <a class="btn btn--brass" href="{% url 'core:contact' %}">
-            مشاوره رایگان بگیرید
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-          </a>
-          <a class="link-more" href="{% url 'core:projects' %}">
-            نمونه پروژه‌ها
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+      {% endif %}
+    </section>
+    {% empty %}
+    <section class="spage-block">
+      <p class="spage-block__p">محتوای این صفحه به‌زودی تکمیل می‌شود.</p>
+    </section>
+    {% endfor %}
+  </div>
 
 </div>
-{% endblock %}
-
-{% block extra_js %}
-  <script src="{% static 'js/about.js' %}" defer></script>
 {% endblock %}
