@@ -128,29 +128,29 @@ HERO_PINS = [
         "key": "railing", "label": "نرده", "icon": "i-railing",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
         # dot on the left post of the balcony railing; the line runs left, away from the railing
-        "target": (28.3, 36.0), "label_at": (20.8, 23.5),
-        "line": [(28.3, 36.0), (20.8, 36.0), (20.8, 23.5)],
+        "target": (30.2, 35.5), "label_at": (20.8, 25.0),
+        "line": [(30.2, 35.5), (20.8, 35.5), (20.8, 25.0)],
     },
     {
         "key": "window-guard",
         "candidates": ["window-protection", "window-guard"],
         # dot on the right edge of the window guard; the line runs right, away from the window
-        "target": (69.7, 26.0), "label_at": (78.5, 12.0),
-        "line": [(69.7, 26.0), (78.5, 26.0), (78.5, 12.0)],
+        "target": (69.3, 26.0), "label_at": (78.5, 14.0),
+        "line": [(69.3, 26.0), (78.5, 26.0), (78.5, 14.0)],
     },
     {
         "key": "accordion-door",
         "candidates": ["accordion-door"],
         # dot on the top edge of the gate; the line runs up, above the gate
-        "target": (26.3, 55.3), "label_at": (26.3, 48.5),
-        "line": [(26.3, 55.3), (26.3, 48.5)],
+        "target": (26.3, 57.0), "label_at": (26.3, 48.5),
+        "line": [(26.3, 57.0), (26.3, 48.5)],
     },
     {
         "key": "wall-guard",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
         # dot at the base of the antler guard; the line runs down over the wall face
-        "target": (52.5, 57.0), "label_at": (52.5, 74.5),
-        "line": [(52.5, 57.0), (52.5, 74.5)],
+        "target": (52.5, 56.5), "label_at": (52.5, 74.5),
+        "line": [(52.5, 56.5), (52.5, 74.5)],
     },
     {
         "key": "villa-door",
