@@ -127,32 +127,32 @@ HERO_PINS = [
     {
         "key": "railing", "label": "نرده", "icon": "i-railing",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        "target": (30.0, 38.0), "label_at": (21.3, 23.5),
-        "line": [(30.0, 38.0), (21.3, 38.0), (21.3, 23.5)],
+        "target": (30.0, 37.0), "label_at": (20.8, 23.0),
+        "line": [(30.0, 37.0), (20.8, 37.0), (20.8, 23.0)],
     },
     {
         "key": "window-guard",
         "candidates": ["window-protection", "window-guard"],
-        "target": (70.5, 25.0), "label_at": (79.8, 11.5),
-        "line": [(70.5, 25.0), (79.8, 25.0), (79.8, 11.5)],
+        "target": (68.5, 26.0), "label_at": (78.5, 12.0),
+        "line": [(68.5, 26.0), (78.5, 26.0), (78.5, 12.0)],
     },
     {
         "key": "accordion-door",
         "candidates": ["accordion-door"],
-        "target": (27.5, 60.0), "label_at": (28.0, 48.5),
-        "line": [(27.5, 60.0), (28.0, 48.5)],
+        "target": (26.5, 57.5), "label_at": (26.5, 47.0),
+        "line": [(26.5, 57.5), (26.5, 47.0)],
     },
     {
         "key": "wall-guard",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        "target": (54.0, 55.5), "label_at": (55.0, 75.5),
-        "line": [(54.0, 55.5), (55.0, 75.5)],
+        "target": (53.5, 53.5), "label_at": (53.5, 75.0),
+        "line": [(53.5, 53.5), (53.5, 75.0)],
     },
     {
         "key": "villa-door",
         "candidates": ["villa-door"],
-        "target": (74.2, 72.0), "label_at": (79.5, 67.5),
-        "line": [(74.2, 72.0), (79.5, 72.0), (79.5, 67.5)],
+        "target": (70.0, 72.5), "label_at": (78.5, 66.0),
+        "line": [(70.0, 72.5), (78.5, 72.5), (78.5, 66.0)],
     },
 ]
 
