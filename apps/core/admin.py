@@ -29,8 +29,10 @@ from .models import (
     OrderItem,
     Payment,
     Product,
+    ProductCategory,
     ProductImage,
     ProductSize,
+    ProductSubCategory,
     Project,
     SupportTicket,
     Tag,
@@ -730,48 +732,41 @@ class CategoryAdminForm(forms.ModelForm):
         return obj
 
 
-@admin.register(Category)
+class ProductCategoryAdminForm(CategoryAdminForm):
+    class Meta(CategoryAdminForm.Meta):
+        model = ProductCategory
+
+
+class ProductSubCategoryAdminForm(CategoryAdminForm):
+    class Meta(CategoryAdminForm.Meta):
+        model = ProductSubCategory
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parent"].required = True
+        self.fields["parent"].queryset = Category.objects.filter(parent__isnull=True).order_by("sort_order", "id")
+        self.fields["parent"].label = "دسته والد"
+        self.fields["parent"].help_text = "زیر دسته زیر کدام دسته محصولات نمایش داده شود؟"
+
+
+class ProductSubCategoryInline(admin.TabularInline):
+    model = ProductSubCategory
+    fk_name = "parent"
+    extra = 0
+    fields = ("title", "slug", "is_active", "sort_order")
+    prepopulated_fields = {"slug": ("title",)}
+    verbose_name = "زیر دسته"
+    verbose_name_plural = "زیر دسته‌های این دسته (در منو زیر همین دسته نمایش داده می‌شوند)"
+    ordering = ("sort_order", "id")
+
+
 class CategoryAdmin(admin.ModelAdmin):
-    form = CategoryAdminForm
-    list_display = ("thumb", "title", "slug", "products_count", "is_active", "sort_order")
-    list_editable = ("is_active", "sort_order")
-    list_filter = ("is_active",)
-    search_fields = ("title", "slug", "description")
+    """Shared admin code for product categories and sub-categories."""
+
     list_per_page = 30
     save_on_top = True
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("legacy_id", "thumb_preview", "created_at", "updated_at")
-    fieldsets = (
-        ("اطلاعات دسته‌بندی", {
-            "fields": ("title", "slug", "short", "icon", "is_active", "sort_order"),
-            "description": "نامک (اسلاگ) می‌تواند فارسی یا انگلیسی باشد؛ خالی بماند تا از نام دسته ساخته شود. "
-                           "آیکون از آیکون‌های سایت انتخاب می‌شود؛ مثلاً i-wall، i-window، i-door یا i-accordion.",
-        }),
-        ("تصویر و متن کارت", {
-            "fields": ("image", "thumb_preview", "caption", "description"),
-            "description": "تصویر دسته در صفحه اصلی و منو استفاده می‌شود و مسیر آن نسبت به پوشه static است؛ مثلاً img/categories/wall-guard.webp.",
-        }),
-        ("جزئیات صفحه محصول", {
-            "fields": ("usage", "usage_text", "design_text"),
-            "description": "این متن‌ها در بخش «سبک طراحی و نوع کاربری» همه محصولات این دسته نمایش داده می‌شوند.",
-        }),
-        ("ویژگی‌ها و توضیحات", {
-            "fields": ("features_text", "blocks_text"),
-            "description": "هر خط یک مورد؛ خطوط را می‌توانید جابه‌جا کنید تا ترتیب نمایش عوض شود.",
-        }),
-        ("مشخصات و کاربرد", {
-            "fields": ("specs_text", "suitable_text"),
-        }),
-        ("دیتابیس قدیمی (وردپرس)", {
-            "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
-            "classes": ("collapse",),
-            "description": "فیلدهای همگام‌شده از جدول‌های وردپرس؛ تغییرات در wp_terms و wp_term_taxonomy هم ذخیره می‌شود.",
-        }),
-        ("زمان‌ها", {
-            "fields": ("created_at", "updated_at"),
-            "classes": ("collapse",),
-        }),
-    )
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(
@@ -818,12 +813,144 @@ class CategoryAdmin(admin.ModelAdmin):
         )
 
 
+@admin.register(ProductCategory)
+class ProductCategoryAdmin(CategoryAdmin):
+    """Admin section «دسته‌بندی محصولات»: top-level categories only."""
+
+    form = ProductCategoryAdminForm
+    list_display = ("thumb", "title", "slug", "subs_count", "products_count", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active",)
+    search_fields = ("title", "slug", "description")
+    exclude = ("parent",)
+    inlines = [ProductSubCategoryInline]
+    fieldsets = (
+        ("اطلاعات دسته‌بندی", {
+            "fields": ("title", "slug", "short", "icon", "is_active", "sort_order"),
+            "description": "نامک (اسلاگ) می‌تواند فارسی یا انگلیسی باشد؛ خالی بماند تا از نام دسته ساخته شود. "
+                           "آیکون از آیکون‌های سایت انتخاب می‌شود؛ مثلاً i-wall، i-window، i-door یا i-accordion.",
+        }),
+        ("تصویر و متن کارت", {
+            "fields": ("image", "thumb_preview", "caption", "description"),
+            "description": "تصویر دسته در صفحه اصلی و منو استفاده می‌شود و مسیر آن نسبت به پوشه static است؛ مثلاً img/categories/wall-guard.webp.",
+        }),
+        ("جزئیات صفحه محصول", {
+            "fields": ("usage", "usage_text", "design_text"),
+            "description": "این متن‌ها در بخش «سبک طراحی و نوع کاربری» همه محصولات این دسته نمایش داده می‌شوند.",
+        }),
+        ("ویژگی‌ها و توضیحات", {
+            "fields": ("features_text", "blocks_text"),
+            "description": "هر خط یک مورد؛ خطوط را می‌توانید جابه‌جا کنید تا ترتیب نمایش عوض شود.",
+        }),
+        ("مشخصات و کاربرد", {
+            "fields": ("specs_text", "suitable_text"),
+        }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
+            "classes": ("collapse",),
+            "description": "فیلدهای همگام‌شده از جدول‌های وردپرس؛ تغییرات در wp_terms و wp_term_taxonomy هم ذخیره می‌شود.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(parent__isnull=True).annotate(
+            _child_products_count=Count(
+                "children__products", filter=Q(children__products__is_active=True), distinct=True
+            ),
+            _subs_count=Count("children", distinct=True),
+        )
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if not wp_bridge.wordpress_available():
+            return
+        try:
+            for child in form.instance.children.all():
+                wp_bridge.push_category(child)
+        except Exception as exc:
+            messages.warning(request, f"ذخیره زیر دسته‌ها در دیتابیس وردپرس انجام نشد: {exc}")
+
+    @admin.display(description="تعداد زیر دسته", ordering="_subs_count")
+    def subs_count(self, obj):
+        return obj._subs_count
+
+    @admin.display(description="تعداد محصول", ordering="_products_count")
+    def products_count(self, obj):
+        return obj._products_count + obj._child_products_count
+
+
+@admin.register(ProductSubCategory)
+class ProductSubCategoryAdmin(CategoryAdmin):
+    """Admin section «زیر دسته محصولات»: sub-categories with their parent."""
+
+    form = ProductSubCategoryAdminForm
+    list_display = ("thumb", "title", "slug", "parent_link", "products_count", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active", "parent")
+    search_fields = ("title", "slug", "description", "parent__title")
+    list_select_related = ("parent",)
+    fieldsets = (
+        ("اطلاعات زیر دسته", {
+            "fields": ("parent", "title", "slug", "short", "icon", "is_active", "sort_order"),
+            "description": "زیر دسته زیر دسته والد نمایش داده می‌شود و در منوی سایت و فیلتر صفحه محصولات می‌آید.",
+        }),
+        ("تصویر و متن کارت", {
+            "fields": ("image", "thumb_preview", "caption", "description"),
+            "description": "تصویر زیر دسته در منو و فیلترها استفاده می‌شود؛ مسیر نسبت به پوشه static است.",
+        }),
+        ("جزئیات صفحه محصول", {
+            "fields": ("usage", "usage_text", "design_text"),
+            "description": "اگر خالی بماند، متن‌ها و مشخصات دسته والد در صفحه محصول نمایش داده می‌شود.",
+        }),
+        ("ویژگی‌ها و توضیحات", {
+            "fields": ("features_text", "blocks_text"),
+        }),
+        ("مشخصات و کاربرد", {
+            "fields": ("specs_text", "suitable_text"),
+        }),
+        ("دیتابیس قدیمی (وردپرس)", {
+            "fields": ("legacy_id", "legacy_image_url", "legacy_description"),
+            "classes": ("collapse",),
+            "description": "فیلدهای همگام‌شده از جدول‌های وردپرس؛ تغییرات در wp_terms و wp_term_taxonomy هم ذخیره می‌شود.",
+        }),
+        ("زمان‌ها", {
+            "fields": ("created_at", "updated_at"),
+            "classes": ("collapse",),
+        }),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(parent__isnull=False)
+
+    @admin.display(description="دسته والد", ordering="parent__title")
+    def parent_link(self, obj):
+        if not obj.parent_id:
+            return "—"
+        url = reverse("admin:core_productcategory_change", args=[obj.parent_id])
+        return format_html('<a href="{}">{}</a>', url, obj.parent.title)
+
+
 class ProductAdminForm(forms.ModelForm):
     specs_text = forms.CharField(
         label="مشخصات اختصاصی محصول", required=False,
         widget=forms.Textarea(attrs={"rows": 5}),
         help_text="این مقادیر فقط برای همین محصول و در ابتدای جدول مشخصات نمایش داده می‌شوند. "
                   "مشخصات سایزها را در بخش «سایزهای محصول» وارد کنید.\n" + _SPECS_HELP,
+    )
+    category = forms.ModelChoiceField(
+        label="دسته‌بندی محصول",
+        queryset=Category.objects.none(),
+        help_text="دسته اصلی محصول (یکی از دسته‌بندی‌های محصولات).",
+    )
+    sub_category = forms.ModelChoiceField(
+        label="زیر دسته محصول",
+        queryset=Category.objects.none(),
+        required=False,
+        help_text="اگر محصول زیر دسته دارد، اینجا انتخاب کنید؛ وگرنه مستقیم زیر دسته اصلی می‌ماند.",
     )
 
     class Meta:
@@ -832,12 +959,31 @@ class ProductAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.filter(parent__isnull=True).order_by("sort_order", "id")
+        self.fields["sub_category"].queryset = Category.objects.filter(parent__isnull=False).select_related("parent").order_by("parent__sort_order", "sort_order", "id")
+        self.fields["sub_category"].label_from_instance = lambda obj: f"{obj.parent.title} — {obj.title}"
+        self.fields["extra_categories"].queryset = Category.objects.filter(parent__isnull=False).select_related("parent").order_by("parent__sort_order", "sort_order", "id")
         if self.instance and self.instance.pk:
             self.fields["specs_text"].initial = format_specs(self.instance.specs)
+            leaf = self.instance.category
+            parent = leaf.parent or leaf
+            self.fields["category"].initial = parent.pk
+            if leaf.parent_id:
+                self.fields["sub_category"].initial = leaf.pk
+
+    def clean(self):
+        cleaned = super().clean()
+        category = cleaned.get("category")
+        sub_category = cleaned.get("sub_category")
+        if sub_category and category and sub_category.parent_id != category.pk:
+            self.add_error("sub_category", "این زیر دسته متعلق به دسته انتخاب‌شده نیست.")
+        return cleaned
 
     def save(self, commit=True):
         obj = super().save(commit=False)
         obj.specs = parse_specs(self.cleaned_data.get("specs_text"))
+        # The model stores the leaf category: sub-category when chosen, else the top category.
+        obj.category = self.cleaned_data.get("sub_category") or self.cleaned_data.get("category")
         if commit:
             obj.save()
             self.save_m2m()
@@ -917,22 +1063,22 @@ class ProductAdmin(admin.ModelAdmin):
         "sizes_count", "is_active", "sort_order",
     )
     list_editable = ("is_active", "sort_order")
-    list_filter = ("is_active", "category")
-    search_fields = ("title", "slug", "style", "summary", "sub_title")
+    list_filter = ("is_active", "category__parent", "category")
+    search_fields = ("title", "slug", "style", "summary")
     list_per_page = 20
     save_on_top = True
     view_on_site = True
-    list_select_related = ("category",)
-    prepopulated_fields = {"slug": ("title",), "sub_slug": ("sub_title",)}
+    list_select_related = ("category", "category__parent")
+    prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("legacy_id", "image_preview", "sizes_preview", "created_at", "updated_at")
     inlines = [ProductSizeInline, ProductImageInline]
     filter_horizontal = ("extra_categories",)
     actions = ["make_active", "make_inactive"]
     fieldsets = (
         ("اطلاعات اصلی", {
-            "fields": ("title", "slug", "category", "extra_categories", ("sub_slug", "sub_title"), "style", "is_active", "sort_order"),
+            "fields": ("title", "slug", "category", "sub_category", "extra_categories", "style", "is_active", "sort_order"),
             "description": "نامک محصول در نشانی صفحه استفاده می‌شود و باید یکتا باشد؛ فارسی یا انگلیسی. "
-                           "خالی بماند تا از نام محصول ساخته شود. زیردسته اختیاری است و برای فیلتر صفحه محصولات استفاده می‌شود.",
+                           "خالی بماند تا از نام محصول ساخته شود. دسته‌بندی و زیر دسته از بخش‌های «دسته‌بندی محصولات» و «زیر دسته محصولات» مدیریت می‌شوند.",
         }),
         ("تصویر اصلی", {
             "fields": ("image", "image_preview"),
@@ -1002,8 +1148,16 @@ class ProductAdmin(admin.ModelAdmin):
 
     @admin.display(description="دسته‌بندی", ordering="category__title")
     def category_link(self, obj):
-        url = reverse("admin:core_category_change", args=[obj.category_id])
-        return format_html('<a href="{}">{}</a>', url, obj.category.title)
+        leaf = obj.category
+        if leaf.parent_id:
+            url = reverse("admin:core_productsubcategory_change", args=[leaf.pk])
+            parent_url = reverse("admin:core_productcategory_change", args=[leaf.parent_id])
+            return format_html(
+                '<a href="{}">{}</a> / <a href="{}">{}</a>',
+                parent_url, leaf.parent.title, url, leaf.title,
+            )
+        url = reverse("admin:core_productcategory_change", args=[leaf.pk])
+        return format_html('<a href="{}">{}</a>', url, leaf.title)
 
     @admin.display(description="قیمت پایه", ordering="price")
     def base_price(self, obj):

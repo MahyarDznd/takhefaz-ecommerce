@@ -78,12 +78,26 @@ def legacy_product_redirect(request, slug):
     return redirect("core:product", slug=slug, permanent=True)
 
 
+LEGACY_CATEGORY_ALIASES = {
+    "deer-antler-guard": "guard-on-the-wall",
+    "spearhead-guard": "guard-on-the-wall",
+    "wall-guard": "guard-on-the-wall",
+    "window-guard": "window-protection",
+}
+
+
 def legacy_category_redirect(request, slug):
     """Old /product-category/<slug>/ links -> the new products filter."""
-    if slug.lower() not in category_slugs():
-        raise Http404
+    clean = (slug or "").strip().lower()
+    slugs = category_slugs()
+    if clean not in slugs:
+        alias = LEGACY_CATEGORY_ALIASES.get(clean)
+        if alias and alias in slugs:
+            clean = alias
+        else:
+            raise Http404
     target = reverse("core:products")
-    return redirect(f"{target}?cat={quote(slug)}#products", permanent=True)
+    return redirect(f"{target}?cat={quote(clean)}#products", permanent=True)
 
 
 def legacy_post_redirect(request, slug):

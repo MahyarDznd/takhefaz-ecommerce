@@ -6,7 +6,7 @@ Products, projects, companies and articles come from the database.
 
 CATEGORIES = [
     {
-        "slug": "wall-guard",
+        "slug": "guard-on-the-wall",
         "title": "حفاظ روی دیوار",
         "short": "حفاظ دیوار",
         "icon": "i-wall",
@@ -14,10 +14,10 @@ CATEGORIES = [
         "caption": "دسته‌بندی حفاظ روی دیوار",
         "description": "شاخ گوزنی در چهار طرح برای بالای دیوار و نرده.",
         "subs": [
-            {"slug": "antler-waterfall", "image": "img/products/antler-waterfall.webp", "title": "شاخ گوزنی آبشاری", "icon": "i-antler-waterfall"},
-            {"slug": "antler-bush", "image": "img/products/antler-bush.webp", "title": "شاخ گوزنی بوته‌ای", "icon": "i-antler-bush"},
-            {"slug": "antler-lily", "image": "img/products/antler-lily.webp", "title": "شاخ گوزنی لیلیوم", "icon": "i-antler-lily"},
-            {"slug": "antler-tulip", "image": "img/products/antler-tulip.webp", "title": "شاخ گوزنی لاله‌ای", "icon": "i-antler-tulip"},
+            {"slug": "antler-bush", "image": "img/products/antler-bush.webp", "title": "حفاظ شاخ گوزنی بوته‌ای", "icon": "i-antler-bush"},
+            {"slug": "antler-waterfall", "image": "img/products/antler-waterfall.webp", "title": "حفاظ شاخ گوزنی آبشاری", "icon": "i-antler-waterfall"},
+            {"slug": "antler-lily", "image": "img/products/antler-lily.webp", "title": "حفاظ شاخ گوزنی لیلیوم", "icon": "i-antler-lily"},
+            {"slug": "antler-tulip", "image": "img/products/antler-tulip.webp", "title": "حفاظ شاخ گوزنی لاله‌ای", "icon": "i-antler-tulip"},
         ],
     },
     {
@@ -28,20 +28,24 @@ CATEGORIES = [
         "image": "img/categories/accordion-door.webp",
         "caption": "دسته‌بندی درب آکاردئونی",
         "description": "درب کشویی تاشو برای ورودی و پارکینگ.",
-        "subs": [],
+        "subs": [
+            {"slug": "accordion-modern", "image": "img/categories/accordion-door.webp", "title": "درب آکاردئونی مدرن", "icon": "i-accordion"},
+            {"slug": "accordion-simple", "image": "img/categories/accordion-door.webp", "title": "درب آکاردئونی ساده", "icon": "i-accordion"},
+        ],
     },
     {
-        "slug": "window-guard",
+        "slug": "window-protection",
         "title": "حفاظ جلو پنجره",
         "short": "حفاظ پنجره",
         "icon": "i-window",
         "image": "img/categories/window-guard.webp",
         "caption": "دسته‌بندی حفاظ جلو پنجره",
-        "description": "حفاظ امنیتی پنجره و بالکن در سه سبک.",
+        "description": "حفاظ امنیتی پنجره و بالکن در چهار سبک.",
         "subs": [
-            {"slug": "window-wrought", "image": "img/products/window-wrought.webp", "title": "فرفورژه", "icon": "i-window-wrought"},
-            {"slug": "window-sliding", "image": "img/products/window-sliding.webp", "title": "کشویی", "icon": "i-window-sliding"},
-            {"slug": "window-classic", "image": "img/products/window-classic.webp", "title": "کلاسیک", "icon": "i-window-classic"},
+            {"slug": "window-simple", "image": "img/categories/window-guard.webp", "title": "حفاظ پنجره ساده", "icon": "i-window"},
+            {"slug": "window-wrought", "image": "img/products/window-wrought.webp", "title": "حفاظ پنجره فرفورژه", "icon": "i-window-wrought"},
+            {"slug": "window-sliding", "image": "img/products/window-sliding.webp", "title": "حفاظ پنجره کشویی", "icon": "i-window-sliding"},
+            {"slug": "window-classic", "image": "img/products/window-classic.webp", "title": "حفاظ پنجره کلاسیک", "icon": "i-window-classic"},
         ],
     },
     {
@@ -51,11 +55,11 @@ CATEGORIES = [
         "icon": "i-door",
         "image": "img/categories/villa-door.webp",
         "caption": "دسته‌بندی درب ویلایی",
-        "description": "درب ورودی حیاط با طرح CNC، فرفورژه و ساده.",
+        "description": "درب ورودی حیاط با طرح CNC، فرفورژه و مدرن.",
         "subs": [
             {"slug": "door-cnc", "image": "img/products/door-cnc.webp", "title": "درب CNC", "icon": "i-door-cnc"},
             {"slug": "door-wrought", "image": "img/products/door-wrought.webp", "title": "درب فرفورژه", "icon": "i-door-wrought"},
-            {"slug": "door-plain", "image": "img/products/door-plain.webp", "title": "درب ساده", "icon": "i-door-plain"},
+            {"slug": "door-modern", "image": "img/products/door-plain.webp", "title": "درب مدرن", "icon": "i-door-plain"},
         ],
     },
 ]
@@ -96,7 +100,7 @@ CATEGORY_VISUALS = {
     "spearhead-guard": {"icon": "i-antler-tulip", "image": "img/products/antler-tulip.webp", "caption": "دسته‌بندی حفاظ سرنیزه‌ای"},
     "accordion-door": {"icon": "i-accordion", "image": "img/categories/accordion-door.webp", "caption": "دسته‌بندی درب آکاردئونی"},
     "window-guard": {"icon": "i-window", "image": "img/categories/window-guard.webp", "caption": "دسته‌بندی حفاظ جلو پنجره"},
-    "window-protection": {"icon": "i-window", "image": "img/categories/window-guard.webp", "caption": "دسته‌بندی حفاظ پنجره"},
+    "window-protection": {"icon": "i-window", "image": "img/categories/window-guard.webp", "caption": "دسته‌بندی حفاظ جلو پنجره"},
     "villa-door": {"icon": "i-door", "image": "img/categories/villa-door.webp", "caption": "دسته‌بندی درب ویلایی"},
 }
 

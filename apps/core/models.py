@@ -113,8 +113,17 @@ def product_image_path(instance, filename: str) -> str:
 
 
 class Category(models.Model):
-    """A product category. Shared detail text lives here so products stay clean."""
+    """A product category or sub-category. Shared detail text lives here so products stay clean.
 
+    Top-level categories have ``parent = None``. Sub-categories point to their
+    parent category; products are stored on the sub-category when they have one.
+    """
+
+    parent = models.ForeignKey(
+        "self", verbose_name="دسته والد", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="children",
+        help_text="خالی بماند تا این مورد «دسته‌بندی محصول» باشد؛ برای زیردسته، دسته والد را انتخاب کنید.",
+    )
     slug = models.SlugField(
         "نامک (اسلاگ)", max_length=60, unique=True, blank=True, allow_unicode=True,
         help_text="فارسی یا انگلیسی؛ خالی بماند تا از نام دسته ساخته شود.",
@@ -163,6 +172,26 @@ class Category(models.Model):
                 self, self.title, max_length=60
             )
         super().save(*args, **kwargs)
+
+
+class ProductCategory(Category):
+    """Admin proxy: top-level product categories only."""
+
+    class Meta:
+        proxy = True
+        verbose_name = "دسته‌بندی محصول"
+        verbose_name_plural = "دسته‌بندی محصولات"
+        ordering = ["sort_order", "id"]
+
+
+class ProductSubCategory(Category):
+    """Admin proxy: product sub-categories (children of a product category)."""
+
+    class Meta:
+        proxy = True
+        verbose_name = "زیر دسته محصول"
+        verbose_name_plural = "زیر دسته محصولات"
+        ordering = ["parent__sort_order", "sort_order", "id"]
 
 
 class Product(models.Model):

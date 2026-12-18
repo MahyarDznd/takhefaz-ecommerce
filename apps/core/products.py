@@ -101,7 +101,10 @@ def _size_dict(size) -> dict:
 
 
 def _product_dict(product, sizes=None) -> dict:
-    category = product.category
+    leaf = product.category
+    category = leaf.parent or leaf  # top-level category for pages and menus
+    sub_slug = leaf.slug if leaf.parent_id else ""
+    sub_title = leaf.title if leaf.parent_id else ""
     if sizes is None:
         sizes = [_size_dict(s) for s in product.sizes.all()]
     default = next((s for s in sizes if s["is_default"]), sizes[0] if sizes else None)
@@ -143,8 +146,8 @@ def _product_dict(product, sizes=None) -> dict:
         "extra_categories": [c.slug for c in product.extra_categories.all()],
         "category_title": category.title,
         "category_description": category.description,
-        "sub": product.sub_slug or "",
-        "sub_title": product.sub_title or "",
+        "sub": sub_slug,
+        "sub_title": sub_title,
         "icon": category.icon or "i-layers",
         "usage": usage,
         "design": (product.design or "").strip(),
@@ -169,11 +172,11 @@ def _product_dict(product, sizes=None) -> dict:
 def _active_products():
     return (
         Product.objects.filter(is_active=True, category__is_active=True)
-        .select_related("category")
+        .select_related("category", "category__parent")
         .prefetch_related(
             Prefetch("sizes", queryset=ProductSize.objects.filter(is_active=True)),
             "images",
-            "extra_categories",
+            "extra_categories__parent",
         )
     )
 
@@ -186,35 +189,52 @@ def category_slugs() -> set[str]:
 
 
 def category_list():
-    """Parent categories with their own count and their sub-categories."""
-    categories = list(Category.objects.filter(is_active=True))
+    """Top-level categories with their counts and database sub-categories."""
+    categories = list(Category.objects.filter(is_active=True, parent__isnull=True))
+    children = list(
+        Category.objects.filter(is_active=True, parent__isnull=False)
+        .order_by("sort_order", "id")
+    )
+    children_by_parent = {}
+    for child in children:
+        children_by_parent.setdefault(child.parent_id, []).append(child)
     products = list(_active_products())
     sub_visuals = static_sub_visuals()
+
+    def product_category_ids(product):
+        ids = {product.category_id}
+        if product.category.parent_id:
+            ids.add(product.category.parent_id)
+        for extra in product.extra_categories.all():
+            ids.add(extra.pk)
+            if extra.parent_id:
+                ids.add(extra.parent_id)
+        return ids
+
+    product_ids = {product.pk: product_category_ids(product) for product in products}
     out = []
     for category in categories:
-        items = [
-            p for p in products
-            if p.category_id == category.pk or any(c.pk == category.pk for c in p.extra_categories.all())
-        ]
+        category_children = children_by_parent.get(category.pk, [])
+        branch_ids = {category.pk, *(c.pk for c in category_children)}
+        items = [p for p in products if product_ids[p.pk] & branch_ids]
         if not items:
             continue
         subs = []
-        seen = set()
-        for product in items:
-            slug = (product.sub_slug or "").strip().lower()
-            title = (product.sub_title or "").strip()
-            if not slug or slug in seen:
-                continue
-            seen.add(slug)
-            count = sum(1 for p in items if (p.sub_slug or "").strip().lower() == slug)
-            visual = sub_visuals.get(slug, {})
+        for child in category_children:
+            visual = sub_visuals.get(child.slug, {})
             subs.append(
                 {
-                    "slug": slug,
-                    "title": title or slug,
-                    "icon": visual.get("icon") or category.icon or "i-layers",
-                    "image": visual.get("image") or category.image,
-                    "count": count,
+                    "slug": child.slug,
+                    "title": child.title,
+                    "icon": child.icon or visual.get("icon") or category.icon or "i-layers",
+                    "image": (
+                        child.legacy_image_url
+                        or child.image
+                        or visual.get("image")
+                        or category.legacy_image_url
+                        or category.image
+                    ),
+                    "count": sum(1 for p in products if child.pk in product_ids[p.pk]),
                 }
             )
         out.append(
@@ -279,6 +299,7 @@ def _search_filter(queryset, query):
                 | Q(legacy_sku__icontains=word)
                 | Q(sub_title__icontains=word)
                 | Q(category__title__icontains=word)
+                | Q(category__parent__title__icontains=word)
                 | Q(category__description__icontains=word)
             )
         queryset = queryset.filter(match)
@@ -295,11 +316,17 @@ def search_products(query="", category_slug="", sub_slug="", sort="default"):
 
     qs = _active_products()
     if category_slug:
+        # Top-level category also matches all products in its sub-categories.
         qs = qs.filter(
-            Q(category__slug=category_slug) | Q(extra_categories__slug=category_slug)
+            Q(category__slug=category_slug)
+            | Q(category__parent__slug=category_slug)
+            | Q(extra_categories__slug=category_slug)
+            | Q(extra_categories__parent__slug=category_slug)
         ).distinct()
     if sub_slug:
-        qs = qs.filter(sub_slug__iexact=sub_slug)
+        qs = qs.filter(
+            Q(category__slug=sub_slug) | Q(extra_categories__slug=sub_slug)
+        ).distinct()
     if sort in ("cheapest", "expensive"):
         # Sort by the price the card shows: the default size, else the base price.
         size_price = Subquery(

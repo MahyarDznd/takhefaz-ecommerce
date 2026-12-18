@@ -968,6 +968,9 @@ def sync_from_wordpress(reset: bool = False) -> dict[str, int]:
     product_count, size_count, image_count = _import_products(
         data, categories_by_legacy, fallback_category, tt_lookup
     )
+    from .category_hierarchy import apply_category_hierarchy
+
+    apply_category_hierarchy(Category, Product)
     articles_by_legacy, article_count = _import_articles(data, tt_lookup, data["users"])
     comment_count = _import_comments(data, articles_by_legacy)
     best_count, home_article_count = _setup_homepage()
@@ -1233,6 +1236,12 @@ def push_category(category: Category) -> int:
         return 0
     slug = _clean_slug(category.slug or category.title, category.title, max_length=200)
     term_id = int(category.legacy_id) if category.legacy_id else None
+    parent_term_id = 0
+    if category.parent_id:
+        parent = category.parent
+        if not parent.legacy_id:
+            push_category(parent)
+        parent_term_id = int(parent.legacy_id or 0)
     existing = None
     if term_id:
         existing = _fetchone(
@@ -1243,7 +1252,10 @@ def push_category(category: Category) -> int:
         _wp_update("terms", {"name": category.title[:200], "slug": slug}, {"term_id": term_id})
         _wp_update(
             "term_taxonomy",
-            {"description": category.legacy_description or category.description or ""},
+            {
+                "description": category.legacy_description or category.description or "",
+                "parent": parent_term_id,
+            },
             {"term_id": term_id, "taxonomy": "product_cat"},
         )
     else:
@@ -1252,7 +1264,7 @@ def push_category(category: Category) -> int:
             "term_id": term_id,
             "taxonomy": "product_cat",
             "description": category.legacy_description or category.description or "",
-            "parent": 0,
+            "parent": parent_term_id,
             "count": 0,
         })
         Category.objects.filter(pk=category.pk).update(legacy_id=term_id)
