@@ -127,32 +127,37 @@ HERO_PINS = [
     {
         "key": "railing", "label": "نرده", "icon": "i-railing",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        "target": (30.0, 37.0), "label_at": (20.8, 23.0),
-        "line": [(30.0, 37.0), (20.8, 37.0), (20.8, 23.0)],
+        # dot on the left post of the balcony railing; the line runs left, away from the railing
+        "target": (28.3, 36.0), "label_at": (20.8, 23.5),
+        "line": [(28.3, 36.0), (20.8, 36.0), (20.8, 23.5)],
     },
     {
         "key": "window-guard",
         "candidates": ["window-protection", "window-guard"],
-        "target": (68.5, 26.0), "label_at": (78.5, 12.0),
-        "line": [(68.5, 26.0), (78.5, 26.0), (78.5, 12.0)],
+        # dot on the right edge of the window guard; the line runs right, away from the window
+        "target": (69.7, 26.0), "label_at": (78.5, 12.0),
+        "line": [(69.7, 26.0), (78.5, 26.0), (78.5, 12.0)],
     },
     {
         "key": "accordion-door",
         "candidates": ["accordion-door"],
-        "target": (26.5, 57.5), "label_at": (26.5, 47.0),
-        "line": [(26.5, 57.5), (26.5, 47.0)],
+        # dot on the top edge of the gate; the line runs up, above the gate
+        "target": (26.3, 55.3), "label_at": (26.3, 48.5),
+        "line": [(26.3, 55.3), (26.3, 48.5)],
     },
     {
         "key": "wall-guard",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        "target": (53.5, 53.5), "label_at": (53.5, 75.0),
-        "line": [(53.5, 53.5), (53.5, 75.0)],
+        # dot at the base of the antler guard; the line runs down over the wall face
+        "target": (52.5, 57.0), "label_at": (52.5, 74.5),
+        "line": [(52.5, 57.0), (52.5, 74.5)],
     },
     {
         "key": "villa-door",
         "candidates": ["villa-door"],
-        "target": (70.0, 72.5), "label_at": (78.5, 66.0),
-        "line": [(70.0, 72.5), (78.5, 72.5), (78.5, 66.0)],
+        # dot on the right edge of the door; the line runs right, never over the door
+        "target": (72.4, 71.0), "label_at": (79.0, 66.5),
+        "line": [(72.4, 71.0), (79.0, 71.0), (79.0, 66.5)],
     },
 ]
 

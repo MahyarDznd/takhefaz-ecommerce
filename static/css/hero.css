@@ -69,7 +69,9 @@
   box-shadow: 0 30px 70px rgba(0, 0, 0, .5);
   background: var(--ink-2);
 }
-.hero__frame img { width: 100%; aspect-ratio: 1600 / 864; object-fit: cover; }
+/* No fixed ratio or cover crop: the overlay uses percentages of this box, so
+   the photo must always show at its real aspect ratio. */
+.hero__frame img { display: block; width: 100%; height: auto; }
 
 /* Each pin covers the picture box: the dot sits on the product, the pill at its
    label position, and the SVG polyline draws the leader between them. */
@@ -88,7 +90,7 @@
 }
 .pin__dot {
   position: absolute; left: var(--tx); top: var(--ty); translate: -50% -50%;
-  width: 14px; height: 14px; border-radius: 50%; pointer-events: auto;
+  width: clamp(9px, 1.7cqw, 14px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto;
   background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
   transition: background-color .25s, transform .25s var(--ease);
 }
@@ -104,15 +106,15 @@
 }
 .pin__label {
   position: absolute; left: var(--lx); top: var(--ly); translate: -50% -50%;
-  display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 11px;
+  display: inline-flex; align-items: center; gap: .45em; padding: .42em .9em .42em .8em;
   border-radius: 999px; white-space: nowrap; pointer-events: auto;
   background: rgba(16, 18, 22, .84); color: #fff; backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, .22);
-  font-size: clamp(.68rem, .6rem + .35vw, .84rem); font-weight: 700; line-height: 1.5;
+  font-size: clamp(.62rem, .5rem + .62cqw, .84rem); font-weight: 700; line-height: 1.5;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
   transition: background-color .25s, color .25s, border-color .25s, scale .25s var(--ease);
 }
-.pin__label .icon { width: 16px; height: 16px; }
+.pin__label .icon { width: 1.15em; height: 1.15em; }
 
 .pin:hover .pin__line polyline, .pin:focus-visible .pin__line polyline, .pin.is-active .pin__line polyline {
   stroke: var(--brass);
@@ -129,11 +131,14 @@
 .pin.is-active .pin__dot::after { animation: pin-pulse 1.6s ease-out infinite; }
 @keyframes pin-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
 
+/* Phones: keep all labels and lines visible, only make them compact. */
 @media (max-width: 639px) {
-  .pin__dot { width: 11px; height: 11px; }
-  .pin__dot::before { inset: -5px; }
-  .pin__label { padding: 4px 9px 4px 8px; }
+  .pin__dot { width: clamp(8px, 2.4cqw, 11px); }
+  .pin__dot::before { inset: -4px; border-width: 1px; }
+  .pin__line polyline { stroke-width: 1.5; }
+  .pin__label {
+    gap: 0; padding: .3em .7em; font-size: clamp(.6rem, .5rem + .6cqw, .72rem);
+  }
   .pin__label .icon { display: none; }
-  .pin:not(.is-active):not(:hover):not(:focus-visible) .pin__label,
-  .pin:not(.is-active):not(:hover):not(:focus-visible) .pin__line { opacity: 0; visibility: hidden; }
+  .pin:hover .pin__label, .pin:focus-visible .pin__label, .pin.is-active .pin__label { scale: 1; }
 }
