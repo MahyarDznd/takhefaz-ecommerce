@@ -69,14 +69,26 @@
   box-shadow: 0 30px 70px rgba(0, 0, 0, .5);
   background: var(--ink-2);
 }
-.hero__frame img { width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
+.hero__frame img { width: 100%; aspect-ratio: 1600 / 864; object-fit: cover; }
 
-.pin {
-  position: absolute; left: var(--x); top: var(--y); z-index: 2;
-  display: grid; place-items: center; width: 44px; height: 44px; translate: -50% -50%;
+/* Each pin covers the picture box: the dot sits on the product, the pill at its
+   label position, and the SVG polyline draws the leader between them. */
+.pin { position: absolute; inset: 0; z-index: 2; display: block; pointer-events: none; }
+.pin:focus-visible { outline: none; }
+.pin:hover, .pin:focus-visible, .pin.is-active { z-index: 3; }
+.pin__line {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none;
+}
+.pin__line polyline {
+  fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5));
+  transition: stroke .25s;
 }
 .pin__dot {
-  position: relative; width: 14px; height: 14px; border-radius: 50%;
+  position: absolute; left: var(--tx); top: var(--ty); translate: -50% -50%;
+  width: 14px; height: 14px; border-radius: 50%; pointer-events: auto;
   background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .32), 0 2px 8px rgba(0, 0, 0, .4);
   transition: background-color .25s, transform .25s var(--ease);
 }
@@ -85,9 +97,9 @@
   border: 2px solid var(--brass); opacity: 0;
 }
 .pin__label {
-  position: absolute; left: 50%; bottom: calc(50% + var(--gap, 9cqw)); translate: -50% 0;
+  position: absolute; left: var(--lx); top: var(--ly); translate: -50% -50%;
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 11px;
-  border-radius: 999px; white-space: nowrap;
+  border-radius: 999px; white-space: nowrap; pointer-events: auto;
   background: rgba(16, 18, 22, .84); color: #fff; backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, .22);
   font-size: clamp(.68rem, .6rem + .35vw, .84rem); font-weight: 700; line-height: 1.5;
@@ -95,14 +107,10 @@
   transition: background-color .25s, color .25s, border-color .25s, scale .25s var(--ease);
 }
 .pin__label .icon { width: 16px; height: 16px; }
-/* leader line from label to dot: the label stays off the product */
-.pin__label::after {
-  content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: calc(var(--gap, 9cqw) - 9px);
-  background: linear-gradient(to bottom, rgba(255, 255, 255, .85), rgba(255, 255, 255, .25)); translate: -50% 0;
-}
-.pin--down .pin__label { bottom: auto; top: calc(50% + var(--gap, 9cqw)); }
-.pin--down .pin__label::after { top: auto; bottom: 100%; background: linear-gradient(to top, rgba(255, 255, 255, .85), rgba(255, 255, 255, .25)); }
 
+.pin:hover .pin__line polyline, .pin:focus-visible .pin__line polyline, .pin.is-active .pin__line polyline {
+  stroke: var(--brass);
+}
 .pin:hover .pin__label, .pin:focus-visible .pin__label, .pin.is-active .pin__label {
   background: var(--brass); color: var(--ink); border-color: var(--brass); scale: 1.05;
 }
@@ -111,7 +119,6 @@
 @keyframes pin-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
 
 @media (max-width: 639px) {
-  .pin { width: 36px; height: 36px; }
   .pin__dot { width: 11px; height: 11px; }
   .pin__label { padding: 4px 9px 4px 8px; }
   .pin__label .icon { display: none; }

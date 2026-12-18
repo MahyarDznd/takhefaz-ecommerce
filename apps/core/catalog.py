@@ -64,17 +64,6 @@ CATEGORIES = [
     },
 ]
 
-# Pin positions on the hero image, in percent of the image box (x from the left, y from the top).
-# Each pin points to the category with the same slug. Tweak here, not in CSS.
-#   side: "up" / "down"  -> where the label sits relative to the dot
-#   gap:  distance between dot and label, in % of the image width (keeps labels off the products)
-HERO_HOTSPOTS = [
-    {"slug": "wall-guard", "x": 17.5, "y": 41.0, "side": "up", "gap": 9},
-    {"slug": "window-guard", "x": 52.0, "y": 29.0, "side": "up", "gap": 11},
-    {"slug": "accordion-door", "x": 30.5, "y": 64.0, "side": "down", "gap": 12},
-    {"slug": "villa-door", "x": 79.5, "y": 64.5, "side": "down", "gap": 12},
-]
-
 # Sample numbers — replace with the real figures.
 STATS = [
     {"value": 12, "label": "سال تجربه", "icon": "i-award"},
@@ -128,13 +117,43 @@ def static_sub_visuals():
     return out
 
 
-# Pins on the hero picture. Each pin tries the real database slugs first and
-# falls back to the slugs used by the original seeded catalog.
+# Callouts on the hero picture, in percent of the image box.
+#   target    -> the dot on the product (x, y)
+#   label_at  -> the center of the label button (x, y)
+#   line      -> polyline points from the dot to the label (same L-shaped routes as the design guide)
+# Each pin tries the real database slugs first and falls back to the slugs used by
+# the original seeded catalog; a pin may override the category title/icon with its own label.
 HERO_PINS = [
-    {"candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"], "x": 17.5, "y": 41.0, "side": "up", "gap": 9},
-    {"candidates": ["window-protection", "window-guard"], "x": 52.0, "y": 29.0, "side": "up", "gap": 11},
-    {"candidates": ["accordion-door"], "x": 30.5, "y": 64.0, "side": "down", "gap": 12},
-    {"candidates": ["villa-door"], "x": 79.5, "y": 64.5, "side": "down", "gap": 12},
+    {
+        "key": "railing", "label": "نرده", "icon": "i-railing",
+        "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
+        "target": (30.0, 38.0), "label_at": (21.3, 23.5),
+        "line": [(30.0, 38.0), (21.3, 38.0), (21.3, 23.5)],
+    },
+    {
+        "key": "window-guard",
+        "candidates": ["window-protection", "window-guard"],
+        "target": (70.5, 25.0), "label_at": (79.8, 11.5),
+        "line": [(70.5, 25.0), (79.8, 25.0), (79.8, 11.5)],
+    },
+    {
+        "key": "accordion-door",
+        "candidates": ["accordion-door"],
+        "target": (27.5, 60.0), "label_at": (28.0, 48.5),
+        "line": [(27.5, 60.0), (28.0, 48.5)],
+    },
+    {
+        "key": "wall-guard",
+        "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
+        "target": (54.0, 55.5), "label_at": (55.0, 75.5),
+        "line": [(54.0, 55.5), (55.0, 75.5)],
+    },
+    {
+        "key": "villa-door",
+        "candidates": ["villa-door"],
+        "target": (74.2, 72.0), "label_at": (79.5, 67.5),
+        "line": [(74.2, 72.0), (79.5, 72.0), (79.5, 67.5)],
+    },
 ]
 
 
@@ -149,5 +168,12 @@ def hero_hotspots(categories=None):
     for pin in HERO_PINS:
         slug = next((s for s in pin["candidates"] if s in index), None)
         if slug:
-            pins.append({**pin, "slug": slug, "category": index[slug]})
+            pins.append({
+                **pin,
+                "slug": slug,
+                "category": index[slug],
+                "label": pin.get("label") or index[slug]["title"],
+                "icon": pin.get("icon") or index[slug].get("icon") or "i-layers",
+                "line_points": " ".join(f"{x:g},{y:g}" for x, y in pin["line"]),
+            })
     return pins
