@@ -13,6 +13,17 @@ python manage.py runserver
 ```
 Open http://127.0.0.1:8000
 
+## Local test with the old WordPress database (no MySQL needed)
+```bash
+git lfs pull                      # download the full takhefaz_new.sql dump
+pip install -r requirements.txt
+python manage.py load_legacy_dump  # builds all 154 wp_* tables in db.sqlite3 and imports the data
+python manage.py runserver
+```
+This fills the local SQLite database with the old products, sizes, categories, articles and images.
+The old admin table browser is at `/admin/legacy-database/`.
+For the real MySQL/MariaDB database instead, set `DB_ENGINE=mysql` (see `.env.example`), import `takhefaz_new.sql` into `takhefaz_new` and run `python manage.py migrate`.
+
 ## Structure
 ```
 config/        settings.py, urls.py, wsgi.py, asgi.py (standard, single settings file)
