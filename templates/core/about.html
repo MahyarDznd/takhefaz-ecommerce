@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static site_extras %}
 
 {% block title %}{{ seo.title }}{% endblock %}
 {% block meta_description %}{{ seo.description }}{% endblock %}
@@ -11,13 +11,14 @@
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/sections.css' %}">
   <link rel="stylesheet" href="{% static 'css/pages.css' %}">
-  <link rel="stylesheet" href="{% static 'css/static-page.css' %}">
+  <link rel="stylesheet" href="{% static 'css/about.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="spage">
+<div class="about">
 
-  <section class="spage__hero" aria-labelledby="about-title">
+  {# ---------- Hero ---------- #}
+  <section class="ahero" aria-labelledby="about-title">
     <div class="container">
       <nav class="crumbs" aria-label="مسیر صفحه">
         <ol>
@@ -29,34 +30,113 @@
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-award"/></svg>
         درباره {{ SITE_NAME }}
       </span>
-      <h1 class="spage__title" id="about-title">{{ page.name|default:"درباره ما" }}</h1>
+      <h1 class="ahero__title" id="about-title">{{ page.name|default:"درباره ما" }}</h1>
+
+      {% with lead=page_content.sections.0.paragraphs.0 %}
+      {% if lead %}<p class="ahero__lead">{{ lead|urlize }}</p>{% endif %}
+      {% endwith %}
+
+      <div class="ahero__cta">
+        <a class="btn btn--brass btn--lg" href="{% url 'core:contact' %}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+          دریافت مشاوره رایگان
+        </a>
+        <a class="btn btn--ghost-light btn--lg" href="{% url 'core:products' %}">
+          مشاهده محصولات
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </div>
     </div>
   </section>
 
-  <div class="container spage__body">
-    {% for section in page_content.sections %}
-    <section class="spage-block" id="section-{{ forloop.counter }}">
-      {% if section.heading %}<h2 class="spage-block__title">{{ section.heading }}</h2>{% endif %}
-      {% for paragraph in section.paragraphs %}
-      <p class="spage-block__p">{{ paragraph|urlize }}</p>
+  {# ---------- Body ---------- #}
+  <div class="container abody">
+
+    {% if page_content.sections|length > 1 %}
+    <nav class="atoc" aria-label="فهرست مطالب" data-toc>
+      <p class="atoc__title">فهرست مطالب</p>
+      <ol class="atoc__list">
+        {% for section in page_content.sections %}{% if section.heading %}
+        <li>
+          <a href="#section-{{ forloop.counter }}" data-toc-link>
+            <span class="atoc__num">{{ forloop.counter|stringformat:"02d"|fa_digits }}</span>
+            <span>{{ section.heading }}</span>
+          </a>
+        </li>
+        {% endif %}{% endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+
+    <div class="asections">
+      {% for section in page_content.sections %}
+      <article class="asec" id="section-{{ forloop.counter }}"{% if section.heading %} aria-labelledby="section-title-{{ forloop.counter }}"{% endif %} data-section>
+        <header class="asec__head">
+          <span class="asec__num" aria-hidden="true">{{ forloop.counter|stringformat:"02d"|fa_digits }}</span>
+          {% if section.heading %}<h2 class="asec__title" id="section-title-{{ forloop.counter }}">{{ section.heading }}</h2>{% endif %}
+        </header>
+
+        <div class="asec__body">
+          {% for block in section.paragraphs|about_blocks:forloop.first %}
+            {% if block.kind == "items" %}
+            <ul class="aitems">
+              {% for item in block.items %}
+              <li class="aitem">
+                <span class="aitem__icon" aria-hidden="true"><svg class="icon icon--sm"><use href="#i-check"/></svg></span>
+                <div>
+                  <h3 class="aitem__label">{{ item.label }}</h3>
+                  <p class="aitem__text">{{ item.text|urlize }}</p>
+                </div>
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="asec__p">{{ block.text|urlize }}</p>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        {% if section.images %}
+        <div class="agallery{% if section.images|length == 1 %} agallery--single{% endif %}">
+          {% for img in section.images %}
+          <figure class="agallery__fig">
+            <img src="{{ img }}" alt="{{ section.heading }} — تصویر {{ forloop.counter }}" loading="lazy" decoding="async">
+          </figure>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </article>
+      {% empty %}
+      <article class="asec">
+        <div class="asec__body"><p class="asec__p">محتوای این صفحه به‌زودی تکمیل می‌شود.</p></div>
+      </article>
       {% endfor %}
-      {% if section.images %}
-      <div class="spage-block__images">
-        {% for img in section.images %}
-        <figure class="spage-block__figure">
-          <img src="{{ img }}" alt="{{ section.heading }} — تصویر {{ forloop.counter }}"
-               loading="lazy" decoding="async">
-        </figure>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </section>
-    {% empty %}
-    <section class="spage-block">
-      <p class="spage-block__p">محتوای این صفحه به‌زودی تکمیل می‌شود.</p>
-    </section>
-    {% endfor %}
+    </div>
   </div>
 
+  {# ---------- Closing call to action ---------- #}
+  <section class="aclose" aria-label="ارتباط با ما">
+    <div class="container aclose__inner">
+      <div class="aclose__text">
+        <strong>برای سفارش و مشاوره رایگان با {{ SITE_NAME }} در تماس باشید</strong>
+        <span>ساخت بر اساس اندازه، نصب حرفه‌ای و ارسال به سراسر کشور.</span>
+      </div>
+      <div class="aclose__actions">
+        <a class="btn btn--brass btn--lg" href="{% url 'core:contact' %}">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+          تماس با ما
+        </a>
+        <a class="btn btn--ghost-light btn--lg" href="{% url 'core:products' %}">
+          مشاهده محصولات
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
 </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/about.js' %}" defer></script>
 {% endblock %}

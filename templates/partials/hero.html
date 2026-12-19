@@ -41,7 +41,8 @@
       </div>
 
       {% for h in hero_hotspots %}
-      <a class="pin" href="#cat-{{ h.slug }}"
+      <a class="pin" href="{% url 'core:products' %}?cat={{ h.slug|urlencode }}#products"
+         aria-label="مشاهده محصولات {{ h.label }}"
          style="--tx: {{ h.target.0 }}%; --ty: {{ h.target.1 }}%; --lx: {{ h.label_at.0 }}%; --ly: {{ h.label_at.1 }}%;"
          data-pin="{{ h.key }}">
         <svg class="pin__line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">

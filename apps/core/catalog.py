@@ -118,46 +118,48 @@ def static_sub_visuals():
 
 
 # Callouts on the hero picture, in percent of the image box.
-#   target    -> the dot on the product (x, y)
+#   target    -> the dot (x, y): always on the OUTER CORNER of the product, never on its body
 #   label_at  -> the center of the label button (x, y)
-#   line      -> polyline points from the dot to the label (same L-shaped routes as the design guide)
+#   line      -> polyline points from the dot to the label; it only runs over plain wall,
+#                sky or pavement, never across a product
 # Each pin tries the real database slugs first and falls back to the slugs used by
 # the original seeded catalog; a pin may override the category title/icon with its own label.
+# Clicking a pin opens the product list of its category (see partials/hero.html).
 HERO_PINS = [
     {
         "key": "railing", "label": "نرده", "icon": "i-railing",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        # dot on the left post of the balcony railing; the line runs left, away from the railing
-        "target": (30.2, 35.5), "label_at": (20.8, 25.0),
-        "line": [(30.2, 35.5), (20.8, 35.5), (20.8, 25.0)],
+        # top-left corner of the balcony railing; the line leaves to the left, then up into the sky
+        "target": (27.2, 30.3), "label_at": (22.2, 23.6),
+        "line": [(27.2, 30.3), (22.2, 30.3), (22.2, 23.6)],
     },
     {
         "key": "window-guard",
         "candidates": ["window-protection", "window-guard"],
-        # dot on the right edge of the window guard; the line runs right, away from the window
-        "target": (69.3, 26.0), "label_at": (78.5, 14.0),
-        "line": [(69.3, 26.0), (78.5, 26.0), (78.5, 14.0)],
+        # top-right corner of the window guard; the line runs right over the stone column, then up
+        "target": (69.8, 16.9), "label_at": (82.3, 11.0),
+        "line": [(69.8, 16.9), (82.3, 16.9), (82.3, 11.0)],
     },
     {
         "key": "accordion-door",
         "candidates": ["accordion-door"],
-        # dot on the top edge of the gate; the line runs up, above the gate
-        "target": (26.3, 57.0), "label_at": (26.3, 48.5),
-        "line": [(26.3, 57.0), (26.3, 48.5)],
+        # on the top edge of the gate; the line runs straight up over the plain wall above it
+        "target": (28.2, 56.5), "label_at": (28.2, 47.6),
+        "line": [(28.2, 56.5), (28.2, 47.6)],
     },
     {
         "key": "wall-guard",
         "candidates": ["guard-on-the-wall", "wall-guard", "deer-antler-guard"],
-        # dot at the base of the antler guard; the line runs down over the wall face
-        "target": (52.5, 56.5), "label_at": (52.5, 74.5),
-        "line": [(52.5, 56.5), (52.5, 74.5)],
+        # at the base of the antler guard, on the wall's top edge; the line runs straight down the plain wall
+        "target": (55.4, 62.4), "label_at": (55.4, 75.5),
+        "line": [(55.4, 62.4), (55.4, 75.5)],
     },
     {
         "key": "villa-door",
         "candidates": ["villa-door"],
-        # dot on the right edge of the door; the line runs right, never over the door
-        "target": (72.4, 71.0), "label_at": (79.0, 66.5),
-        "line": [(72.4, 71.0), (79.0, 71.0), (79.0, 66.5)],
+        # on the right edge of the door; the line runs right over the plain wall, then up to the label
+        "target": (73.3, 76.5), "label_at": (80.9, 67.5),
+        "line": [(73.3, 76.5), (80.9, 76.5), (80.9, 67.5)],
     },
 ]
 

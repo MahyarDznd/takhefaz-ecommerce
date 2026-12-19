@@ -1,49 +1,34 @@
-/* About page: sticky background story that reveals one image per scroll step. */
+/* About page: highlights the table-of-contents link of the section being read,
+   and removes images that fail to load so no empty frame is left behind. */
 (() => {
   "use strict";
 
-  const header = document.querySelector("[data-header]");
-  const section = document.querySelector("[data-story]");
-  if (!section) return;
+  const links = [...document.querySelectorAll("[data-toc-link]")];
+  const sections = [...document.querySelectorAll("[data-section]")];
 
-  const layers = [...section.querySelectorAll("[data-story-layer]")];
-  const steps = [...section.querySelectorAll("[data-story-step]")];
-  const bar = section.querySelector("[data-story-progress]");
-  if (!layers.length) return;
+  if (links.length && sections.length && "IntersectionObserver" in window) {
+    const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    const setActive = (id) => links.forEach((a) => {
+      const on = a === byId.get(id);
+      a.classList.toggle("is-active", on);
+      on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+    });
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length) setActive(visible[0].target.id);
+    }, { rootMargin: "-18% 0px -62% 0px", threshold: 0 });
+    sections.forEach((s) => observer.observe(s));
+    setActive(sections[0].id);
+  }
 
-  /* The header is sticky and changes height on small screens, so the story
-     panel starts below it. Keep the offset in one CSS variable. */
-  const syncHeader = () => {
-    const h = header ? header.offsetHeight : 0;
-    document.documentElement.style.setProperty("--hdr-h", `${h}px`);
-  };
-
-  let frame = 0;
-  const paint = () => {
-    frame = 0;
-    const vh = window.innerHeight;
-    const total = section.offsetHeight - vh;
-    const top = section.getBoundingClientRect().top;
-    const progress = total > 0 ? Math.min(1, Math.max(0, -top / total)) : 1;
-    const index = Math.min(layers.length - 1, Math.max(0, Math.floor(progress * layers.length)));
-
-    layers.forEach((layer, i) => layer.classList.toggle("is-active", i === index));
-    steps.forEach((step, i) => step.classList.toggle("is-active", i === index));
-    if (bar) bar.style.width = `${(progress * 100).toFixed(1)}%`;
-  };
-
-  const onScroll = () => {
-    if (!frame) frame = requestAnimationFrame(paint);
-  };
-
-  const onResize = () => {
-    syncHeader();
-    onScroll();
-  };
-
-  syncHeader();
-  paint();
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onResize, { passive: true });
-  window.addEventListener("load", onResize);
+  document.querySelectorAll(".agallery__fig img").forEach((img) => {
+    const drop = () => {
+      const fig = img.closest(".agallery__fig");
+      const gallery = img.closest(".agallery");
+      if (fig) fig.remove();
+      if (gallery && !gallery.querySelector(".agallery__fig")) gallery.remove();
+    };
+    if (img.complete && img.naturalWidth === 0) drop();
+    else img.addEventListener("error", drop, { once: true });
+  });
 })();

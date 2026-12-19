@@ -83,21 +83,23 @@
   pointer-events: none;
 }
 .pin__line polyline {
-  fill: none; stroke: rgba(255, 255, 255, .92); stroke-width: 2;
+  fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 1.5;
   stroke-linecap: round; stroke-linejoin: round;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55));
+  /* dark halo keeps the thin line readable on sky, stone and bright pavement alike */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .75)) drop-shadow(0 1px 3px rgba(0, 0, 0, .45));
   transition: stroke .25s;
 }
 .pin__dot {
   position: absolute; left: var(--tx); top: var(--ty); translate: -50% -50%;
-  width: clamp(9px, 1.7cqw, 14px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto;
-  background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  width: clamp(7px, 1.2cqw, 10px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto; cursor: pointer;
+  background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .45);
   transition: background-color .25s, transform .25s var(--ease);
 }
 /* outer ring around the dot, like a socket that joins the leader line */
 .pin__dot::before {
-  content: ""; position: absolute; inset: -6px; border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, .72);
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(0, 0, 0, .2);
   transition: border-color .25s;
 }
 .pin__dot::after {
@@ -107,13 +109,15 @@
 .pin__label {
   position: absolute; left: var(--lx); top: var(--ly); translate: -50% -50%;
   display: inline-flex; align-items: center; gap: .45em; padding: .42em .9em .42em .8em;
-  border-radius: 999px; white-space: nowrap; pointer-events: auto;
-  background: rgba(16, 18, 22, .84); color: #fff; backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px; white-space: nowrap; pointer-events: auto; cursor: pointer;
+  background: linear-gradient(180deg, rgba(34, 37, 44, .9), rgba(14, 16, 20, .9)); color: #fff;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .26);
   font-size: clamp(.62rem, .5rem + .62cqw, .84rem); font-weight: 700; line-height: 1.5;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .1);
   transition: background-color .25s, color .25s, border-color .25s, scale .25s var(--ease);
 }
+.pin:focus-visible .pin__label { outline: 2px solid var(--brass); outline-offset: 3px; }
 .pin__label .icon { width: 1.15em; height: 1.15em; }
 
 .pin:hover .pin__line polyline, .pin:focus-visible .pin__line polyline, .pin.is-active .pin__line polyline {
@@ -121,6 +125,7 @@
 }
 .pin:hover .pin__label, .pin:focus-visible .pin__label, .pin.is-active .pin__label {
   background: var(--brass); color: var(--ink); border-color: var(--brass); scale: 1.05;
+  box-shadow: 0 8px 22px rgba(240, 180, 41, .35);
 }
 .pin:hover .pin__dot, .pin:focus-visible .pin__dot, .pin.is-active .pin__dot {
   background: var(--brass); transform: scale(1.15);
@@ -133,8 +138,8 @@
 
 /* Phones: keep all labels and lines visible, only make them compact. */
 @media (max-width: 639px) {
-  .pin__dot { width: clamp(8px, 2.4cqw, 11px); }
-  .pin__dot::before { inset: -4px; border-width: 1px; }
+  .pin__dot { width: clamp(6px, 1.9cqw, 9px); }
+  .pin__dot::before { inset: -3px; border-width: 1px; }
   .pin__line polyline { stroke-width: 1.5; }
   .pin__label {
     gap: 0; padding: .3em .7em; font-size: clamp(.6rem, .5rem + .6cqw, .72rem);
