@@ -32,29 +32,32 @@
 
       <div class="catalog__visual" aria-hidden="true">
         <div class="catbook">
-          <span class="catbook__sheet catbook__sheet--3"></span>
-          <span class="catbook__sheet catbook__sheet--2"></span>
-          <div class="catbook__cover">
-            <div class="catbook__head">
-              <img src="{% static 'img/logo.webp' %}" alt="" width="96" height="37">
-              <span class="catbook__year">نسخه ۱۴۰۵</span>
-            </div>
-            <div class="catbook__titles">
-              <span class="catbook__title">کاتالوگ محصولات</span>
-              <span class="catbook__sub">حفاظ و درب فلزی حیاط و ویلا</span>
-            </div>
-            <div class="catbook__photo">
-              <img src="{% static 'img/hero-villa-900.webp' %}" alt="" width="900" height="507" loading="lazy">
-              <span class="catbook__icons">
-                <svg class="icon" aria-hidden="true"><use href="#i-wall"/></svg>
-                <svg class="icon" aria-hidden="true"><use href="#i-accordion"/></svg>
-                <svg class="icon" aria-hidden="true"><use href="#i-window"/></svg>
-                <svg class="icon" aria-hidden="true"><use href="#i-door"/></svg>
-              </span>
+          <div class="catbook__book">
+            <span class="catbook__pages"></span>
+            <div class="catbook__cover">
+              <span class="catbook__spine"></span>
+              <div class="catbook__photo">
+                <img src="{% static 'img/hero-villa-900.webp' %}" alt="" width="900" height="507" loading="lazy" decoding="async">
+                <span class="catbook__brand"><img src="{% static 'img/logo.webp' %}" alt="" width="96" height="37"></span>
+                <span class="catbook__year">نسخه ۱۴۰۵</span>
+              </div>
+              <div class="catbook__body">
+                <span class="catbook__eyebrow">{{ SITE_NAME }}</span>
+                <span class="catbook__title">کاتالوگ محصولات</span>
+                <span class="catbook__sub">حفاظ و درب فلزی حیاط و ویلا</span>
+                <span class="catbook__cats">
+                  <span><svg class="icon" aria-hidden="true"><use href="#i-wall"/></svg></span>
+                  <span><svg class="icon" aria-hidden="true"><use href="#i-accordion"/></svg></span>
+                  <span><svg class="icon" aria-hidden="true"><use href="#i-window"/></svg></span>
+                  <span><svg class="icon" aria-hidden="true"><use href="#i-door"/></svg></span>
+                </span>
+              </div>
+              <span class="catbook__sheen"></span>
             </div>
           </div>
+          <span class="catbook__floor"></span>
           <span class="catbook__tag"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"/></svg>PDF</span>
-          <span class="catbook__chip">۴ دسته‌بندی · ۱۰ طرح</span>
+          <span class="catbook__chip"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>۴ دسته‌بندی · ۱۰ طرح</span>
         </div>
       </div>
 

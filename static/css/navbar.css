@@ -263,6 +263,7 @@
 }
 .mega__perks li { display: flex; align-items: center; gap: 14px; }
 .mega__perks .icon { color: var(--ink-3); }
+.mega__perk-img { display: block; flex: none; width: 52px; height: 44px; object-fit: contain; }
 .mega__perks span { display: flex; flex-direction: column; line-height: 1.6; }
 .mega__perks strong { font-size: .9rem; }
 .mega__perks small { color: var(--muted); font-size: .78rem; }
@@ -310,6 +311,7 @@
     margin-top: 14px; padding: 12px 14px; border-radius: 14px;
   }
   .mega__perks .icon--lg { width: 24px; height: 24px; }
+  .mega__perk-img { width: 40px; height: 34px; }
 }
 
 @media (max-width: 480px) {

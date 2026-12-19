@@ -52,11 +52,20 @@
       <ul class="licenses">
         <li class="license">
           {% if LICENSES.enamad_html %}{{ LICENSES.enamad_html|safe }}{% else %}
-          <a class="license__ph" href="{% url 'core:enamad' %}"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-shield"/></svg><span>نماد اعتماد الکترونیکی</span></a>{% endif %}
+          <a class="license__link" href="#" target="_blank" rel="noopener noreferrer nofollow" aria-label="نماد اعتماد الکترونیکی">
+            <img src="{% static 'img/licenses/enamad.webp' %}" alt="نماد اعتماد الکترونیکی" width="138" height="176" loading="lazy" decoding="async">
+          </a>{% endif %}
+        </li>
+        <li class="license">
+          <a class="license__link" href="#" target="_blank" rel="noopener noreferrer nofollow" aria-label="اتحادیه کشوری کسب‌وکارهای مجازی">
+            <img src="{% static 'img/licenses/virtual-business-union.webp' %}" alt="اتحادیه کشوری کسب‌وکارهای مجازی" width="156" height="201" loading="lazy" decoding="async">
+          </a>
         </li>
         <li class="license">
           {% if LICENSES.samandehi_html %}{{ LICENSES.samandehi_html|safe }}{% else %}
-          <span class="license__ph"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-check-circle"/></svg><span>ساماندهی (ثبت رسانه)</span></span>{% endif %}
+          <a class="license__link" href="#" target="_blank" rel="noopener noreferrer nofollow" aria-label="نشان ملی ثبت و ساماندهی">
+            <img src="{% static 'img/licenses/samandehi.webp' %}" alt="نشان ملی ثبت و ساماندهی" width="254" height="238" loading="lazy" decoding="async">
+          </a>{% endif %}
         </li>
       </ul>
     </section>

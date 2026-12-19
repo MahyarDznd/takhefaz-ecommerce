@@ -269,7 +269,7 @@
       <ul class="pdp-perks__list">
         {% for perk in perks %}
         <li class="pdp-perk">
-          <span class="pdp-perk__ico"><svg class="icon" aria-hidden="true"><use href="#{{ perk.icon }}"/></svg></span>
+          <span class="pdp-perk__ico">{% if perk.image %}<img src="{% static perk.image %}" alt="" width="40" height="40" loading="lazy" decoding="async">{% else %}<svg class="icon" aria-hidden="true"><use href="#{{ perk.icon }}"/></svg>{% endif %}</span>
           <span class="pdp-perk__text">{{ perk.title }}</span>
         </li>
         {% endfor %}
